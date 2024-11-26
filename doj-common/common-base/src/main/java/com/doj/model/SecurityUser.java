@@ -1,0 +1,74 @@
+package com.doj.model;
+
+import lombok.Data;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+
+import java.util.Collection;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Spring Security UserDetails 自定义实现类
+ *
+ * @author ThackerayEnoch
+ * @since 2024/11/26 23:07
+ */
+@Data
+public class SecurityUser implements UserDetails {
+    // 用户属性
+    private Integer uid;
+    private String username;
+    private String password;
+    private String nickname;
+    private String school;
+    private String course;
+    private String number;
+    private String realname;
+    private String email;
+    private String avatar;
+    private String signature;
+    private String titleName;
+    private String titleColor;
+    private Integer status;
+    private Date gmtCreate;
+    private Date gmtModified;
+    private Set<String> perms;
+
+    @Override
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of();
+    }
+
+    @Override
+    public String getPassword() {
+        return this.password;
+    }
+
+    @Override
+    public String getUsername() {
+        return this.username;
+    }
+
+    @Override
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isAccountNonLocked() {
+        return status == 0;
+    }
+
+    @Override
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @Override
+    public boolean isEnabled() {
+        return true;
+    }
+
+}

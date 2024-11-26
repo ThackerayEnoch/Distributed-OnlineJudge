@@ -1,0 +1,174 @@
+package com.doj.config;
+
+import com.alibaba.fastjson2.JSONObject;
+import com.doj.constant.AuthConstants;
+import com.doj.constant.HttpConstants;
+import com.doj.enums.impl.AuthStatusEnum;
+import com.doj.impl.UserDetailsServiceImpl;
+import com.doj.model.ResultData;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AccountStatusException;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+
+import java.io.PrintWriter;
+import java.time.Duration;
+import java.util.UUID;
+
+/**
+ * @author ThackerayEnoch
+ */
+@Configuration
+@EnableWebSecurity
+@RequiredArgsConstructor
+public class AuthSecurityConfig {
+
+    private final UserDetailsServiceImpl userDetailsService;
+
+    private final StringRedisTemplate stringRedisTemplate;
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(AbstractHttpConfigurer::disable)
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                )
+                .authorizeHttpRequests(authorize -> authorize
+                        .anyRequest().authenticated()
+                )
+                .formLogin(formLogin -> formLogin
+                        .loginProcessingUrl(AuthConstants.LOGIN_URL)
+                        .successHandler(authenticationSuccessHandler())
+                        .failureHandler(authenticationFailureHandler())
+                        .permitAll()
+                )
+                .logout(logout -> logout
+                        .logoutUrl(AuthConstants.LOGOUT_URL)
+                        .logoutSuccessHandler(logoutSuccessHandler())
+                        .permitAll()
+                ).userDetailsService(userDetailsService);
+
+        return http.build();
+    }
+
+    /**
+     * 认证管理器
+     */
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
+    }
+
+    /**
+     * 登录成功处理器
+     */
+    @Bean
+    public AuthenticationSuccessHandler authenticationSuccessHandler() {
+        return (request, response, authentication) -> {
+            response.setContentType(HttpConstants.APPLICATION_JSON);
+            response.setCharacterEncoding(HttpConstants.UTF_8);
+
+            // 生成 Token
+            String token = UUID.randomUUID().toString();
+            String userJsonStr = JSONObject.toJSONString(authentication.getPrincipal());
+            stringRedisTemplate.opsForValue().set(AuthConstants.LOGIN_TOKEN_PREFIX + token, userJsonStr, Duration.ofSeconds(AuthConstants.TOKEN_TIME));
+            JSONObject json = new JSONObject();
+            json.put("token", token);
+            json.put("expire", AuthConstants.TOKEN_TIME);
+            ResultData<?> result = ResultData.ok(json);
+
+            ObjectMapper objectMapper = new ObjectMapper();
+            String s = objectMapper.writeValueAsString(result);
+            PrintWriter writer = response.getWriter();
+            writer.write(s);
+            writer.flush();
+            writer.close();
+        };
+    }
+
+    /**
+     * 登录失败处理器
+     */
+    @Bean
+    public AuthenticationFailureHandler authenticationFailureHandler() {
+        return (request, response, exception) -> {
+            response.setContentType(HttpConstants.APPLICATION_JSON);
+            response.setCharacterEncoding(HttpConstants.UTF_8);
+            response.setStatus(HttpStatus.BAD_REQUEST.value());
+            ResultData<?> result;
+            if (exception instanceof BadCredentialsException) {
+                // 用户名或密码错误
+                result = ResultData.unauthorized(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null);
+            } else if (exception instanceof UsernameNotFoundException) {
+                // 用户不存在
+                result = ResultData.unauthorized(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR,null);
+            } else if (exception instanceof AccountStatusException) {
+                // 账号被封禁
+                result = ResultData.forbidden(AuthStatusEnum.USER_IS_BANNED, null);
+
+            } else if (exception instanceof InternalAuthenticationServiceException) {
+                // 未知异常
+                result = ResultData.badRequest(AuthStatusEnum.UNSUPPORTED_GRANT_TYPE, exception.getMessage());
+            } else {
+                // 未知异常
+                result = ResultData.internalServerError("未知异常");
+            }
+
+            ObjectMapper objectMapper = new ObjectMapper();
+            String s = objectMapper.writeValueAsString(result);
+            PrintWriter writer = response.getWriter();
+            writer.write(s);
+            writer.flush();
+            writer.close();
+        };
+    }
+
+    /**
+     * 登出成功处理器
+     */
+    @Bean
+    public LogoutSuccessHandler logoutSuccessHandler() {
+        return (request, response, authentication) -> {
+            response.setContentType(HttpConstants.APPLICATION_JSON);
+            response.setCharacterEncoding(HttpConstants.UTF_8);
+
+            String authorization = request.getHeader(AuthConstants.AUTHORIZATION);
+            String token = authorization.replaceFirst(AuthConstants.BEARER, "");
+            stringRedisTemplate.delete(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+            ResultData<?> result = ResultData.ok("登出成功");
+            ObjectMapper objectMapper = new ObjectMapper();
+            String s = objectMapper.writeValueAsString(result);
+            PrintWriter writer = response.getWriter();
+            writer.write(s);
+            writer.flush();
+            writer.close();
+        };
+    }
+
+    /**
+     * 密码加密器
+     */
+    @Bean
+    public BCryptPasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.LoginAuthUserMapper">
+    <resultMap id="BaseResultMap" type="com.wcfs.domain.LoginAuthUser">
+        <!--@mbg.generated-->
+        <!--@Table auth_user-->
+        <id column="user_id" jdbcType="INTEGER" property="userId"/>
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+        <result column="password" jdbcType="VARCHAR" property="password"/>
+        <result column="email" jdbcType="VARCHAR" property="email"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+    </resultMap>
+
+    <select id="selectPermsById" resultType="java.lang.String">
+        SELECT t1.perms
+        FROM sys_menu t1
+                 JOIN auth_user_role_menu_rel t2
+                 JOIN auth_user_role_rel t3 ON (t1.id = t2.sys_menu_id AND t2.user_role_id = t3.user_role_id)
+        WHERE t3.user_id = #{userId}
+    </select>
+</mapper>

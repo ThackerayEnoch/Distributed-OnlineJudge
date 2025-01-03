@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Problem">
+    <!--@mbg.generated-->
+    <!--@Table problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="judge_mode" jdbcType="CHAR" property="judgeMode" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="time_limit" jdbcType="INTEGER" property="timeLimit" />
+    <result column="memory_limit" jdbcType="INTEGER" property="memoryLimit" />
+    <result column="stack_limit" jdbcType="INTEGER" property="stackLimit" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="input" jdbcType="LONGVARCHAR" property="input" />
+    <result column="output" jdbcType="LONGVARCHAR" property="output" />
+    <result column="input_examples" jdbcType="LONGVARCHAR" property="inputExamples" />
+    <result column="output_examples" jdbcType="LONGVARCHAR" property="outputExamples" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="difficulty" jdbcType="INTEGER" property="difficulty" />
+    <result column="hint" jdbcType="LONGVARCHAR" property="hint" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="io_score" jdbcType="INTEGER" property="ioScore" />
+    <result column="code_share" jdbcType="TINYINT" property="codeShare" />
+    <result column="spj_code" jdbcType="LONGVARCHAR" property="spjCode" />
+    <result column="spj_language" jdbcType="CHAR" property="spjLanguage" />
+    <result column="user_extra_file" jdbcType="VARCHAR" property="userExtraFile" />
+    <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile" />
+    <result column="is_remove_end_blank" jdbcType="TINYINT" property="isRemoveEndBlank" />
+    <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult" />
+    <result column="caseVersion" jdbcType="VARCHAR" property="caseversion" />
+    <result column="is_upload_case" jdbcType="TINYINT" property="isUploadCase" />
+    <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+
+  <select id="getProblemsPage" parameterType="int" resultType="com.doj.dto.ProblemAndStatisticsDTO">
+      SELECT
+        p.problem_id, p.title, p.difficulty,
+        ps.submission_count, ps.ac_count, ps.wa_count, ps.tle_count, ps.mle_count, ps.re_count,
+        ps.ce_count, ps.other_count, ps.oi_submission_count, ps.oi_average_score
+    FROM
+        problem p
+    LEFT JOIN
+        problem_statistics ps
+            ON p.problem_id = ps.problem_id
+      LIMIT #{offset}, #{limit}
+  </select>
+
+  <select id="getProblemsCount" resultType="int">
+    SELECT COUNT(problem_id) FROM problem;
+  </select>
+</mapper>

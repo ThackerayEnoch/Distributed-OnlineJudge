@@ -45,7 +45,7 @@ public interface AuthConstants {
     /**
      * 登录类型值：用户
      */
-    String MEMBER_LOGIN = "login";
+    String MEMBER_LOGIN = "memberLogin";
 
 
     /**

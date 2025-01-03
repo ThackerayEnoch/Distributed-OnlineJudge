@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.JudgeMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Judge">
+    <!--@mbg.generated-->
+    <!--@Table judge-->
+    <id column="submit_id" jdbcType="BIGINT" property="submitId" />
+    <result column="display_pid" jdbcType="CHAR" property="displayPid" />
+    <result column="p_id" jdbcType="BIGINT" property="pId" />
+    <result column="u_id" jdbcType="BIGINT" property="uId" />
+    <result column="nickname" jdbcType="CHAR" property="nickname" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="share" jdbcType="BLOB" property="share" />
+    <result column="error_message" jdbcType="BLOB" property="errorMessage" />
+    <result column="time" jdbcType="INTEGER" property="time" />
+    <result column="memory" jdbcType="INTEGER" property="memory" />
+    <result column="length" jdbcType="INTEGER" property="length" />
+    <result column="code" jdbcType="LONGVARCHAR" property="code" />
+    <result column="language" jdbcType="CHAR" property="language" />
+    <result column="cpid" jdbcType="INTEGER" property="cpid" />
+    <result column="judger" jdbcType="CHAR" property="judger" />
+    <result column="ip" jdbcType="CHAR" property="ip" />
+    <result column="cid" jdbcType="INTEGER" property="cid" />
+    <result column="oi_rank_score" jdbcType="INTEGER" property="oiRankScore" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    submit_id, display_pid, p_id, u_id, nickname, `status`, `share`, error_message, `time`, 
+    memory, `length`, code, `language`, cpid, judger, ip, cid, oi_rank_score, create_time, 
+    update_time
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    <!--@mbg.generated-->
+    select 
+    <include refid="Base_Column_List" />
+    from judge
+    where submit_id = #{submitId,jdbcType=BIGINT}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    <!--@mbg.generated-->
+    delete from judge
+    where submit_id = #{submitId,jdbcType=BIGINT}
+  </delete>
+  <insert id="insert" keyColumn="submit_id" keyProperty="submitId" parameterType="com.doj.domain.Judge" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into judge (display_pid, p_id, u_id, 
+      nickname, `status`, `share`, 
+      error_message, `time`, memory, 
+      `length`, code, `language`, 
+      cpid, judger, ip, cid, 
+      oi_rank_score, create_time, update_time
+      )
+    values (#{displayPid,jdbcType=CHAR}, #{pId,jdbcType=BIGINT}, #{uId,jdbcType=BIGINT}, 
+      #{nickname,jdbcType=CHAR}, #{status,jdbcType=INTEGER}, #{share,jdbcType=BLOB}, 
+      #{errorMessage,jdbcType=BLOB}, #{time,jdbcType=INTEGER}, #{memory,jdbcType=INTEGER}, 
+      #{length,jdbcType=INTEGER}, #{code,jdbcType=LONGVARCHAR}, #{language,jdbcType=CHAR}, 
+      #{cpid,jdbcType=INTEGER}, #{judger,jdbcType=CHAR}, #{ip,jdbcType=CHAR}, #{cid,jdbcType=INTEGER}, 
+      #{oiRankScore,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}
+      )
+  </insert>
+  <insert id="insertSelective" keyColumn="submit_id" keyProperty="submitId" parameterType="com.doj.domain.Judge" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into judge
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="displayPid != null">
+        display_pid,
+      </if>
+      <if test="pId != null">
+        p_id,
+      </if>
+      <if test="uId != null">
+        u_id,
+      </if>
+      <if test="nickname != null">
+        nickname,
+      </if>
+      <if test="status != null">
+        `status`,
+      </if>
+      <if test="share != null">
+        `share`,
+      </if>
+      <if test="errorMessage != null">
+        error_message,
+      </if>
+      <if test="time != null">
+        `time`,
+      </if>
+      <if test="memory != null">
+        memory,
+      </if>
+      <if test="length != null">
+        `length`,
+      </if>
+      <if test="code != null">
+        code,
+      </if>
+      <if test="language != null">
+        `language`,
+      </if>
+      <if test="cpid != null">
+        cpid,
+      </if>
+      <if test="judger != null">
+        judger,
+      </if>
+      <if test="ip != null">
+        ip,
+      </if>
+      <if test="cid != null">
+        cid,
+      </if>
+      <if test="oiRankScore != null">
+        oi_rank_score,
+      </if>
+      <if test="createTime != null">
+        create_time,
+      </if>
+      <if test="updateTime != null">
+        update_time,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="displayPid != null">
+        #{displayPid,jdbcType=CHAR},
+      </if>
+      <if test="pId != null">
+        #{pId,jdbcType=BIGINT},
+      </if>
+      <if test="uId != null">
+        #{uId,jdbcType=BIGINT},
+      </if>
+      <if test="nickname != null">
+        #{nickname,jdbcType=CHAR},
+      </if>
+      <if test="status != null">
+        #{status,jdbcType=INTEGER},
+      </if>
+      <if test="share != null">
+        #{share,jdbcType=BLOB},
+      </if>
+      <if test="errorMessage != null">
+        #{errorMessage,jdbcType=BLOB},
+      </if>
+      <if test="time != null">
+        #{time,jdbcType=INTEGER},
+      </if>
+      <if test="memory != null">
+        #{memory,jdbcType=INTEGER},
+      </if>
+      <if test="length != null">
+        #{length,jdbcType=INTEGER},
+      </if>
+      <if test="code != null">
+        #{code,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="language != null">
+        #{language,jdbcType=CHAR},
+      </if>
+      <if test="cpid != null">
+        #{cpid,jdbcType=INTEGER},
+      </if>
+      <if test="judger != null">
+        #{judger,jdbcType=CHAR},
+      </if>
+      <if test="ip != null">
+        #{ip,jdbcType=CHAR},
+      </if>
+      <if test="cid != null">
+        #{cid,jdbcType=INTEGER},
+      </if>
+      <if test="oiRankScore != null">
+        #{oiRankScore,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.doj.domain.Judge">
+    <!--@mbg.generated-->
+    update judge
+    <set>
+      <if test="displayPid != null">
+        display_pid = #{displayPid,jdbcType=CHAR},
+      </if>
+      <if test="pId != null">
+        p_id = #{pId,jdbcType=BIGINT},
+      </if>
+      <if test="uId != null">
+        u_id = #{uId,jdbcType=BIGINT},
+      </if>
+      <if test="nickname != null">
+        nickname = #{nickname,jdbcType=CHAR},
+      </if>
+      <if test="status != null">
+        `status` = #{status,jdbcType=INTEGER},
+      </if>
+      <if test="share != null">
+        `share` = #{share,jdbcType=BLOB},
+      </if>
+      <if test="errorMessage != null">
+        error_message = #{errorMessage,jdbcType=BLOB},
+      </if>
+      <if test="time != null">
+        `time` = #{time,jdbcType=INTEGER},
+      </if>
+      <if test="memory != null">
+        memory = #{memory,jdbcType=INTEGER},
+      </if>
+      <if test="length != null">
+        `length` = #{length,jdbcType=INTEGER},
+      </if>
+      <if test="code != null">
+        code = #{code,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="language != null">
+        `language` = #{language,jdbcType=CHAR},
+      </if>
+      <if test="cpid != null">
+        cpid = #{cpid,jdbcType=INTEGER},
+      </if>
+      <if test="judger != null">
+        judger = #{judger,jdbcType=CHAR},
+      </if>
+      <if test="ip != null">
+        ip = #{ip,jdbcType=CHAR},
+      </if>
+      <if test="cid != null">
+        cid = #{cid,jdbcType=INTEGER},
+      </if>
+      <if test="oiRankScore != null">
+        oi_rank_score = #{oiRankScore,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null">
+        create_time = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </set>
+    where submit_id = #{submitId,jdbcType=BIGINT}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="com.doj.domain.Judge">
+    <!--@mbg.generated-->
+    update judge
+    set display_pid = #{displayPid,jdbcType=CHAR},
+      p_id = #{pId,jdbcType=BIGINT},
+      u_id = #{uId,jdbcType=BIGINT},
+      nickname = #{nickname,jdbcType=CHAR},
+      `status` = #{status,jdbcType=INTEGER},
+      `share` = #{share,jdbcType=BLOB},
+      error_message = #{errorMessage,jdbcType=BLOB},
+      `time` = #{time,jdbcType=INTEGER},
+      memory = #{memory,jdbcType=INTEGER},
+      `length` = #{length,jdbcType=INTEGER},
+      code = #{code,jdbcType=LONGVARCHAR},
+      `language` = #{language,jdbcType=CHAR},
+      cpid = #{cpid,jdbcType=INTEGER},
+      judger = #{judger,jdbcType=CHAR},
+      ip = #{ip,jdbcType=CHAR},
+      cid = #{cid,jdbcType=INTEGER},
+      oi_rank_score = #{oiRankScore,jdbcType=INTEGER},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      update_time = #{updateTime,jdbcType=TIMESTAMP}
+    where submit_id = #{submitId,jdbcType=BIGINT}
+  </update>
+</mapper>

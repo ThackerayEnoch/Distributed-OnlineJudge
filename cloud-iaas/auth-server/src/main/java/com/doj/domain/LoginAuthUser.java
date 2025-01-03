@@ -18,7 +18,7 @@ public class LoginAuthUser implements Serializable {
     /**
     * 序号
     */
-    @Column(name = "uid")
+    @Column(name = "u_id")
     private Integer uId;
     /**
     * 用户名 全小写用于登录

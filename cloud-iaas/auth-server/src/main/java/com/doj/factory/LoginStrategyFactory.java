@@ -17,7 +17,6 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class LoginStrategyFactory {
-
     @Autowired
     private Map<String, LoginStrategy> loginStrategyMap = new HashMap<>();
     /**

@@ -1,6 +1,5 @@
 package com.doj.strategy.impl;
 
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
@@ -14,7 +13,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.Set;
+import java.util.HashSet;
 
 /**
  * 普通用户登录
@@ -35,7 +34,7 @@ public class MemberLoginStrategy implements LoginStrategy {
                 .eq(LoginAuthUser::getUsername, username.toLowerCase())
         );
         if (ObjectUtil.isNotNull(user)) {
-            Set<String> perms = loginMemberUserMapper.selectPermsById(user.getUId());
+//            Set<String> perms = loginMemberUserMapper.selectPermsById(user.getUId());
 
             SecurityUser securityUser = new SecurityUser();
             securityUser.setUid(user.getUId());
@@ -43,9 +42,10 @@ public class MemberLoginStrategy implements LoginStrategy {
             securityUser.setPassword(user.getPassword());
             securityUser.setEmail(user.getEmail());
             securityUser.setStatus(user.getStatus());
-            if (CollectionUtil.isNotEmpty(perms) && !perms.isEmpty()) {
-                securityUser.setPerms(perms);
-            }
+//            if (CollectionUtil.isNotEmpty(perms) && !perms.isEmpty()) {
+//                securityUser.setPerms(perms);
+//            }
+            securityUser.setPerms(new HashSet<>());
             return securityUser;
         }
         throw new UsernameNotFoundException("User " + username + " does not exist");

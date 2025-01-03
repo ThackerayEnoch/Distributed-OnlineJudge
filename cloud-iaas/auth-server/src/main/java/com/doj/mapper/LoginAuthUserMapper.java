@@ -11,5 +11,5 @@ import java.util.Set;
  */
 @Mapper
 public interface LoginAuthUserMapper extends BaseMapper<LoginAuthUser> {
-    Set<String> selectPermsById(int UserId);
+    Set<String> selectPermsById(int userId);
 }

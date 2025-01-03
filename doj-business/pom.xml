@@ -11,6 +11,8 @@
 
     <artifactId>doj-business</artifactId>
     <modules>
+        <module>user-service</module>
+        <module>problem-service</module>
     </modules>
 
     <properties>

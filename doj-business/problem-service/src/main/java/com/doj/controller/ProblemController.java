@@ -31,4 +31,9 @@ public class ProblemController {
     JSONObject getProblemsCount() {
         return problemService.getProblemsCount();
     }
+
+    @GetMapping("/problem")
+    JSONObject getProblemById(@RequestParam Long problemId) {
+        return problemService.getProblemById(problemId);
+    }
 }

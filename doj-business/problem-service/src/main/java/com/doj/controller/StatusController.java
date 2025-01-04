@@ -1,7 +1,7 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
-import com.doj.service.ProblemService;
+import com.doj.service.StatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,15 +19,15 @@ import java.util.List;
 @RequestMapping()
 @RequiredArgsConstructor
 public class StatusController {
-    private final ProblemService problemService;
+    private final StatusService statusService;
 
     @GetMapping("/status")
     List<JSONObject> getAllStatus(@RequestParam int currentPage) {
-        return problemService.getAllProblems(currentPage, 30);
+        return statusService.getAllStatus(currentPage, 30);
     }
 
     @GetMapping("/status/count")
-    JSONObject getProblemsCount() {
-        return problemService.getProblemsCount();
+    JSONObject getStatusCount() {
+        return statusService.getStatusCount();
     }
 }

@@ -16,4 +16,6 @@ public interface ProblemService {
     List<JSONObject> getAllProblems(int currentPage, int pageSize);
 
     JSONObject getProblemsCount();
+
+    JSONObject getProblemById(Long problemId);
 }

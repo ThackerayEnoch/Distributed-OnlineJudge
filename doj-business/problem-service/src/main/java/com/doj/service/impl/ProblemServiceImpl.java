@@ -2,10 +2,12 @@ package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.dto.ProblemAndStatisticsDTO;
+import com.doj.dto.ProblemDTO;
 import com.doj.mapper.ProblemMapper;
 import com.doj.service.ProblemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -29,6 +31,7 @@ public class ProblemServiceImpl implements ProblemService {
      * @return 所有题目
      */
     @Override
+    @Cacheable(value = "getAllProblems", key = "#currentPage")
     public List<JSONObject> getAllProblems(int currentPage, int pageSize) {
         List<ProblemAndStatisticsDTO> result = problemMapper.getProblemsPage(currentPage, pageSize);
         List<JSONObject> problems = new ArrayList<>();
@@ -53,10 +56,44 @@ public class ProblemServiceImpl implements ProblemService {
     }
 
     @Override
+    @Cacheable(value = "getProblemsCount")
     public JSONObject getProblemsCount() {
         JSONObject json = new JSONObject();
         json.put("count", problemMapper.getProblemsCount());
         return json;
     }
 
+    @Override
+    @Cacheable(value = "getProblemById", key = "#problemId")
+    public JSONObject getProblemById(Long problemId) {
+        ProblemDTO result = problemMapper.getProblemById(problemId);
+        JSONObject json = new JSONObject();
+        json.put("problemId", result.getProblemId());
+        json.put("judgeMode", result.getJudgeMode());
+        json.put("title", result.getTitle());
+        json.put("type", result.getType());
+        json.put("timeLimit", result.getTimeLimit());
+        json.put("memoryLimit", result.getMemoryLimit());
+        json.put("stackLimit", result.getStackLimit());
+        json.put("description", result.getDescription());
+        json.put("input", result.getInput());
+        json.put("output", result.getOutput());
+        json.put("inputExamples", result.getInputExamples());
+        json.put("outputExamples", result.getOutputExamples());
+        json.put("source", result.getSource());
+        json.put("difficulty", result.getDifficulty());
+        json.put("hint", result.getHint());
+        json.put("auth", result.getAuth());
+        json.put("ioScore", result.getIoScore());
+        json.put("codeShare", result.getCodeShare());
+        json.put("userExtraFile", result.getUserExtraFile());
+        json.put("isRemoveEndBlank", result.getIsRemoveEndBlank());
+        json.put("openCaseResult", result.getOpenCaseResult());
+        json.put("caseVersion", result.getCaseVersion());
+        json.put("isUploadCase", result.getIsUploadCase());
+        json.put("modifiedUser", result.getModifiedUser());
+        json.put("createTime", result.getCreateTime());
+        json.put("updateTime", result.getUpdateTime());
+        return json;
+    }
 }

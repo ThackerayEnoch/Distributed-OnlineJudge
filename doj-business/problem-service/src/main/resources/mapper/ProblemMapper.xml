@@ -29,7 +29,7 @@
     <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile" />
     <result column="is_remove_end_blank" jdbcType="TINYINT" property="isRemoveEndBlank" />
     <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult" />
-    <result column="caseVersion" jdbcType="VARCHAR" property="caseversion" />
+    <result column="caseVersion" jdbcType="VARCHAR" property="caseVersion" />
     <result column="is_upload_case" jdbcType="TINYINT" property="isUploadCase" />
     <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
@@ -51,5 +51,17 @@
 
   <select id="getProblemsCount" resultType="int">
     SELECT COUNT(problem_id) FROM problem;
+  </select>
+
+  <select id="getProblemById" resultType="com.doj.dto.ProblemDTO">
+    SELECT
+        p.problem_id, p.title, p.judge_mode, p.type, p.time_limit, p.memory_limit, p.stack_limit,
+        p.description, p.input, p.output, p.input_examples, p.output_examples, p.source,
+        p.difficulty, p.hint, p.auth, p.io_score, p.code_share, p.user_extra_file, p.is_remove_end_blank, p.open_case_result,
+        p.caseVersion, p.is_upload_case, p.modified_user, p.create_time, p.update_time
+    FROM
+        problem p
+    WHERE
+        p.problem_id = #{problemId}
   </select>
 </mapper>

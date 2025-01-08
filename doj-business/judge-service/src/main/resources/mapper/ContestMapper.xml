@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.ContestMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Contest">
+    <!--@mbg.generated-->
+    <!--@Table contest-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="uid" jdbcType="INTEGER" property="uid" />
+    <result column="author" jdbcType="CHAR" property="author" />
+    <result column="title" jdbcType="CHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="pwd" jdbcType="CHAR" property="pwd" />
+    <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
+    <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
+    <result column="duration" jdbcType="INTEGER" property="duration" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
+    <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="visible" jdbcType="TINYINT" property="visible" />
+    <result column="open_print" jdbcType="TINYINT" property="openPrint" />
+    <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
+    <result column="account_limit_rule" jdbcType="LONGVARCHAR" property="accountLimitRule" />
+    <result column="rank_show_name" jdbcType="LONGVARCHAR" property="rankShowName" />
+    <result column="star_account" jdbcType="LONGVARCHAR" property="starAccount" />
+    <result column="open_rank" jdbcType="TINYINT" property="openRank" />
+    <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `uid`, author, title, `type`, `source`, auth, pwd, start_time, end_time, duration, 
+    description, seal_rank, seal_rank_time, `status`, visible, open_print, open_account_limit, 
+    account_limit_rule, rank_show_name, star_account, open_rank, auto_real_rank, create_time, 
+    update_time
+  </sql>
+</mapper>

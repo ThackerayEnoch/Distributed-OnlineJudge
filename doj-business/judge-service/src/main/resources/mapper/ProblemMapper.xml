@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.ProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Problem">
+    <!--@mbg.generated-->
+    <!--@Table problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <id column="apply_public_progress" jdbcType="INTEGER" property="applyPublicProgress" />
+    <result column="problem_id" jdbcType="CHAR" property="problemId" />
+    <result column="judge_mode" jdbcType="CHAR" property="judgeMode" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="time_limit" jdbcType="INTEGER" property="timeLimit" />
+    <result column="memory_limit" jdbcType="INTEGER" property="memoryLimit" />
+    <result column="stack_limit" jdbcType="INTEGER" property="stackLimit" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="input" jdbcType="LONGVARCHAR" property="input" />
+    <result column="output" jdbcType="LONGVARCHAR" property="output" />
+    <result column="input_examples" jdbcType="LONGVARCHAR" property="inputExamples" />
+    <result column="output_examples" jdbcType="LONGVARCHAR" property="outputExamples" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="difficulty" jdbcType="INTEGER" property="difficulty" />
+    <result column="hint" jdbcType="LONGVARCHAR" property="hint" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="io_score" jdbcType="INTEGER" property="ioScore" />
+    <result column="code_share" jdbcType="TINYINT" property="codeShare" />
+    <result column="spj_code" jdbcType="LONGVARCHAR" property="spjCode" />
+    <result column="spj_language" jdbcType="CHAR" property="spjLanguage" />
+    <result column="user_extra_file" jdbcType="VARCHAR" property="userExtraFile" />
+    <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile" />
+    <result column="judge_case_mode" jdbcType="VARCHAR" property="judgeCaseMode" />
+    <result column="is_remove_end_blank" jdbcType="TINYINT" property="isRemoveEndBlank" />
+    <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult" />
+    <result column="case_version" jdbcType="VARCHAR" property="caseVersion" />
+    <result column="is_upload_case" jdbcType="TINYINT" property="isUploadCase" />
+    <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
+    <result column="is_group" jdbcType="BOOLEAN" property="isGroup" />
+    <result column="gid" jdbcType="BIGINT" property="gid" />
+    <result column="is_file_io" jdbcType="BOOLEAN" property="isFileIo" />
+    <result column="io_read_file_name" jdbcType="VARCHAR" property="ioReadFileName" />
+    <result column="io_write_file_name" jdbcType="VARCHAR" property="ioWriteFileName" />
+    <result column="created_user" jdbcType="INTEGER" property="createdUser" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, apply_public_progress, problem_id, judge_mode, title, `type`, time_limit, memory_limit, 
+    stack_limit, description, `input`, `output`, input_examples, output_examples, `source`, 
+    difficulty, hint, auth, io_score, code_share, spj_code, spj_language, user_extra_file, 
+    judge_extra_file, judge_case_mode, is_remove_end_blank, open_case_result, case_version, 
+    is_upload_case, modified_user, is_group, gid, is_file_io, io_read_file_name, io_write_file_name, 
+    created_user, create_time, update_time
+  </sql>
+</mapper>

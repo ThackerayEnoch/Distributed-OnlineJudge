@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.ProblemCaseMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.ProblemCase">
+    <!--@mbg.generated-->
+    <!--@Table problem_case-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="pid" jdbcType="INTEGER" property="pid" />
+    <result column="input" jdbcType="CHAR" property="input" />
+    <result column="output" jdbcType="CHAR" property="output" />
+    <result column="score" jdbcType="INTEGER" property="score" />
+    <result column="group_name" jdbcType="INTEGER" property="groupName" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, pid, `input`, `output`, score, group_name, `status`, create_time, update_time
+  </sql>
+</mapper>

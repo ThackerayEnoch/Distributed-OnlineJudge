@@ -84,7 +84,7 @@ public class RemoteJudgeToSubmit {
                 .setVjudgePassword(remoteJudgeDTO.getPassword())
         );
 
-        log.info("[{}] Submit Successfully! The submit_id of remote judge is [{}]. Waiting the result of the task!",
+        log.info("[{}] Submit Successfully! The submit_id of remote judge is [{}]. Waiting the common of the task!",
                 submitId, remoteJudgeDTO.getOj());
         return true;
     }

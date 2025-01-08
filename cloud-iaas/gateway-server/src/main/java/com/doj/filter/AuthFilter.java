@@ -84,7 +84,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
         response.getHeaders().set(HttpConstants.CONTENT_TYPE, HttpConstants.APPLICATION_JSON);
         response.setStatusCode(HttpStatus.UNAUTHORIZED);
         // 设置响应消息
-        // Result<Object> result = Result.fail(BusinessEnum.UN_AUTHORIZATION);
+        // Result<Object> common = Result.fail(BusinessEnum.UN_AUTHORIZATION);
         ResultData<?> result = ResultData.unauthorized(CommonStatusEnum.UNAUTHORIZED,null);
 
         // 创建一个objectMapper对象

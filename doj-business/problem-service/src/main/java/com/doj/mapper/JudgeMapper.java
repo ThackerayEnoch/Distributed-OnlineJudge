@@ -1,6 +1,6 @@
 package com.doj.mapper;
 
-import com.doj.dto.StatusDTO;
+import com.doj.pojo.vo.StatusVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -14,7 +14,7 @@ import java.util.List;
  **/
 @Mapper
 public interface JudgeMapper {
-    List<StatusDTO> getStatusPage(@Param("offset") int offset, @Param("limit") int limit);
+    List<StatusVO> getStatusPage(@Param("offset") int offset, @Param("limit") int limit);
 
     int getStatusCount();
 }

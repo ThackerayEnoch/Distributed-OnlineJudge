@@ -1,9 +1,9 @@
 package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
-import com.doj.dto.ProblemAndStatisticsDTO;
-import com.doj.dto.ProblemDTO;
 import com.doj.mapper.ProblemMapper;
+import com.doj.pojo.vo.ProblemAndStatisticsVO;
+import com.doj.pojo.vo.ProblemVO;
 import com.doj.service.ProblemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,9 +33,9 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     @Cacheable(value = "getAllProblems", key = "#currentPage")
     public List<JSONObject> getAllProblems(int currentPage, int pageSize) {
-        List<ProblemAndStatisticsDTO> result = problemMapper.getProblemsPage(currentPage, pageSize);
+        List<ProblemAndStatisticsVO> result = problemMapper.getProblemsPage(currentPage, pageSize);
         List<JSONObject> problems = new ArrayList<>();
-        for (ProblemAndStatisticsDTO problem : result) {
+        for (ProblemAndStatisticsVO problem : result) {
             JSONObject problemJson = new JSONObject();
             problemJson.put("problemId", problem.getProblemId());
             problemJson.put("title", problem.getTitle());
@@ -66,7 +66,7 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     @Cacheable(value = "getProblemById", key = "#problemId")
     public JSONObject getProblemById(Long problemId) {
-        ProblemDTO result = problemMapper.getProblemById(problemId);
+        ProblemVO result = problemMapper.getProblemById(problemId);
         JSONObject json = new JSONObject();
         json.put("problemId", result.getProblemId());
         json.put("judgeMode", result.getJudgeMode());

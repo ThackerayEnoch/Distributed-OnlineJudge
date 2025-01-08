@@ -1,8 +1,8 @@
 package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
-import com.doj.dto.StatusDTO;
 import com.doj.mapper.JudgeMapper;
+import com.doj.pojo.vo.StatusVO;
 import com.doj.service.StatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,8 +33,8 @@ public class StatusServiceImpl implements StatusService {
     @Cacheable(value = "getAllStatusCache",key = "#currentPage")
     public List<JSONObject> getAllStatus(int currentPage, int pageSize) {
         List<JSONObject> jsons =new ArrayList<>();
-        List<StatusDTO> result = judgeMapper.getStatusPage(currentPage, pageSize);
-        for (StatusDTO judge : result) {
+        List<StatusVO> result = judgeMapper.getStatusPage(currentPage, pageSize);
+        for (StatusVO judge : result) {
             JSONObject json = new JSONObject();
             json.put("submitId", judge.getSubmitId());
             json.put("title", judge.getTitle());

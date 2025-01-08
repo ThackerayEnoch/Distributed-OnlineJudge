@@ -151,7 +151,7 @@ public class CodeForcesJudge extends RemoteJudgeStrategy {
                         // 接口限制，导致返回数据非json，此处替换成页面解析
                         return getMaxIdByParseHtml();
                     }
-                    List<Map<String, Object>> results = (List<Map<String, Object>>) json.get("result");
+                    List<Map<String, Object>> results = (List<Map<String, Object>>) json.get("common");
                     for (Map<String, Object> result : results) {
                         Long runId = Long.valueOf(result.get("id").toString());
                         long creationTimeSeconds = Long.parseLong(result.get("creationTimeSeconds").toString());
@@ -316,7 +316,7 @@ public class CodeForcesJudge extends RemoteJudgeStrategy {
             remoteJudgeRes.setStatus(Constants.Judge.STATUS_SYSTEM_ERROR.getStatus())
                     .setMemory(0)
                     .setTime(0)
-                    .setErrorInfo("Oops! Error in obtaining the judging result. The status code returned by the interface is " + httpResponse.getStatus() + ".");
+                    .setErrorInfo("Oops! Error in obtaining the judging common. The status code returned by the interface is " + httpResponse.getStatus() + ".");
             return remoteJudgeRes;
         }
     }

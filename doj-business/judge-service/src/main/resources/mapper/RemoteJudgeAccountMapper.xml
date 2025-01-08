@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.RemoteJudgeAccountMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.RemoteJudgeAccount">
+    <!--@mbg.generated-->
+    <!--@Table remote_judge_account-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="oj" jdbcType="CHAR" property="oj" />
+    <result column="username" jdbcType="CHAR" property="username" />
+    <result column="password" jdbcType="CHAR" property="password" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, oj, username, `password`, `status`, create_time, update_time
+  </sql>
+</mapper>

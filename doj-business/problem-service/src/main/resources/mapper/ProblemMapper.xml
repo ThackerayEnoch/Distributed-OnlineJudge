@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.mapper.ProblemMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.Problem">
+<mapper namespace="com.doj.pojo.mapper.ProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Problem">
     <!--@mbg.generated-->
     <!--@Table problem-->
     <id column="id" jdbcType="BIGINT" property="id" />
@@ -36,7 +36,7 @@
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
   </resultMap>
 
-  <select id="getProblemsPage" parameterType="int" resultType="com.doj.dto.ProblemAndStatisticsDTO">
+  <select id="getProblemsPage" parameterType="int" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">
       SELECT
         p.problem_id, p.title, p.difficulty,
         ps.submission_count, ps.ac_count, ps.wa_count, ps.tle_count, ps.mle_count, ps.re_count,
@@ -53,7 +53,7 @@
     SELECT COUNT(problem_id) FROM problem;
   </select>
 
-  <select id="getProblemById" resultType="com.doj.dto.ProblemDTO">
+  <select id="getProblemById" resultType="com.doj.pojo.vo.ProblemVO">
     SELECT
         p.problem_id, p.title, p.judge_mode, p.type, p.time_limit, p.memory_limit, p.stack_limit,
         p.description, p.input, p.output, p.input_examples, p.output_examples, p.source,

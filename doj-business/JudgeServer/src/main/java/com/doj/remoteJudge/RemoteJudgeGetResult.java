@@ -51,7 +51,7 @@ public class RemoteJudgeGetResult {
                     // 更新此次提交状态为提交失败！
                     UpdateWrapper<Judge> judgeUpdateWrapper = new UpdateWrapper<>();
                     judgeUpdateWrapper.set("status", Constants.Judge.STATUS_SUBMITTED_FAILED.getStatus())
-                            .set("error_message", "Waiting for remote judge result exceeds the maximum number of times, please try submitting again!")
+                            .set("error_message", "Waiting for remote judge common exceeds the maximum number of times, please try submitting again!")
                             .eq("submit_id", remoteJudgeDTO.getJudgeId());
                     judgeEntityService.update(judgeUpdateWrapper);
 
@@ -79,7 +79,7 @@ public class RemoteJudgeGetResult {
                     remoteJudgeRes = remoteJudgeStrategy.result();
                 } catch (Exception e) {
                     if (count.get() == 60) {
-                        log.error("The Error of getting the `remote judge` result:", e);
+                        log.error("The Error of getting the `remote judge` common:", e);
                     }
                     return;
                 }

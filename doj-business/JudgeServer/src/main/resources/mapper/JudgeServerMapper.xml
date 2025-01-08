@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.JudgeServerMapper">
+  <resultMap id="BaseResultMap" type="com.doj.common.entity.JudgeServer">
+    <!--@mbg.generated-->
+    <!--@Table judge_server-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="name" jdbcType="CHAR" property="name" />
+    <result column="ip" jdbcType="CHAR" property="ip" />
+    <result column="port" jdbcType="INTEGER" property="port" />
+    <result column="url" jdbcType="CHAR" property="url" />
+    <result column="cpu_core" jdbcType="INTEGER" property="cpuCore" />
+    <result column="task_number" jdbcType="INTEGER" property="taskNumber" />
+    <result column="max_task_number" jdbcType="INTEGER" property="maxTaskNumber" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="is_remote" jdbcType="TINYINT" property="isRemote" />
+    <result column="cf_submittable" jdbcType="TINYINT" property="cfSubmittable" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `name`, ip, port, url, cpu_core, task_number, max_task_number, `status`, version, 
+    is_remote, cf_submittable, create_time, update_time
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
+    <!--@mbg.generated-->
+    select 
+    <include refid="Base_Column_List" />
+    from judge_server
+    where id = #{id,jdbcType=INTEGER}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
+    <!--@mbg.generated-->
+    delete from judge_server
+    where id = #{id,jdbcType=INTEGER}
+  </delete>
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.JudgeServer" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into judge_server (`name`, ip, port, url, 
+      cpu_core, task_number, max_task_number, 
+      `status`, version, is_remote, 
+      cf_submittable, create_time, update_time
+      )
+    values (#{name,jdbcType=CHAR}, #{ip,jdbcType=CHAR}, #{port,jdbcType=INTEGER}, #{url,jdbcType=CHAR}, 
+      #{cpuCore,jdbcType=INTEGER}, #{taskNumber,jdbcType=INTEGER}, #{maxTaskNumber,jdbcType=INTEGER}, 
+      #{status,jdbcType=INTEGER}, #{version,jdbcType=INTEGER}, #{isRemote,jdbcType=TINYINT}, 
+      #{cfSubmittable,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}
+      )
+  </insert>
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.JudgeServer" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into judge_server
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="name != null">
+        `name`,
+      </if>
+      <if test="ip != null">
+        ip,
+      </if>
+      <if test="port != null">
+        port,
+      </if>
+      <if test="url != null">
+        url,
+      </if>
+      <if test="cpuCore != null">
+        cpu_core,
+      </if>
+      <if test="taskNumber != null">
+        task_number,
+      </if>
+      <if test="maxTaskNumber != null">
+        max_task_number,
+      </if>
+      <if test="status != null">
+        `status`,
+      </if>
+      <if test="version != null">
+        version,
+      </if>
+      <if test="isRemote != null">
+        is_remote,
+      </if>
+      <if test="cfSubmittable != null">
+        cf_submittable,
+      </if>
+      <if test="createTime != null">
+        create_time,
+      </if>
+      <if test="updateTime != null">
+        update_time,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="name != null">
+        #{name,jdbcType=CHAR},
+      </if>
+      <if test="ip != null">
+        #{ip,jdbcType=CHAR},
+      </if>
+      <if test="port != null">
+        #{port,jdbcType=INTEGER},
+      </if>
+      <if test="url != null">
+        #{url,jdbcType=CHAR},
+      </if>
+      <if test="cpuCore != null">
+        #{cpuCore,jdbcType=INTEGER},
+      </if>
+      <if test="taskNumber != null">
+        #{taskNumber,jdbcType=INTEGER},
+      </if>
+      <if test="maxTaskNumber != null">
+        #{maxTaskNumber,jdbcType=INTEGER},
+      </if>
+      <if test="status != null">
+        #{status,jdbcType=INTEGER},
+      </if>
+      <if test="version != null">
+        #{version,jdbcType=INTEGER},
+      </if>
+      <if test="isRemote != null">
+        #{isRemote,jdbcType=TINYINT},
+      </if>
+      <if test="cfSubmittable != null">
+        #{cfSubmittable,jdbcType=TINYINT},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.doj.common.entity.JudgeServer">
+    <!--@mbg.generated-->
+    update judge_server
+    <set>
+      <if test="name != null">
+        `name` = #{name,jdbcType=CHAR},
+      </if>
+      <if test="ip != null">
+        ip = #{ip,jdbcType=CHAR},
+      </if>
+      <if test="port != null">
+        port = #{port,jdbcType=INTEGER},
+      </if>
+      <if test="url != null">
+        url = #{url,jdbcType=CHAR},
+      </if>
+      <if test="cpuCore != null">
+        cpu_core = #{cpuCore,jdbcType=INTEGER},
+      </if>
+      <if test="taskNumber != null">
+        task_number = #{taskNumber,jdbcType=INTEGER},
+      </if>
+      <if test="maxTaskNumber != null">
+        max_task_number = #{maxTaskNumber,jdbcType=INTEGER},
+      </if>
+      <if test="status != null">
+        `status` = #{status,jdbcType=INTEGER},
+      </if>
+      <if test="version != null">
+        version = #{version,jdbcType=INTEGER},
+      </if>
+      <if test="isRemote != null">
+        is_remote = #{isRemote,jdbcType=TINYINT},
+      </if>
+      <if test="cfSubmittable != null">
+        cf_submittable = #{cfSubmittable,jdbcType=TINYINT},
+      </if>
+      <if test="createTime != null">
+        create_time = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </set>
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="com.doj.common.entity.JudgeServer">
+    <!--@mbg.generated-->
+    update judge_server
+    set `name` = #{name,jdbcType=CHAR},
+      ip = #{ip,jdbcType=CHAR},
+      port = #{port,jdbcType=INTEGER},
+      url = #{url,jdbcType=CHAR},
+      cpu_core = #{cpuCore,jdbcType=INTEGER},
+      task_number = #{taskNumber,jdbcType=INTEGER},
+      max_task_number = #{maxTaskNumber,jdbcType=INTEGER},
+      `status` = #{status,jdbcType=INTEGER},
+      version = #{version,jdbcType=INTEGER},
+      is_remote = #{isRemote,jdbcType=TINYINT},
+      cf_submittable = #{cfSubmittable,jdbcType=TINYINT},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      update_time = #{updateTime,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=INTEGER}
+  </update>
+</mapper>

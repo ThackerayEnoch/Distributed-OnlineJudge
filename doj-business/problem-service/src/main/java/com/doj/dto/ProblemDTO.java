@@ -107,9 +107,8 @@ public class ProblemDTO {
      * 最新修改题目的用户(uid)
      */
     private Integer modifiedUser;
-    /**
-     * 创建时间
-     */
+    /**创建人*/
+    private String nickname;
     private Date createTime;
     /**
      * 修改时间

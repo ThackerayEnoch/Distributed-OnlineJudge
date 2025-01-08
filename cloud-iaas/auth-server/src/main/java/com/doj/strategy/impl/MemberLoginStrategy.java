@@ -37,7 +37,7 @@ public class MemberLoginStrategy implements LoginStrategy {
 //            Set<String> perms = loginMemberUserMapper.selectPermsById(user.getUId());
 
             SecurityUser securityUser = new SecurityUser();
-            securityUser.setUid(user.getUId());
+            securityUser.setUid(user.getId());
             securityUser.setUsername(AuthConstants.MEMBER_LOGIN + user.getUsername());
             securityUser.setPassword(user.getPassword());
             securityUser.setEmail(user.getEmail());

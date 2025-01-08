@@ -4,7 +4,7 @@
     <resultMap id="BaseResultMap" type="com.doj.domain.LoginAuthUser">
         <!--@mbg.generated-->
         <!--@Table user_info-->
-        <id column="uid" jdbcType="INTEGER" property="uId"/>
+        <id column="id" jdbcType="INTEGER" property="id"/>
         <result column="username" jdbcType="VARCHAR" property="username"/>
         <result column="password" jdbcType="VARCHAR" property="password"/>
         <result column="email" jdbcType="VARCHAR" property="email"/>

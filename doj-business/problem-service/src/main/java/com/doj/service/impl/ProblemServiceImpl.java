@@ -92,6 +92,7 @@ public class ProblemServiceImpl implements ProblemService {
         json.put("caseVersion", result.getCaseVersion());
         json.put("isUploadCase", result.getIsUploadCase());
         json.put("modifiedUser", result.getModifiedUser());
+        json.put("nickname",result.getNickname());
         json.put("createTime", result.getCreateTime());
         json.put("updateTime", result.getUpdateTime());
         return json;

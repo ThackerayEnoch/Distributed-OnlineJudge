@@ -3,10 +3,7 @@ package com.doj.controller;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.service.ProblemService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -32,8 +29,8 @@ public class ProblemController {
         return problemService.getProblemsCount();
     }
 
-    @GetMapping("/problem")
-    JSONObject getProblemById(@RequestParam Long problemId) {
+    @GetMapping("/problem/{problemId}")
+    JSONObject getProblemById(@PathVariable("problemId") Long problemId) {
         return problemService.getProblemById(problemId);
     }
 }

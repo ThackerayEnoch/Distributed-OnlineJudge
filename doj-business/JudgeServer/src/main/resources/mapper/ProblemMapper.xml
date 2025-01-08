@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.common.entity.Problem">
+    <!--@mbg.generated-->
+    <!--@Table problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="problem_id" jdbcType="CHAR" property="problemId" />
+    <result column="judge_mode" jdbcType="CHAR" property="judgeMode" />
+    <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="time_limit" jdbcType="INTEGER" property="timeLimit" />
+    <result column="memory_limit" jdbcType="INTEGER" property="memoryLimit" />
+    <result column="stack_limit" jdbcType="INTEGER" property="stackLimit" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="input" jdbcType="LONGVARCHAR" property="input" />
+    <result column="output" jdbcType="LONGVARCHAR" property="output" />
+    <result column="input_examples" jdbcType="LONGVARCHAR" property="inputExamples" />
+    <result column="output_examples" jdbcType="LONGVARCHAR" property="outputExamples" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="difficulty" jdbcType="INTEGER" property="difficulty" />
+    <result column="hint" jdbcType="LONGVARCHAR" property="hint" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="io_score" jdbcType="INTEGER" property="ioScore" />
+    <result column="code_share" jdbcType="TINYINT" property="codeShare" />
+    <result column="spj_code" jdbcType="LONGVARCHAR" property="spjCode" />
+    <result column="spj_language" jdbcType="CHAR" property="spjLanguage" />
+    <result column="user_extra_file" jdbcType="VARCHAR" property="userExtraFile" />
+    <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile" />
+    <result column="is_remove_end_blank" jdbcType="TINYINT" property="isRemoveEndBlank" />
+    <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult" />
+    <result column="case_version" jdbcType="VARCHAR" property="caseVersion" />
+    <result column="is_upload_case" jdbcType="TINYINT" property="isUploadCase" />
+    <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
+    <result column="created_user" jdbcType="INTEGER" property="createdUser" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, problem_id, judge_mode, title, `type`, time_limit, memory_limit, stack_limit, 
+    description, `input`, `output`, input_examples, output_examples, `source`, difficulty, 
+    hint, auth, io_score, code_share, spj_code, spj_language, user_extra_file, judge_extra_file, 
+    is_remove_end_blank, open_case_result, case_version, is_upload_case, modified_user, 
+    created_user, create_time, update_time
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    <!--@mbg.generated-->
+    select 
+    <include refid="Base_Column_List" />
+    from problem
+    where id = #{id,jdbcType=BIGINT}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    <!--@mbg.generated-->
+    delete from problem
+    where id = #{id,jdbcType=BIGINT}
+  </delete>
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.Problem" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into problem (problem_id, judge_mode, title, 
+      `type`, time_limit, memory_limit, 
+      stack_limit, description, `input`, 
+      `output`, input_examples, output_examples, 
+      `source`, difficulty, hint, 
+      auth, io_score, code_share, 
+      spj_code, spj_language, user_extra_file, 
+      judge_extra_file, is_remove_end_blank, open_case_result, 
+      case_version, is_upload_case, modified_user, 
+      created_user, create_time, update_time
+      )
+    values (#{problemId,jdbcType=CHAR}, #{judgeMode,jdbcType=CHAR}, #{title,jdbcType=VARCHAR}, 
+      #{type,jdbcType=INTEGER}, #{timeLimit,jdbcType=INTEGER}, #{memoryLimit,jdbcType=INTEGER}, 
+      #{stackLimit,jdbcType=INTEGER}, #{description,jdbcType=LONGVARCHAR}, #{input,jdbcType=LONGVARCHAR}, 
+      #{output,jdbcType=LONGVARCHAR}, #{inputExamples,jdbcType=LONGVARCHAR}, #{outputExamples,jdbcType=LONGVARCHAR}, 
+      #{source,jdbcType=INTEGER}, #{difficulty,jdbcType=INTEGER}, #{hint,jdbcType=LONGVARCHAR}, 
+      #{auth,jdbcType=INTEGER}, #{ioScore,jdbcType=INTEGER}, #{codeShare,jdbcType=TINYINT}, 
+      #{spjCode,jdbcType=LONGVARCHAR}, #{spjLanguage,jdbcType=CHAR}, #{userExtraFile,jdbcType=VARCHAR}, 
+      #{judgeExtraFile,jdbcType=VARCHAR}, #{isRemoveEndBlank,jdbcType=TINYINT}, #{openCaseResult,jdbcType=TINYINT}, 
+      #{caseVersion,jdbcType=VARCHAR}, #{isUploadCase,jdbcType=TINYINT}, #{modifiedUser,jdbcType=INTEGER}, 
+      #{createdUser,jdbcType=INTEGER}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}
+      )
+  </insert>
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.Problem" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into problem
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="problemId != null">
+        problem_id,
+      </if>
+      <if test="judgeMode != null">
+        judge_mode,
+      </if>
+      <if test="title != null">
+        title,
+      </if>
+      <if test="type != null">
+        `type`,
+      </if>
+      <if test="timeLimit != null">
+        time_limit,
+      </if>
+      <if test="memoryLimit != null">
+        memory_limit,
+      </if>
+      <if test="stackLimit != null">
+        stack_limit,
+      </if>
+      <if test="description != null">
+        description,
+      </if>
+      <if test="input != null">
+        `input`,
+      </if>
+      <if test="output != null">
+        `output`,
+      </if>
+      <if test="inputExamples != null">
+        input_examples,
+      </if>
+      <if test="outputExamples != null">
+        output_examples,
+      </if>
+      <if test="source != null">
+        `source`,
+      </if>
+      <if test="difficulty != null">
+        difficulty,
+      </if>
+      <if test="hint != null">
+        hint,
+      </if>
+      <if test="auth != null">
+        auth,
+      </if>
+      <if test="ioScore != null">
+        io_score,
+      </if>
+      <if test="codeShare != null">
+        code_share,
+      </if>
+      <if test="spjCode != null">
+        spj_code,
+      </if>
+      <if test="spjLanguage != null">
+        spj_language,
+      </if>
+      <if test="userExtraFile != null">
+        user_extra_file,
+      </if>
+      <if test="judgeExtraFile != null">
+        judge_extra_file,
+      </if>
+      <if test="isRemoveEndBlank != null">
+        is_remove_end_blank,
+      </if>
+      <if test="openCaseResult != null">
+        open_case_result,
+      </if>
+      <if test="caseVersion != null">
+        case_version,
+      </if>
+      <if test="isUploadCase != null">
+        is_upload_case,
+      </if>
+      <if test="modifiedUser != null">
+        modified_user,
+      </if>
+      <if test="createdUser != null">
+        created_user,
+      </if>
+      <if test="createTime != null">
+        create_time,
+      </if>
+      <if test="updateTime != null">
+        update_time,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="problemId != null">
+        #{problemId,jdbcType=CHAR},
+      </if>
+      <if test="judgeMode != null">
+        #{judgeMode,jdbcType=CHAR},
+      </if>
+      <if test="title != null">
+        #{title,jdbcType=VARCHAR},
+      </if>
+      <if test="type != null">
+        #{type,jdbcType=INTEGER},
+      </if>
+      <if test="timeLimit != null">
+        #{timeLimit,jdbcType=INTEGER},
+      </if>
+      <if test="memoryLimit != null">
+        #{memoryLimit,jdbcType=INTEGER},
+      </if>
+      <if test="stackLimit != null">
+        #{stackLimit,jdbcType=INTEGER},
+      </if>
+      <if test="description != null">
+        #{description,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="input != null">
+        #{input,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="output != null">
+        #{output,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="inputExamples != null">
+        #{inputExamples,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="outputExamples != null">
+        #{outputExamples,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="source != null">
+        #{source,jdbcType=INTEGER},
+      </if>
+      <if test="difficulty != null">
+        #{difficulty,jdbcType=INTEGER},
+      </if>
+      <if test="hint != null">
+        #{hint,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="auth != null">
+        #{auth,jdbcType=INTEGER},
+      </if>
+      <if test="ioScore != null">
+        #{ioScore,jdbcType=INTEGER},
+      </if>
+      <if test="codeShare != null">
+        #{codeShare,jdbcType=TINYINT},
+      </if>
+      <if test="spjCode != null">
+        #{spjCode,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="spjLanguage != null">
+        #{spjLanguage,jdbcType=CHAR},
+      </if>
+      <if test="userExtraFile != null">
+        #{userExtraFile,jdbcType=VARCHAR},
+      </if>
+      <if test="judgeExtraFile != null">
+        #{judgeExtraFile,jdbcType=VARCHAR},
+      </if>
+      <if test="isRemoveEndBlank != null">
+        #{isRemoveEndBlank,jdbcType=TINYINT},
+      </if>
+      <if test="openCaseResult != null">
+        #{openCaseResult,jdbcType=TINYINT},
+      </if>
+      <if test="caseVersion != null">
+        #{caseVersion,jdbcType=VARCHAR},
+      </if>
+      <if test="isUploadCase != null">
+        #{isUploadCase,jdbcType=TINYINT},
+      </if>
+      <if test="modifiedUser != null">
+        #{modifiedUser,jdbcType=INTEGER},
+      </if>
+      <if test="createdUser != null">
+        #{createdUser,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null">
+        #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.doj.common.entity.Problem">
+    <!--@mbg.generated-->
+    update problem
+    <set>
+      <if test="problemId != null">
+        problem_id = #{problemId,jdbcType=CHAR},
+      </if>
+      <if test="judgeMode != null">
+        judge_mode = #{judgeMode,jdbcType=CHAR},
+      </if>
+      <if test="title != null">
+        title = #{title,jdbcType=VARCHAR},
+      </if>
+      <if test="type != null">
+        `type` = #{type,jdbcType=INTEGER},
+      </if>
+      <if test="timeLimit != null">
+        time_limit = #{timeLimit,jdbcType=INTEGER},
+      </if>
+      <if test="memoryLimit != null">
+        memory_limit = #{memoryLimit,jdbcType=INTEGER},
+      </if>
+      <if test="stackLimit != null">
+        stack_limit = #{stackLimit,jdbcType=INTEGER},
+      </if>
+      <if test="description != null">
+        description = #{description,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="input != null">
+        `input` = #{input,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="output != null">
+        `output` = #{output,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="inputExamples != null">
+        input_examples = #{inputExamples,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="outputExamples != null">
+        output_examples = #{outputExamples,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="source != null">
+        `source` = #{source,jdbcType=INTEGER},
+      </if>
+      <if test="difficulty != null">
+        difficulty = #{difficulty,jdbcType=INTEGER},
+      </if>
+      <if test="hint != null">
+        hint = #{hint,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="auth != null">
+        auth = #{auth,jdbcType=INTEGER},
+      </if>
+      <if test="ioScore != null">
+        io_score = #{ioScore,jdbcType=INTEGER},
+      </if>
+      <if test="codeShare != null">
+        code_share = #{codeShare,jdbcType=TINYINT},
+      </if>
+      <if test="spjCode != null">
+        spj_code = #{spjCode,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="spjLanguage != null">
+        spj_language = #{spjLanguage,jdbcType=CHAR},
+      </if>
+      <if test="userExtraFile != null">
+        user_extra_file = #{userExtraFile,jdbcType=VARCHAR},
+      </if>
+      <if test="judgeExtraFile != null">
+        judge_extra_file = #{judgeExtraFile,jdbcType=VARCHAR},
+      </if>
+      <if test="isRemoveEndBlank != null">
+        is_remove_end_blank = #{isRemoveEndBlank,jdbcType=TINYINT},
+      </if>
+      <if test="openCaseResult != null">
+        open_case_result = #{openCaseResult,jdbcType=TINYINT},
+      </if>
+      <if test="caseVersion != null">
+        case_version = #{caseVersion,jdbcType=VARCHAR},
+      </if>
+      <if test="isUploadCase != null">
+        is_upload_case = #{isUploadCase,jdbcType=TINYINT},
+      </if>
+      <if test="modifiedUser != null">
+        modified_user = #{modifiedUser,jdbcType=INTEGER},
+      </if>
+      <if test="createdUser != null">
+        created_user = #{createdUser,jdbcType=INTEGER},
+      </if>
+      <if test="createTime != null">
+        create_time = #{createTime,jdbcType=TIMESTAMP},
+      </if>
+      <if test="updateTime != null">
+        update_time = #{updateTime,jdbcType=TIMESTAMP},
+      </if>
+    </set>
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="com.doj.common.entity.Problem">
+    <!--@mbg.generated-->
+    update problem
+    set problem_id = #{problemId,jdbcType=CHAR},
+      judge_mode = #{judgeMode,jdbcType=CHAR},
+      title = #{title,jdbcType=VARCHAR},
+      `type` = #{type,jdbcType=INTEGER},
+      time_limit = #{timeLimit,jdbcType=INTEGER},
+      memory_limit = #{memoryLimit,jdbcType=INTEGER},
+      stack_limit = #{stackLimit,jdbcType=INTEGER},
+      description = #{description,jdbcType=LONGVARCHAR},
+      `input` = #{input,jdbcType=LONGVARCHAR},
+      `output` = #{output,jdbcType=LONGVARCHAR},
+      input_examples = #{inputExamples,jdbcType=LONGVARCHAR},
+      output_examples = #{outputExamples,jdbcType=LONGVARCHAR},
+      `source` = #{source,jdbcType=INTEGER},
+      difficulty = #{difficulty,jdbcType=INTEGER},
+      hint = #{hint,jdbcType=LONGVARCHAR},
+      auth = #{auth,jdbcType=INTEGER},
+      io_score = #{ioScore,jdbcType=INTEGER},
+      code_share = #{codeShare,jdbcType=TINYINT},
+      spj_code = #{spjCode,jdbcType=LONGVARCHAR},
+      spj_language = #{spjLanguage,jdbcType=CHAR},
+      user_extra_file = #{userExtraFile,jdbcType=VARCHAR},
+      judge_extra_file = #{judgeExtraFile,jdbcType=VARCHAR},
+      is_remove_end_blank = #{isRemoveEndBlank,jdbcType=TINYINT},
+      open_case_result = #{openCaseResult,jdbcType=TINYINT},
+      case_version = #{caseVersion,jdbcType=VARCHAR},
+      is_upload_case = #{isUploadCase,jdbcType=TINYINT},
+      modified_user = #{modifiedUser,jdbcType=INTEGER},
+      created_user = #{createdUser,jdbcType=INTEGER},
+      create_time = #{createTime,jdbcType=TIMESTAMP},
+      update_time = #{updateTime,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+</mapper>

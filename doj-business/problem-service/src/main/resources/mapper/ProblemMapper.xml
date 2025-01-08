@@ -58,9 +58,11 @@
         p.problem_id, p.title, p.judge_mode, p.type, p.time_limit, p.memory_limit, p.stack_limit,
         p.description, p.input, p.output, p.input_examples, p.output_examples, p.source,
         p.difficulty, p.hint, p.auth, p.io_score, p.code_share, p.user_extra_file, p.is_remove_end_blank, p.open_case_result,
-        p.caseVersion, p.is_upload_case, p.modified_user, p.create_time, p.update_time
+        p.case_version, p.is_upload_case, p.modified_user,u.nickname, p.create_time, p.update_time
     FROM
         problem p
+    LEFT JOIN user_info as u
+        ON p.modified_user = u.id
     WHERE
         p.problem_id = #{problemId}
   </select>

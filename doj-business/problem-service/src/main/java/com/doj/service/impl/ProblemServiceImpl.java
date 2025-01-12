@@ -37,7 +37,8 @@ public class ProblemServiceImpl implements ProblemService {
         List<JSONObject> problems = new ArrayList<>();
         for (ProblemAndStatisticsVO problem : result) {
             JSONObject problemJson = new JSONObject();
-            problemJson.put("problemId", problem.getProblemId());
+            problemJson.put("id", problem.getId());
+            problemJson.put("displayId", problem.getDisplayId());
             problemJson.put("title", problem.getTitle());
             problemJson.put("difficulty", problem.getDifficulty());
             problemJson.put("submissionCount", problem.getSubmissionCount());
@@ -68,7 +69,8 @@ public class ProblemServiceImpl implements ProblemService {
     public JSONObject getProblemById(Long problemId) {
         ProblemVO result = problemMapper.getProblemById(problemId);
         JSONObject json = new JSONObject();
-        json.put("problemId", result.getProblemId());
+        json.put("id", result.getId());
+        json.put("displayId", result.getDisplayId());
         json.put("judgeMode", result.getJudgeMode());
         json.put("title", result.getTitle());
         json.put("type", result.getType());

@@ -1,6 +1,9 @@
 package com.doj.common.entity;
 
-import lombok.*;
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.TableField;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -71,13 +74,15 @@ public class JudgeServer implements Serializable {
     private Boolean cfSubmittable;
 
     /**
-    * 创建时间
-    */
+     * 创建时间
+     */
+    @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
     /**
-    * 更新时间
-    */
+     * 修改时间
+     */
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
 }

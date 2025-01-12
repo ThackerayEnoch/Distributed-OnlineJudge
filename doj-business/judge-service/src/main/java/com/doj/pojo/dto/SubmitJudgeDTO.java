@@ -13,7 +13,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class SubmitJudgeDTO {
     @NotBlank(message = "题目id不能为空")
-    private String pid;
+    private Long pid;
 
     @NotBlank(message = "代码语言选择不能为空")
     private String language;

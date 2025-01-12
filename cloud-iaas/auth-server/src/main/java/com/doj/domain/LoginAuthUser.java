@@ -1,7 +1,6 @@
 package com.doj.domain;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import jakarta.persistence.Column;
 import lombok.Data;
 
 import java.io.Serial;
@@ -18,7 +17,6 @@ public class LoginAuthUser implements Serializable {
     /**
     * 序号
     */
-    @Column(name = "id")
     private Integer id;
     /**
     * 用户名 全小写用于登录

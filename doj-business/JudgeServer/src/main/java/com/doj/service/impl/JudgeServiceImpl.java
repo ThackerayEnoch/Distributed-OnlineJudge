@@ -62,7 +62,7 @@ public class JudgeServiceImpl implements JudgeService {
         if (!isUpdatedOk){
             judgeContext.updateOtherTable(Math.toIntExact(judge.getSubmitId()),
                     Constants.Judge.STATUS_CANCELLED.getStatus(),
-                    judge.getCid(),
+                    judge.getCid().intValue(),
                     judge.getUId().intValue(),
                     judge.getPId().intValue(),
                     judge.getGid().intValue(),
@@ -87,7 +87,7 @@ public class JudgeServiceImpl implements JudgeService {
                         "case_version",
                         "spj_code",
                         "spj_language",
-                        "problem_id",
+                        "display_id",
                         "is_remove_end_blank",
                         "is_file_io",
                         "io_read_file_name",
@@ -103,7 +103,7 @@ public class JudgeServiceImpl implements JudgeService {
             // 更新其它表
             judgeContext.updateOtherTable(Math.toIntExact(finalJudgeRes.getSubmitId()),
                     finalJudgeRes.getStatus(),
-                    judge.getCid(),
+                    judge.getCid().intValue(),
                     judge.getUId().intValue(),
                     judge.getPId().intValue(),
                     judge.getGid().intValue(),
@@ -131,7 +131,7 @@ public class JudgeServiceImpl implements JudgeService {
         if (!isUpdatedOk){
             judgeContext.updateOtherTable(judge.getSubmitId().intValue(),
                     Constants.Judge.STATUS_CANCELLED.getStatus(),
-                    judge.getCid(),
+                    judge.getCid().intValue(),
                     judge.getUId().intValue(),
                     judge.getPId().intValue(),
                     judge.getGid().intValue(),

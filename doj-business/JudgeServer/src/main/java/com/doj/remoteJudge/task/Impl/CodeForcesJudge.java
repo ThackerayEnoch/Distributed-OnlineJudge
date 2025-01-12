@@ -285,9 +285,9 @@ public class CodeForcesJudge extends RemoteJudgeStrategy {
                 Integer memory = Integer.parseInt(submissionInfoJson.getStr("memoryConsumed#" + testcaseNum)) / 1024;
                 String msg = submissionInfoJson.getStr("checkerStdoutAndStderr#" + testcaseNum);
                 judgeCaseList.add(new JudgeCase()
-                        .setSubmitId(remoteJudgeDTO.getJudgeId().intValue())
-                        .setProblemId(remoteJudgeDTO.getPid().intValue())
-                        .setUserId(Integer.valueOf(remoteJudgeDTO.getUid()))
+                        .setSubmitId(remoteJudgeDTO.getJudgeId())
+                        .setProblemId(remoteJudgeDTO.getPid())
+                        .setUserId(Long.valueOf(remoteJudgeDTO.getUid()))
                         .setTime(time)
                         .setMemory(memory)
                         .setStatus(judgeRes.getStatus())

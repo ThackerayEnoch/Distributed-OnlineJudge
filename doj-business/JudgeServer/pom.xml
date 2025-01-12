@@ -110,6 +110,12 @@
             <artifactId>oshi-core</artifactId>
             <version>5.6.1</version>
         </dependency>
+        <!-- https://mvnrepository.com/artifact/org.springframework.cloud/spring-cloud-starter-stream-rabbit -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-stream-rabbit</artifactId>
+            <version>4.2.0</version>
+        </dependency>
 
     </dependencies>
     <build>

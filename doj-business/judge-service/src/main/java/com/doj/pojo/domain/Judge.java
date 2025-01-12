@@ -1,5 +1,7 @@
 package com.doj.pojo.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -17,6 +19,7 @@ public class Judge implements Serializable {
     /**
     * 提交id
     */
+    @TableId(type = IdType.AUTO)
     private Long submitId;
     /**
     * 题目展示id
@@ -41,7 +44,7 @@ public class Judge implements Serializable {
     /**
     * 是否分享
     */
-    private Byte share;
+    private Boolean share;
     /**
     * 编译错误或提醒
     */
@@ -81,7 +84,7 @@ public class Judge implements Serializable {
     /**
     * 题目来源的比赛id，默认0
     */
-    private Integer cid;
+    private Long cid;
     /**
     * oi排行榜得分
     */

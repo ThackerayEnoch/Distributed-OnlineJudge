@@ -158,13 +158,13 @@ public class Constants {
 
     public enum JudgeDir {
 
-        RUN_WORKPLACE_DIR("/judge/run"),
+        RUN_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/run"),
 
-        TEST_CASE_DIR("/judge/test_case"),
+        TEST_CASE_DIR("/home/thackerayenoch/oj/judge/testcase"),
 
-        SPJ_WORKPLACE_DIR("/judge/spj"),
+        SPJ_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/spj"),
 
-        INTERACTIVE_WORKPLACE_DIR("/judge/interactive"),
+        INTERACTIVE_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/interactive"),
 
         TMPFS_DIR("/w");
 

@@ -2,7 +2,6 @@ package com.doj.exception;
 
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.model.ResultData;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.ObjectError;
@@ -47,9 +46,8 @@ public class GlobalExceptionHandle {
      * APIException捕捉 统一设置HTTP状态码
      */
     @ExceptionHandler(APIException.class)
-    public ResultData<?> apiExceptionHandler(APIException e, HttpServletResponse response) {
-        // 设置HTTP状态码
-        response.setStatus(e.getStatus().getHttpCode());
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ResultData<?> apiExceptionHandler(APIException e) {
         // 打包返回
         return ResultData.fail(e.getStatus().getCode(), e.getStatus().getName(), e.getMessage());
     }

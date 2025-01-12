@@ -13,6 +13,7 @@ import com.doj.common.entity.ProblemCase;
 import com.doj.common.exception.SystemError;
 import com.doj.dao.ProblemCaseEntityService;
 import com.doj.util.Constants;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.util.DigestUtils;
@@ -210,21 +211,21 @@ public class ProblemTestCaseUtils {
         QueryWrapper<ProblemCase> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("pid", problemId);
         List<ProblemCase> problemCases = problemCaseEntityService.list(queryWrapper);
-
-        if (problemCases.size() == 0) { // 数据库也为空的话
-            throw new SystemError("problemID:[" + problemId + "] test case has not found.", null, null);
+        // 数据库也为空的话
+        if (problemCases.isEmpty()) {
+            throw new SystemError("problemID:[" + problemId + "] test case has not found 1.", null, null);
         }
 
         // 可能是zip上传记录的是文件名，
-        if (StringUtils.isEmpty(problemCases.get(0).getInput())
-                || StringUtils.isEmpty(problemCases.get(0).getOutput())
-                || (problemCases.get(0).getInput().endsWith(".in")
+        if (ObjectUtils.isEmpty(problemCases.get(0).getInput())
+            || ObjectUtils.isEmpty(problemCases.get(0).getOutput())
+            || (problemCases.get(0).getInput().endsWith(".in")
                         && (problemCases.get(0).getOutput().endsWith(".out") || problemCases.get(0).getOutput().endsWith(".ans"))
                     )
-                || (problemCases.get(0).getInput().endsWith(".txt") && problemCases.get(0).getOutput().endsWith(".txt"))) {
-
-            if (FileUtil.isEmpty(new File(testCasesDir))) { //如果本地对应文件夹也为空，说明文件丢失了
-                throw new SystemError("problemID:[" + problemId + "] test case has not found.", null, null);
+            || (problemCases.get(0).getInput().endsWith(".txt") && problemCases.get(0).getOutput().endsWith(".txt"))) {
+            // 如果本地对应文件夹也为空，说明文件丢失了
+            if (FileUtil.isEmpty(new File(testCasesDir))) {
+                throw new SystemError("problemID:[" + problemId + "] test case has not found 2.", null, null);
             } else {
                 return initLocalTestCase(judgeMode, judgeCaseMode, version, testCasesDir, problemCases);
             }

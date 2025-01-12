@@ -6,5 +6,5 @@ package com.doj.enums;
  * @author ThackerayEnoch
  **/
 public interface BaseStatusEnum extends BaseEnum {
-    int getHttpCode();
+
 }

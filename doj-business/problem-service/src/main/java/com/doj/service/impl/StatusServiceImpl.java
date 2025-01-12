@@ -30,7 +30,6 @@ public class StatusServiceImpl implements StatusService {
      * @return 所有判题状态
      */
     @Override
-    @Cacheable(value = "getAllStatusCache",key = "#currentPage")
     public List<JSONObject> getAllStatus(int currentPage, int pageSize) {
         List<JSONObject> jsons =new ArrayList<>();
         List<StatusVO> result = judgeMapper.getStatusPage(currentPage, pageSize);

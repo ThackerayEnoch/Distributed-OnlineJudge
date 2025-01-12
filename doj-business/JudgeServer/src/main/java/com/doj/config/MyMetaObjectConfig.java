@@ -22,6 +22,6 @@ public class MyMetaObjectConfig  implements MetaObjectHandler {
 
     @Override
     public void updateFill(MetaObject metaObject) {
-        this.setFieldValByName("gmtModified", new Date(), metaObject);
+        this.setFieldValByName("updateTime", new Date(), metaObject);
     }
 }

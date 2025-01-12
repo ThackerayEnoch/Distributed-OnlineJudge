@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.JudgeServerMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.JudgeServer">
+    <!--@mbg.generated-->
+    <!--@Table judge_server-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="name" jdbcType="CHAR" property="name" />
+    <result column="ip" jdbcType="CHAR" property="ip" />
+    <result column="port" jdbcType="INTEGER" property="port" />
+    <result column="url" jdbcType="CHAR" property="url" />
+    <result column="cpu_core" jdbcType="INTEGER" property="cpuCore" />
+    <result column="task_number" jdbcType="INTEGER" property="taskNumber" />
+    <result column="max_task_number" jdbcType="INTEGER" property="maxTaskNumber" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="version" jdbcType="INTEGER" property="version" />
+    <result column="is_remote" jdbcType="TINYINT" property="isRemote" />
+    <result column="cf_submittable" jdbcType="TINYINT" property="cfSubmittable" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+</mapper>

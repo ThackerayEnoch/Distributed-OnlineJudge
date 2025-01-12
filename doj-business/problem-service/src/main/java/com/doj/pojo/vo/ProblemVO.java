@@ -11,10 +11,11 @@ import java.util.Date;
  */
 @Data
 public class ProblemVO {
+    private Long id;
     /**
      * 题目展示id
      */
-    private Long problemId;
+    private String displayId;
     /**
      * 默认为default、其他值有spj、interactive
      */

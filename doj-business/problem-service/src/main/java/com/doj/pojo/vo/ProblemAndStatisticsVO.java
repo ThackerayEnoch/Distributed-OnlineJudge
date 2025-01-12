@@ -4,15 +4,17 @@ import lombok.Data;
 
 /**
  * 题目和其统计数据DTO
+ *
  * @author ThackerayEnoch
  * @since 2025/1/2 14:32
  */
 @Data
 public class ProblemAndStatisticsVO {
+    private Long id;
     /**
      * 题目id
      */
-    private Long problemId;
+    private String displayId;
 
     /**
      * 题目标题
@@ -20,8 +22,8 @@ public class ProblemAndStatisticsVO {
     private String title;
 
     /**
-    * 难度
-    */
+     * 难度
+     */
     private int difficulty;
 
     /**
@@ -76,7 +78,7 @@ public class ProblemAndStatisticsVO {
 
     /**
      * 用户是否已做
-     * */
+     */
     private boolean hasDo;
 
 }

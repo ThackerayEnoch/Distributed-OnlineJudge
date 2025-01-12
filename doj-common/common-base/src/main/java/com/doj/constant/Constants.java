@@ -1,4 +1,4 @@
-package com.doj.utils;
+package com.doj.constant;
 
 /**
  * @Author: Himit_ZH

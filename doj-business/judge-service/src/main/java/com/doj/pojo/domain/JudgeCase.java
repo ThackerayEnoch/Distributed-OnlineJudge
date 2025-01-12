@@ -1,5 +1,7 @@
 package com.doj.pojo.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,18 +14,19 @@ import java.util.Date;
 @NoArgsConstructor
 public class JudgeCase implements Serializable {
     private static final long serialVersionUID = 1L;
-    /**
-    * 提交id
-    */
-    private Integer submitId;
+
+    @TableId(type = IdType.AUTO)
+    private Long id;
+
+    private Long submitId;
     /**
     * 题目id
     */
-    private Integer problemId;
+    private Long problemId;
     /**
     * 用户id
     */
-    private Integer userId;
+    private Long userId;
     /**
     * 单个样例测评结果
     */
@@ -31,7 +34,7 @@ public class JudgeCase implements Serializable {
     /**
     * 测试样例id
     */
-    private Integer caseId;
+    private Long caseId;
     /**
     * 运行时间
     */

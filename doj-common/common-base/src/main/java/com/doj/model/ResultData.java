@@ -25,11 +25,28 @@ public class ResultData<T> implements Serializable {
         this.timestamp = System.currentTimeMillis();
     }
 
-    private ResultData(BaseStatusEnum status, T data) {
+    public ResultData(BaseStatusEnum status, T data) {
         this.status = status.getCode();
         this.message = status.getName();
         this.data = data;
         this.timestamp = System.currentTimeMillis();
+    }
+
+    public ResultData(BaseStatusEnum status, String message) {
+        this.status = status.getCode();
+        this.message = message;
+        this.timestamp = System.currentTimeMillis();
+    }
+
+    public ResultData(BaseStatusEnum status, String message, T data) {
+        this.status = status.getCode();
+        this.message = message;
+        this.data = data;
+        this.timestamp = System.currentTimeMillis();
+    }
+
+    public static <T> ResultData<T> fail(int code, String message) {
+        return fail(code, message, null);
     }
 
     // 请求失败 HTTP状态码使用400 需要指定业务状态码(数字)和消息

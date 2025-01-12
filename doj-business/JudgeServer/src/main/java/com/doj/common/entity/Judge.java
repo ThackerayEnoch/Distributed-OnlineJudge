@@ -1,5 +1,9 @@
 package com.doj.common.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -14,6 +18,7 @@ public class Judge {
     /**
      * 提交id
      */
+    @TableId(type = IdType.AUTO)
     private Long submitId;
 
     /**
@@ -94,7 +99,7 @@ public class Judge {
     /**
      * 题目来源的比赛id，默认0
      */
-    private Integer cid;
+    private Long cid;
 
     /**
      * oi排行榜得分
@@ -132,13 +137,15 @@ public class Judge {
     private Boolean isManual;
 
     /**
-     * 提交时间
+     * 创建时间
      */
+    @TableField(fill = FieldFill.INSERT)
     private Date createTime;
 
     /**
      * 修改时间
      */
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private Date updateTime;
 
 }

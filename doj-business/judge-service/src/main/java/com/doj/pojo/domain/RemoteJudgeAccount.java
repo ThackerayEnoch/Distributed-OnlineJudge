@@ -1,5 +1,7 @@
 package com.doj.pojo.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,7 +14,8 @@ import java.util.Date;
 @NoArgsConstructor
 public class RemoteJudgeAccount implements Serializable {
     private static final long serialVersionUID = 1L;
-    private Integer id;
+    @TableId(type = IdType.AUTO)
+    private Long id;
     /**
     * vjudge交题的oj名字
     */

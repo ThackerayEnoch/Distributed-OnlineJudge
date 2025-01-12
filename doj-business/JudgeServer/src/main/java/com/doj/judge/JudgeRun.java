@@ -440,7 +440,8 @@ public class JudgeRun {
                     // 任务完成移除任务
                     iterable.remove();
                 } else {
-                    Thread.sleep(10); // 避免CPU高速运转，这里休息10毫秒
+                    // 避免CPU高速运转，这里休息10毫秒
+                    Thread.sleep(10);
                 }
             }
         }

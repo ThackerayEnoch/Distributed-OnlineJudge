@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.pojo.mapper.JudgeMapper">
-  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Judge">
+<mapper namespace="com.doj.mapper.JudgeMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Judge">
     <!--@mbg.generated-->
     <!--@Table judge-->
     <id column="submit_id" jdbcType="BIGINT" property="submitId" />
@@ -29,7 +29,7 @@
   <select id="getStatusPage" parameterType="int" resultType="com.doj.pojo.vo.StatusVO">
     SELECT submit_id, problem.title, p_id, u_id, nickname, status, share, time, memory, length, language, judger, oi_rank_score, j.create_time
     FROM judge as j
-    LEFT JOIN problem ON j.p_id = problem.problem_id
+    LEFT JOIN problem ON j.p_id = problem.id
     ORDER BY submit_id DESC LIMIT #{offset}, #{limit}
   </select>
 

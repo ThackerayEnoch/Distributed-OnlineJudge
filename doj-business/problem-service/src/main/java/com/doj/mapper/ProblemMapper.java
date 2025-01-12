@@ -15,5 +15,5 @@ import java.util.List;
 public interface ProblemMapper {
     List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset, @Param("limit") int limit);
     int getProblemsCount();
-    ProblemVO getProblemById(@Param("problemId") Long problemId);
+    ProblemVO getProblemById(@Param("id") Long id);
 }

@@ -2,14 +2,17 @@ package com.doj.common;
 
 import lombok.Data;
 
+/**
+ * @author ThackerayEnoch
+ */
 @Data
-public class CommonResult<T> {
-
-    private final Integer status;   // 状态码
-
-    private final T data;   // 返回的数据
-
-    private final String msg;    // 自定义信息
+public class CommonResult<T>{
+    // 状态码
+    private final Integer status;
+    // 返回的数据
+    private final T data;
+    // 自定义信息
+    private final String msg;
 
 
     /**

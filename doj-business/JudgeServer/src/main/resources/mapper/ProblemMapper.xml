@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.pojo.mapper.ProblemMapper">
+<mapper namespace="com.doj.mapper.ProblemMapper">
   <resultMap id="BaseResultMap" type="com.doj.common.entity.Problem">
     <!--@mbg.generated-->
     <!--@Table problem-->

@@ -13,7 +13,7 @@ public class Problem {
     /**
      * 题目展示id
      */
-    private String problemId;
+    private String displayId;
 
     /**
      * 默认为default、其他值有spj、interactive

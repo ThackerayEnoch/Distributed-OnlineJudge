@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.pojo.mapper.JudgeCaseMapper">
+<mapper namespace="com.doj.mapper.JudgeCaseMapper">
   <resultMap id="BaseResultMap" type="com.doj.common.entity.JudgeCase">
     <!--@mbg.generated-->
     <!--@Table judge_case-->
-    <id column="submit_id" jdbcType="INTEGER" property="submitId" />
-    <result column="problem_id" jdbcType="INTEGER" property="problemId" />
-    <result column="user_id" jdbcType="INTEGER" property="userId" />
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <id column="submit_id" jdbcType="BIGINT" property="submitId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
     <result column="status" jdbcType="CHAR" property="status" />
     <result column="time" jdbcType="INTEGER" property="time" />
     <result column="memory" jdbcType="INTEGER" property="memory" />
@@ -17,162 +18,4 @@
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
   </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    submit_id, problem_id, user_id, `status`, `time`, memory, case_id, input_data, output_data, 
-    user_output, create_time, update_time
-  </sql>
-  <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
-    <!--@mbg.generated-->
-    select 
-    <include refid="Base_Column_List" />
-    from judge_case
-    where submit_id = #{submitId,jdbcType=INTEGER}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
-    <!--@mbg.generated-->
-    delete from judge_case
-    where submit_id = #{submitId,jdbcType=INTEGER}
-  </delete>
-  <insert id="insert" keyColumn="submit_id" keyProperty="submitId" parameterType="com.doj.common.entity.JudgeCase" useGeneratedKeys="true">
-    <!--@mbg.generated-->
-    insert into judge_case (problem_id, user_id, `status`, 
-      `time`, memory, case_id, 
-      input_data, output_data, user_output, 
-      create_time, update_time)
-    values (#{problemId,jdbcType=INTEGER}, #{userId,jdbcType=INTEGER}, #{status,jdbcType=CHAR}, 
-      #{time,jdbcType=INTEGER}, #{memory,jdbcType=INTEGER}, #{caseId,jdbcType=CHAR}, 
-      #{inputData,jdbcType=CHAR}, #{outputData,jdbcType=CHAR}, #{userOutput,jdbcType=CHAR}, 
-      #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP})
-  </insert>
-  <insert id="insertSelective" keyColumn="submit_id" keyProperty="submitId" parameterType="com.doj.common.entity.JudgeCase" useGeneratedKeys="true">
-    <!--@mbg.generated-->
-    insert into judge_case
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="problemId != null">
-        problem_id,
-      </if>
-      <if test="userId != null">
-        user_id,
-      </if>
-      <if test="status != null">
-        `status`,
-      </if>
-      <if test="time != null">
-        `time`,
-      </if>
-      <if test="memory != null">
-        memory,
-      </if>
-      <if test="caseId != null">
-        case_id,
-      </if>
-      <if test="inputData != null">
-        input_data,
-      </if>
-      <if test="outputData != null">
-        output_data,
-      </if>
-      <if test="userOutput != null">
-        user_output,
-      </if>
-      <if test="createTime != null">
-        create_time,
-      </if>
-      <if test="updateTime != null">
-        update_time,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="problemId != null">
-        #{problemId,jdbcType=INTEGER},
-      </if>
-      <if test="userId != null">
-        #{userId,jdbcType=INTEGER},
-      </if>
-      <if test="status != null">
-        #{status,jdbcType=CHAR},
-      </if>
-      <if test="time != null">
-        #{time,jdbcType=INTEGER},
-      </if>
-      <if test="memory != null">
-        #{memory,jdbcType=INTEGER},
-      </if>
-      <if test="caseId != null">
-        #{caseId,jdbcType=CHAR},
-      </if>
-      <if test="inputData != null">
-        #{inputData,jdbcType=CHAR},
-      </if>
-      <if test="outputData != null">
-        #{outputData,jdbcType=CHAR},
-      </if>
-      <if test="userOutput != null">
-        #{userOutput,jdbcType=CHAR},
-      </if>
-      <if test="createTime != null">
-        #{createTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateTime != null">
-        #{updateTime,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
-  </insert>
-  <update id="updateByPrimaryKeySelective" parameterType="com.doj.common.entity.JudgeCase">
-    <!--@mbg.generated-->
-    update judge_case
-    <set>
-      <if test="problemId != null">
-        problem_id = #{problemId,jdbcType=INTEGER},
-      </if>
-      <if test="userId != null">
-        user_id = #{userId,jdbcType=INTEGER},
-      </if>
-      <if test="status != null">
-        `status` = #{status,jdbcType=CHAR},
-      </if>
-      <if test="time != null">
-        `time` = #{time,jdbcType=INTEGER},
-      </if>
-      <if test="memory != null">
-        memory = #{memory,jdbcType=INTEGER},
-      </if>
-      <if test="caseId != null">
-        case_id = #{caseId,jdbcType=CHAR},
-      </if>
-      <if test="inputData != null">
-        input_data = #{inputData,jdbcType=CHAR},
-      </if>
-      <if test="outputData != null">
-        output_data = #{outputData,jdbcType=CHAR},
-      </if>
-      <if test="userOutput != null">
-        user_output = #{userOutput,jdbcType=CHAR},
-      </if>
-      <if test="createTime != null">
-        create_time = #{createTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateTime != null">
-        update_time = #{updateTime,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    where submit_id = #{submitId,jdbcType=INTEGER}
-  </update>
-  <update id="updateByPrimaryKey" parameterType="com.doj.common.entity.JudgeCase">
-    <!--@mbg.generated-->
-    update judge_case
-    set problem_id = #{problemId,jdbcType=INTEGER},
-      user_id = #{userId,jdbcType=INTEGER},
-      `status` = #{status,jdbcType=CHAR},
-      `time` = #{time,jdbcType=INTEGER},
-      memory = #{memory,jdbcType=INTEGER},
-      case_id = #{caseId,jdbcType=CHAR},
-      input_data = #{inputData,jdbcType=CHAR},
-      output_data = #{outputData,jdbcType=CHAR},
-      user_output = #{userOutput,jdbcType=CHAR},
-      create_time = #{createTime,jdbcType=TIMESTAMP},
-      update_time = #{updateTime,jdbcType=TIMESTAMP}
-    where submit_id = #{submitId,jdbcType=INTEGER}
-  </update>
 </mapper>

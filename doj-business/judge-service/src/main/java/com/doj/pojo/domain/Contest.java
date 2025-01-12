@@ -12,11 +12,11 @@ import java.util.Date;
 @NoArgsConstructor
 public class Contest implements Serializable {
     private static final long serialVersionUID = 1L;
-    private Integer id;
+    private Long id;
     /**
     * 创建者id
     */
-    private Integer uid;
+    private Long uid;
     /**
     * 比赛创建者的昵称
     */

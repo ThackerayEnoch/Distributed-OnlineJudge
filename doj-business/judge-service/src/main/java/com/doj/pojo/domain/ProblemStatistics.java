@@ -1,5 +1,7 @@
 package com.doj.pojo.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,7 +17,8 @@ public class ProblemStatistics implements Serializable {
     /**
     * 记录id
     */
-    private Integer id;
+    @TableId(type = IdType.AUTO)
+    private Long id;
     /**
     * 题目id
     */

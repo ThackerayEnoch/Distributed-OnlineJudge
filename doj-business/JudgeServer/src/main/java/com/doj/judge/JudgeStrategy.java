@@ -21,6 +21,7 @@ import com.doj.util.Constants;
 import com.doj.util.JudgeUtils;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -63,6 +64,7 @@ public class JudgeStrategy {
             }
             // 测试数据文件所在文件夹
             String testCasesDir = Constants.JudgeDir.TEST_CASE_DIR.getContent() + File.separator + "problem_" + problem.getId();
+            log.atInfo().log("TestCasesDir: {}", testCasesDir);
             // 从文件中加载测试数据json
             JSONObject testCasesInfo = problemTestCaseUtils.loadTestCaseInfo(problem.getId(),
                     testCasesDir,
@@ -378,15 +380,15 @@ public class JudgeStrategy {
                     .setStatus(status)
                     .setInputData(inputFileName)
                     .setOutputData(outputFileName)
-                    .setProblemId(Math.toIntExact(problem.getId()))
-                    .setUserId(Math.toIntExact(judge.getUId()))
+                    .setProblemId(problem.getId())
+                    .setUserId(judge.getUId())
                     .setCaseId(Math.toIntExact(caseId))
                     .setSeq(seq)
                     .setGroupNum(groupNum)
                     .setMode(judgeCaseMode)
-                    .setSubmitId(Math.toIntExact(judge.getSubmitId()));
+                    .setSubmitId(judge.getSubmitId());
 
-            if (!StringUtils.isEmpty(msg) && !Objects.equals(status, Constants.Judge.STATUS_COMPILE_ERROR.getStatus())) {
+            if (!ObjectUtils.isEmpty(msg) && !Objects.equals(status, Constants.Judge.STATUS_COMPILE_ERROR.getStatus())) {
                 judgeCase.setUserOutput(msg);
             }
 
@@ -415,7 +417,6 @@ public class JudgeStrategy {
 
             allCaseResList.add(judgeCase);
         });
-
         // 更新到数据库
         boolean addCaseRes = JudgeCaseEntityService.saveBatch(allCaseResList);
         if (!addCaseRes) {

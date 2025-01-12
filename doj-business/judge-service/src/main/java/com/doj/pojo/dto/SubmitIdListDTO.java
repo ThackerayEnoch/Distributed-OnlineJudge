@@ -6,10 +6,10 @@ import lombok.Data;
 import java.util.List;
 
 /**
- * @Author: Himit_ZH
- * @Date: 2021/1/3 16:50
- * @Description:
- */
+ * 查询提交id列表DTO
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:39
+ **/
 @Data
 public class SubmitIdListDTO {
     @NotEmpty(message = "查询的提交id列表不能为空")

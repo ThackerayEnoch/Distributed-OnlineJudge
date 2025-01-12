@@ -4,9 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 
 /**
+ * 评测机状态枚举
  * @Author: Himit_ZH
  * @Date: 2022/3/9 15:17
- * @Description:
  */
 @Getter
 @AllArgsConstructor

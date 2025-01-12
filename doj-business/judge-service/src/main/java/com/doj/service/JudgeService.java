@@ -6,7 +6,11 @@ import com.doj.pojo.domain.Judge;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import jakarta.servlet.http.HttpServletRequest;
 
-
+/**
+ * 代码评判服务接口
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:41
+ **/
 public interface JudgeService {
 
     ResultData<Judge> submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request);

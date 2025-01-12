@@ -5,10 +5,10 @@ import lombok.Data;
 import lombok.experimental.Accessors;
 
 /**
- * @Author: Himit_ZH
- * @Date: 2020/10/30 11:03
- * @Description: 用户代码提交类
- */
+ * 提交题目数据传输类
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:39
+ **/
 @Data
 @Accessors(chain = true)
 public class SubmitJudgeDTO {

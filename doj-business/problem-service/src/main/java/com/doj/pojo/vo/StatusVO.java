@@ -5,8 +5,7 @@ import lombok.Data;
 import java.util.Date;
 
 /**
- * 描述
- *
+ * 判题状态VO
  * @author ThackerayEnoch
  * @since 2025/1/4 15:38
  */

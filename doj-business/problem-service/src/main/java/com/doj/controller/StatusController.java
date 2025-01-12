@@ -1,12 +1,10 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.service.StatusService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -20,14 +18,31 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StatusController {
     private final StatusService statusService;
-
-    @GetMapping("/status")
+    /**
+     * 获取所有判题状态
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:42
+     **/
+    @GetMapping("/statuses")
     List<JSONObject> getAllStatus(@RequestParam int currentPage) {
         return statusService.getAllStatus(currentPage, 30);
     }
-
+    /**
+     * 获取所有判题状态的总数量
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:42
+     **/
     @GetMapping("/status/count")
     JSONObject getStatusCount() {
         return statusService.getStatusCount();
+    }
+    /**
+     * 根据提交ID获取判题状态具体信息
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:43
+     **/
+    @GetMapping("/status/{submitId}")
+    StatusDetailVO getStatusBySubmitId(@PathVariable Long submitId) {
+        return statusService.getStatusBySubmitId(submitId);
     }
 }

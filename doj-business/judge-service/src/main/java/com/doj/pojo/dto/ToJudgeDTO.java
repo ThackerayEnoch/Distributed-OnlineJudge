@@ -8,10 +8,10 @@ import lombok.experimental.Accessors;
 import java.io.Serializable;
 
 /**
- * @Author: Himit_ZH
- * @Date: 2021/2/4 22:29
- * @Description:
- */
+ * 与判题机交互的DTO
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:40
+ **/
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)

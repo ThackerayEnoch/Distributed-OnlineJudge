@@ -3,6 +3,7 @@ package com.doj.common;
 import lombok.Data;
 
 /**
+ * 与JudgeServer(测评机)的交互结果
  * @author ThackerayEnoch
  */
 @Data

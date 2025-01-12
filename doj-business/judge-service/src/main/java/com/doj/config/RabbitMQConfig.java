@@ -8,7 +8,11 @@ import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
+/**
+ * RabbitMQ配置
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:36
+ **/
 @Configuration
 public class RabbitMQConfig {
 

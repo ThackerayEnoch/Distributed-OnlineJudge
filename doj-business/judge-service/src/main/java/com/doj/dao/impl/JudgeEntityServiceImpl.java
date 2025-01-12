@@ -8,10 +8,10 @@ import org.springframework.stereotype.Service;
 
 
 /**
- * 描述
+ * 接口实现，既常见增删改查
  *
  * @author ThackerayEnoch
- * @since 2025/1/8 20:03
+ * @since 2025/1/10 16:20
  */
 @Service
 public class JudgeEntityServiceImpl extends ServiceImpl<JudgeMapper, Judge> implements JudgeEntityService  {

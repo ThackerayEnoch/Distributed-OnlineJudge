@@ -6,9 +6,10 @@ import lombok.experimental.Accessors;
 
 
 /**
- * @Author Himit_ZH
- * @Date 2022/5/27
- */
+ * 提交判题(测试即自定义输入输出)DTO
+ * @author ThackerayEnoch
+ * @since 2025/1/12 18:40
+ **/
 @Data
 @Accessors(chain = true)
 public class TestJudgeDTO {

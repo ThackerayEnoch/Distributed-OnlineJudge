@@ -36,4 +36,33 @@
   <select id="getStatusCount" resultType="int">
     SELECT COUNT(submit_id) FROM judge;
   </select>
+
+  <select id="getJudgeBySubmitId" resultType="com.doj.pojo.dto.StatusDetailJudgeDTO">
+     SELECT
+    j.submit_id AS id,
+    j.p_id AS pId,
+    j.status,
+    j.time,
+    j.memory,
+    j.length,
+    j.score,
+    p.title,
+    j.create_time,
+    u.nickname,
+    j.language,
+    j.code,
+    j.error_message
+  FROM
+    judge j
+  LEFT JOIN
+    problem p ON j.p_id = p.id
+  LEFT JOIN
+    user_info u ON j.u_id = u.id
+  WHERE
+    j.submit_id = #{submitId}
+  </select>
+
+  <select id="getJudgeCasesBySubmitId" resultType="com.doj.domain.JudgeCase">
+    SELECT * from judge_case where submit_id = #{submitId}
+  </select>
 </mapper>

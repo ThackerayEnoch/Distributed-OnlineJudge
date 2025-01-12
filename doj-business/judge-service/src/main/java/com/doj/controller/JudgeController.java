@@ -10,24 +10,33 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * @Author: Himit_ZH
- * @Date: 2020/10/27 20:52
- * @Description: 处理代码评判相关业务
+ * 处理代码评判相关业务
+ * @since 2025/1/3 20:30
+ *
  */
 @RestController
-@RequestMapping("/judge")
+@RequestMapping
 public class JudgeController {
 
 
     @Autowired
     private JudgeService judgeService;
 
-
-    @PostMapping(value = "/submit")
+    /**
+     * 提交代码评判
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:34
+     **/
+    @PostMapping(value = "/judge/submit")
     public ResultData<Judge> submitProblemJudge(@RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         return judgeService.submitProblemJudge(judgeDto,request);
     }
-    @GetMapping("/status/{submitId}")
+    /**
+     * 获取单个测评的评判状态
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:34
+     **/
+    @GetMapping("/judge/status/{submitId}")
     public ResultData<JSONObject> getJudgeStatus(@PathVariable Long submitId) {
         return judgeService.getJudgeStatus(submitId);
     }

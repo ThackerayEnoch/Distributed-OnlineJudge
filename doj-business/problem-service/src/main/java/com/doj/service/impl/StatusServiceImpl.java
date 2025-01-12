@@ -1,8 +1,12 @@
 package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.domain.JudgeCase;
 import com.doj.mapper.JudgeMapper;
+import com.doj.pojo.dto.StatusDetailJudgeDTO;
+import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.pojo.vo.StatusVO;
+import com.doj.pojo.vo.TestCaseVO;
 import com.doj.service.StatusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +35,7 @@ public class StatusServiceImpl implements StatusService {
      */
     @Override
     public List<JSONObject> getAllStatus(int currentPage, int pageSize) {
-        List<JSONObject> jsons =new ArrayList<>();
+        List<JSONObject> jsons = new ArrayList<>();
         List<StatusVO> result = judgeMapper.getStatusPage(currentPage, pageSize);
         for (StatusVO judge : result) {
             JSONObject json = new JSONObject();
@@ -53,12 +57,53 @@ public class StatusServiceImpl implements StatusService {
         }
         return jsons;
     }
-
+    /**
+     * 获取所有判题状态的总数量
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:45
+     **/
     @Override
+    // 启用Redis缓存方法结果
     @Cacheable(value = "getStatusCountCache")
     public JSONObject getStatusCount() {
         JSONObject json = new JSONObject();
         json.put("count", judgeMapper.getStatusCount());
         return json;
+    }
+    /**
+     * 根据提交ID获取判题状态具体信息
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:45
+     **/
+    @Override
+    public StatusDetailVO getStatusBySubmitId(Long submitId) {
+        StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
+        List<JudgeCase> cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
+
+        List<TestCaseVO> testCaseVOList = new ArrayList<>();
+        for (JudgeCase judgeCase : cases) {
+            TestCaseVO testCaseVO = new TestCaseVO()
+                    .setId(judgeCase.getId())
+                    .setStatus(judgeCase.getStatus())
+                    .setTime(judgeCase.getTime())
+                    .setMemory(judgeCase.getMemory())
+                    .setScore(judgeCase.getScore());
+            testCaseVOList.add(testCaseVO);
+        }
+        return new StatusDetailVO()
+                .setId(judge.getId())
+                .setPId(judge.getPId())
+                .setStatus(judge.getStatus())
+                .setTime(judge.getTime())
+                .setMemory(judge.getMemory())
+                .setLength(judge.getLength())
+                .setScore(judge.getScore())
+                .setLanguage(judge.getLanguage())
+                .setTitle(judge.getTitle())
+                .setCreateTime(judge.getCreateTime())
+                .setNickname(judge.getNickname())
+                .setCode(judge.getCode())
+                .setErrorMessage(judge.getErrorMessage())
+                .setTestcase(testCaseVOList);
     }
 }

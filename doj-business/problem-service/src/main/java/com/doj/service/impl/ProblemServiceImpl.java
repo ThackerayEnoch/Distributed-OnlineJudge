@@ -55,7 +55,11 @@ public class ProblemServiceImpl implements ProblemService {
         }
         return problems;
     }
-
+    /**
+     * 获取所有题目数量
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:45
+     **/
     @Override
     @Cacheable(value = "getProblemsCount")
     public JSONObject getProblemsCount() {
@@ -63,7 +67,11 @@ public class ProblemServiceImpl implements ProblemService {
         json.put("count", problemMapper.getProblemsCount());
         return json;
     }
-
+    /**
+     * 根据题目ID获取题目信息
+     * @author ThackerayEnoch
+     * @since 2025/1/12 18:46
+     **/
     @Override
     @Cacheable(value = "getProblemById", key = "#problemId")
     public JSONObject getProblemById(Long problemId) {

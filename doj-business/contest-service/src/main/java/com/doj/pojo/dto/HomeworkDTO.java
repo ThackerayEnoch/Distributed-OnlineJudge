@@ -15,6 +15,9 @@ public class HomeworkDTO {
     private String title;
     private String description;
     private Integer auth;
+    private Boolean visible;
+    private Integer total;
+    private Integer solved;
     private String startTime;
     private String endTime;
 }

@@ -13,6 +13,6 @@ public interface ContestMapper {
     /**
      * 获取全部作业
      */
-    List<HomeworkDTO> getHomeworks(int offset, int limit);
+    List<HomeworkDTO> getHomeworks(int offset, int limit,int userId);
     Integer getHomeworksCount();
 }

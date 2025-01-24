@@ -1,0 +1,39 @@
+package com.doj.controller;
+
+import com.doj.pojo.vo.HomeworksVO;
+import com.doj.service.HomeworkService;
+import lombok.AllArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/**
+ * 作业API
+ * @author ThackerayEnoch
+ * @since 2025/1/24 19:56
+ */
+@RestController
+@RequestMapping
+@AllArgsConstructor
+public class HomeworkController {
+    private HomeworkService homeworkService;
+    /**
+     * 获取全部作业
+     * @author ThackerayEnoch
+     **/
+    @GetMapping("/homeworks")
+    List<HomeworksVO> getHomeworks(@RequestParam int currentPage) {
+        return homeworkService.getHomeworks(currentPage);
+    }
+    /**
+     * 获取全部作业数量
+     * @author ThackerayEnoch
+     **/
+    @GetMapping("/homeworks/count")
+    Integer getHomeworksCount() {
+        return homeworkService.getHomeworksCount();
+    }
+}

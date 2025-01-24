@@ -48,7 +48,7 @@ public class JudgeMQReceiverImpl implements JudgeMQReceiver {
             log.atError().log("调用参数错误！请检查您的调用参数！");
             return;
         }
-        log.atError().log("判题服务接收到评测请求：{}", judge);
+        log.atInfo().log("判题服务接收到评测请求：{}", judge);
         try {
             judgeService.judge(judge);
         } catch (Exception e) {

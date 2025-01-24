@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Contest">
+    <!--@mbg.generated-->
+    <!--@Table contest-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="uid" jdbcType="BIGINT" property="uid" />
+    <result column="title" jdbcType="CHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="password" jdbcType="CHAR" property="password" />
+    <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
+    <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
+    <result column="duration" jdbcType="INTEGER" property="duration" />
+    <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
+    <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="visible" jdbcType="TINYINT" property="visible" />
+    <result column="open_print" jdbcType="TINYINT" property="openPrint" />
+    <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
+    <result column="account_limit_rule" jdbcType="LONGVARCHAR" property="accountLimitRule" />
+    <result column="rank_show_name" jdbcType="LONGVARCHAR" property="rankShowName" />
+    <result column="star_account" jdbcType="LONGVARCHAR" property="starAccount" />
+    <result column="open_rank" jdbcType="TINYINT" property="openRank" />
+    <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
+    <result column="is_group" jdbcType="TINYINT" property="isGroup" />
+    <result column="group_id" jdbcType="BIGINT" property="groupId" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="old_id" jdbcType="INTEGER" property="oldId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `uid`, title, `type`, `source`, description, auth, `password`, start_time, end_time, 
+    duration, seal_rank, seal_rank_time, `status`, visible, open_print, open_account_limit, 
+    account_limit_rule, rank_show_name, star_account, open_rank, auto_real_rank, is_group, 
+    group_id, create_time, update_time, old_id
+  </sql>
+
+  <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.dto.HomeworkDTO">
+    select c.id,uid,u.nickname,title,description,auth,start_time,end_time from contest as c
+    left join user_info as u on c.uid = u.id
+    limit #{offset}, #{limit}
+  </select>
+
+  <select id="getHomeworksCount" resultType="java.lang.Integer">
+    select count(c.id) from contest as c
+  </select>
+</mapper>

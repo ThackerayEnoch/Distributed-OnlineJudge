@@ -1,0 +1,18 @@
+package com.doj.mapper;
+
+import com.doj.pojo.dto.HomeworkDTO;
+import org.apache.ibatis.annotations.Mapper;
+
+import java.util.List;
+
+/**
+ * @author ThackerayEnoch
+ */
+@Mapper
+public interface ContestMapper {
+    /**
+     * 获取全部作业
+     */
+    List<HomeworkDTO> getHomeworks(int offset, int limit);
+    Integer getHomeworksCount();
+}

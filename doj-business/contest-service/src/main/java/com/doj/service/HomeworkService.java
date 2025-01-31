@@ -12,4 +12,6 @@ import java.util.List;
 public interface HomeworkService {
     List<HomeworksVO> getHomeworks(int currentPage);
     Integer getHomeworksCount();
+    List<HomeworksVO> searchHomeworks(int currentPage, String type, String homeworkName);
+    Integer searchHomeworksCount(String type, String homeworkName);
 }

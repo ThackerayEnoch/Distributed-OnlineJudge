@@ -36,4 +36,14 @@ public class HomeworkController {
     Integer getHomeworksCount() {
         return homeworkService.getHomeworksCount();
     }
+    
+    @GetMapping("/homeworks/search")
+    List<HomeworksVO> searchHomeworks(@RequestParam int currentPage, @RequestParam String type, @RequestParam String homeworkName) {
+        return homeworkService.searchHomeworks(currentPage, type, homeworkName);
+    }
+
+    @GetMapping("/homeworks/search/count")
+    Integer searchHomeworksCount(@RequestParam String type, @RequestParam String homeworkName) {
+        return homeworkService.searchHomeworksCount(type, homeworkName);
+    }
 }

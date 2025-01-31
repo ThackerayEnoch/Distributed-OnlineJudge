@@ -15,4 +15,6 @@ public interface ContestMapper {
      */
     List<HomeworkDTO> getHomeworks(int offset, int limit,int userId);
     Integer getHomeworksCount();
+    List<HomeworkDTO> searchHomeworks(int offset, int limit ,int userId, String homeworkName, String type);
+    Integer searchHomeworksCount(String type, String homeworkName, int userId);
 }

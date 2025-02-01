@@ -9,7 +9,6 @@ import com.doj.pojo.dto.AddPermDTO;
 import com.doj.pojo.vo.PermsVO;
 import com.doj.service.PermService;
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
@@ -25,12 +24,11 @@ import java.util.List;
  */
 @Service
 @AllArgsConstructor
-@NoArgsConstructor
 public class PermServiceImpl implements PermService {
 
     // 不要用@Autowired，使用构造注入方式。
     // 即添加全参构造方法@AllArgsConstructor
-    private PermMapper permMapper;
+    private final PermMapper permMapper;
 
     @Override
     public List<PermsVO> getPerms(int currentPage, String type) {
@@ -67,6 +65,7 @@ public class PermServiceImpl implements PermService {
                 .parentId(permsDTO.getParentId())
                 .status(permsDTO.getStatus())
                 .createTime(new Date())
+                .updateTime(new Date())
                 .build();
         try {
             permMapper.insert(perm);
@@ -85,6 +84,7 @@ public class PermServiceImpl implements PermService {
                 .type(permsDTO.getType())
                 .parentId(permsDTO.getParentId())
                 .status(permsDTO.getStatus())
+                .updateTime(new Date())
                 .build();
         try {
             permMapper.updateById(perm);

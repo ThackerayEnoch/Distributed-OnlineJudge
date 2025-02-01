@@ -1,5 +1,6 @@
 package com.doj.advice;
 
+import com.alibaba.fastjson2.JSON;
 import com.doj.model.ResultData;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,10 @@ public class ResponseAdvice implements ResponseBodyAdvice<Object> {
         // 如果返回的对象本身就是ResultData类型 则直接返回
         if (body instanceof ResultData) {
             return body;
+        }
+        // 修复返回类型是String导致的异常
+        if(body instanceof String){
+            return JSON.toJSONString(ResultData.ok(body));
         }
         // 对其他类型的对象进行统一处理
         return ResultData.ok(body);

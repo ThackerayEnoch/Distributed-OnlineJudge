@@ -16,9 +16,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AddPermDTO {
+    private Long id;
     @NotBlank(message = "权限项名称不能为空")
     private String name;
-    @NotBlank(message = "权限字符串不能为空")
     private String perm;
     @NotBlank(message = "权限类别不能为空")
     private String type;

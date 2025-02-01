@@ -20,11 +20,24 @@
   </sql>
 
   <select id="selectPerms" resultMap="BaseResultMap">
-    SELECT * FROM perm WHERE type = #{type}
+    SELECT *
+    FROM perm
+    WHERE type = #{type}
+      AND parent_id IN
+      <foreach item="parentId" collection="parentId" open="(" separator="," close=")">
+        #{parentId}
+      </foreach>
     LIMIT #{offset}, #{limit}
-  </select>
+</select>
 
-  <select id="selectPermsCount" resultType="java.lang.Integer">
-    SELECT COUNT(id) FROM perm WHERE type = #{type}
-  </select>
+<select id="selectPermsCount" resultType="java.lang.Integer">
+    SELECT COUNT(id)
+    FROM perm
+    WHERE type = #{type}
+      AND parent_id IN
+      <foreach item="parentId" collection="parentId" open="(" separator="," close=")">
+        #{parentId}
+      </foreach>
+</select>
+
 </mapper>

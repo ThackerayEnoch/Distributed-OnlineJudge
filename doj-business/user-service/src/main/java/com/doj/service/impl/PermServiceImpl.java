@@ -1,5 +1,6 @@
 package com.doj.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.ResultConstants;
 import com.doj.domain.Perm;
 import com.doj.enums.impl.PermStatusEnum;
@@ -13,6 +14,9 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 
@@ -31,9 +35,12 @@ public class PermServiceImpl implements PermService {
     private final PermMapper permMapper;
 
     @Override
-    public List<PermsVO> getPerms(int currentPage, String type) {
+    public List<PermsVO> getPerms(int currentPage, String type, String parentId) {
+        List<Long> parentIds = Arrays.stream(parentId.split(","))
+                .map(Long::parseLong)
+                .toList();
         int maxCount = "MENU".equals(type) ? 10 : 20;
-        List<Perm> perms = permMapper.selectPerms(type, (currentPage - 1) * maxCount, maxCount);
+        List<Perm> perms = permMapper.selectPerms(type, parentIds, (currentPage - 1) * maxCount, maxCount);
         if (perms != null) {
             return perms.stream().map(perm -> PermsVO.builder()
                     .id(perm.getId())
@@ -51,8 +58,38 @@ public class PermServiceImpl implements PermService {
     }
 
     @Override
-    public Integer getPermsCount(String type) {
-        return permMapper.selectPermsCount(type);
+    public List<Perm> getPerm(String context, String type) {
+        if("NAME".equals(type)){
+            context = URLDecoder.decode(context, StandardCharsets.UTF_8);
+        }
+        return switch (type) {
+            case "ID" -> permMapper.selectList(new LambdaQueryWrapper<Perm>()
+                    .eq(Perm::getId, Long.parseLong(context))
+            );
+            case "NAME" -> {
+                if ("MENU".equals(context)) {
+                    yield permMapper.selectList(new LambdaQueryWrapper<Perm>()
+                            .eq(Perm::getType, "MENU")
+                            .eq(Perm::getParentId, 0)
+                    );
+                }
+                yield permMapper.selectList(new LambdaQueryWrapper<Perm>()
+                        .like(Perm::getName, context)
+                );
+            }
+            case "PERM" -> permMapper.selectList(new LambdaQueryWrapper<Perm>()
+                    .eq(Perm::getPerm, context)
+            );
+            default -> null;
+        };
+    }
+
+    @Override
+    public Integer getPermsCount(String type, String parentId) {
+        List<Long> parentIds = Arrays.stream(parentId.split(","))
+                .map(Long::parseLong)
+                .toList();
+        return permMapper.selectPermsCount(type, parentIds);
     }
 
     @Override
@@ -67,6 +104,10 @@ public class PermServiceImpl implements PermService {
                 .createTime(new Date())
                 .updateTime(new Date())
                 .build();
+        if ("MENU".equals(perm.getType())) {
+            perm.setParentId(0L);
+            perm.setPerm(null);
+        }
         try {
             permMapper.insert(perm);
         } catch (DuplicateKeyException e) {
@@ -78,6 +119,7 @@ public class PermServiceImpl implements PermService {
     @Override
     public String updatePerm(AddPermDTO permsDTO) {
         Perm perm = Perm.builder()
+                .id(permsDTO.getId())
                 .name(permsDTO.getName())
                 .description(permsDTO.getDescription())
                 .perm(permsDTO.getPerm())
@@ -100,7 +142,7 @@ public class PermServiceImpl implements PermService {
     @Override
     public String deletePerm(Long permId) {
         try {
-            permMapper.selectById(permId);
+            permMapper.deleteById(permId);
         } catch (EmptyResultDataAccessException e) {
             throw new APIException(PermStatusEnum.PERM_NOT_FOUND);
         }

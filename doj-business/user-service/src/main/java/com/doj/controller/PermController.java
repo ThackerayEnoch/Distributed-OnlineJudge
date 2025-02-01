@@ -1,5 +1,6 @@
 package com.doj.controller;
 
+import com.doj.domain.Perm;
 import com.doj.pojo.dto.AddPermDTO;
 import com.doj.pojo.vo.PermsVO;
 import com.doj.service.PermService;
@@ -31,8 +32,19 @@ public class PermController {
      * @author ThackerayEnoch
      **/
     @GetMapping("/perms")
-    public List<PermsVO> getPerms(@NotNull @RequestParam int currentPage, @NotBlank @RequestParam String type) {
-        return permService.getPerms(currentPage, type);
+    public List<PermsVO> getPerms(@NotNull @RequestParam int currentPage, @NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
+        return permService.getPerms(currentPage, type,parentId);
+    }
+    /**
+     * 获取单个权限项信息
+     * @param name 权限名
+     * @return 权限项信息
+     * @author ThackerayEnoch
+     * @since 2025/2/1 17:10
+     **/
+    @GetMapping("/perm")
+    public List<Perm>  getPerm(@NotNull @RequestParam String context,@NotBlank @RequestParam String type) {
+        return permService.getPerm(context,type);
     }
     /**
      * 获取权限项数量
@@ -41,8 +53,8 @@ public class PermController {
      * @author ThackerayEnoch
      */
     @GetMapping("/perms/count")
-    public Integer getPermsCount(@NotBlank @RequestParam String type) {
-        return permService.getPermsCount(type);
+    public Integer getPermsCount(@NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
+        return permService.getPermsCount(type,parentId);
     }
     /**
      * 添加权限项

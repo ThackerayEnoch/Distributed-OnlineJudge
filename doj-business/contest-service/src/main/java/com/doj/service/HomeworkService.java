@@ -14,4 +14,5 @@ public interface HomeworkService {
     Integer getHomeworksCount();
     List<HomeworksVO> searchHomeworks(int currentPage, String type, String homeworkName);
     Integer searchHomeworksCount(String type, String homeworkName);
+    HomeworksVO searchHomeworksById(Long homeworkId);
 }

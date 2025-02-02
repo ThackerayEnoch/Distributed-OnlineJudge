@@ -46,4 +46,9 @@ public class HomeworkController {
     Integer searchHomeworksCount(@RequestParam String type, @RequestParam String homeworkName) {
         return homeworkService.searchHomeworksCount(type, homeworkName);
     }
+    
+    @GetMapping("/homeworks/search/id")
+    HomeworksVO searchHomeworksById(@RequestParam Long homeworkId) {
+        return homeworkService.searchHomeworksById(homeworkId);
+    }
 }

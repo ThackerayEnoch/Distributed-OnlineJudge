@@ -114,4 +114,28 @@ public class HomeworkServiceImpl implements HomeworkService {
         JSONObject userInfo = JSONObject.parseObject(userJson);
         return contestMapper.searchHomeworksCount(type, homeworkName, (Integer) userInfo.get("uid"));
     }
+
+    @Override
+    public HomeworksVO searchHomeworksById(Long homeworkId) {
+        // Retrieve the token from the request header
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        // Retrieve user JSON object from Redis using the token
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+        HomeworkDTO homeworkDTO = contestMapper.searchHomeworksById(homeworkId, (Integer) userInfo.get("uid"));
+        HomeworksVO homeworksVO = new HomeworksVO();
+        homeworksVO.setId(homeworkDTO.getId());
+        homeworksVO.setUid(homeworkDTO.getUid());
+        homeworksVO.setAuth(homeworkDTO.getAuth());
+        homeworksVO.setVisible(homeworkDTO.getVisible());
+        homeworksVO.setTotal(homeworkDTO.getTotal());
+        homeworksVO.setSolved(homeworkDTO.getSolved());
+        homeworksVO.setNickname(homeworkDTO.getNickname());
+        homeworksVO.setDescription(homeworkDTO.getDescription());
+        homeworksVO.setTitle(homeworkDTO.getTitle());
+        homeworksVO.setStartTime(homeworkDTO.getStartTime());
+        homeworksVO.setEndTime(homeworkDTO.getEndTime());
+        return homeworksVO;
+    }
 }

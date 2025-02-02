@@ -111,4 +111,27 @@
       AND c.uid = #{userId}
     </if>
   </select>
+
+  <select id="searchHomeworksById" resultType="com.doj.pojo.dto.HomeworkDTO">
+    SELECT
+    c.id,
+    c.uid,
+    u.nickname,
+    c.title,
+    c.description,
+    c.auth,
+    c.start_time,
+    c.end_time,
+    (SELECT COUNT(cp.contest_id)
+      FROM contest_problem cp
+      WHERE cp.contest_id = c.id) AS total,
+    (SELECT COUNT(DISTINCT cr.problem_id)
+      FROM contest_record cr
+      WHERE cr.contest_id = c.id
+        AND cr.user_id = #{userId}
+        AND cr.status = 1) AS solved
+    FROM contest AS c
+    LEFT JOIN user_info AS u ON c.uid = u.id
+    WHERE c.id = #{homeworkId}
+  </select>
 </mapper>

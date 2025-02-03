@@ -15,6 +15,11 @@ import lombok.Getter;
 public enum PermStatusEnum implements BaseStatusEnum {
     PERM_NOT_FOUND(13001, "权限项不存在"),
     PERM_ALREADY_EXIST(13002, "权限项已存在"),
+    ROLE_NOT_FOUND(13003, "角色不存在"),
+    ROLE_ALREADY_EXIST(13004, "角色已存在"),
+    ROLE_PERM_NOT_FOUND(13005, "角色权限项不存在"),
+    ROLE_PERM_ALREADY_EXIST(13006, "角色权限项已存在"),
+    ROLE_PERM_NOT_MATCH(13007, "角色权限项不匹配"),
     ;
     @EnumValue
     private final int code;

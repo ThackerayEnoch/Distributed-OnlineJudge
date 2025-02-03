@@ -18,7 +18,7 @@ import java.util.List;
  * @since 2025/1/31 20:50
  */
 @RestController
-@RequestMapping()
+@RequestMapping
 @RequiredArgsConstructor
 public class PermController {
 

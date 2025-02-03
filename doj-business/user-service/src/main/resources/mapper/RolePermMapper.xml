@@ -14,4 +14,11 @@
     <!--@mbg.generated-->
     id, role_id, perm_id, create_time, update_time
   </sql>
+
+  <select id="selectPermsByRoleId" resultType="com.doj.domain.Perm">
+      SELECT p.*
+      FROM perm p
+               JOIN role_perm rp ON p.id = rp.perm_id
+      WHERE rp.role_id = #{roleId};
+  </select>
 </mapper>

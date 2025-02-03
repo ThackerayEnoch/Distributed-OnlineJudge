@@ -23,7 +23,7 @@ public interface PermService {
      * @author ThackerayEnoch
      * @since 2025/2/1 14:52
      **/
-    List<PermsVO> getPerms(int currentPage, String type,String parentId);
+    List<PermsVO> getPerms(String type,String parentId);
 
     /**
      * 获取单个权限项信息

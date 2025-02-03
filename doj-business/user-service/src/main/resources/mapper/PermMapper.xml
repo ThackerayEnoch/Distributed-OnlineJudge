@@ -27,7 +27,6 @@
       <foreach item="parentId" collection="parentId" open="(" separator="," close=")">
         #{parentId}
       </foreach>
-    LIMIT #{offset}, #{limit}
 </select>
 
 <select id="selectPermsCount" resultType="java.lang.Integer">

@@ -26,18 +26,16 @@ public class PermController {
 
     /**
      * 根据类别获取所有权限项
-     * @param currentPage 当前页
      * @param type 类别
      * @return 权限项数组
      * @author ThackerayEnoch
      **/
     @GetMapping("/perms")
-    public List<PermsVO> getPerms(@NotNull @RequestParam int currentPage, @NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
-        return permService.getPerms(currentPage, type,parentId);
+    public List<PermsVO> getPerms( @NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
+        return permService.getPerms(type,parentId);
     }
     /**
      * 获取单个权限项信息
-     * @param name 权限名
      * @return 权限项信息
      * @author ThackerayEnoch
      * @since 2025/2/1 17:10

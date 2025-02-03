@@ -35,12 +35,11 @@ public class PermServiceImpl implements PermService {
     private final PermMapper permMapper;
 
     @Override
-    public List<PermsVO> getPerms(int currentPage, String type, String parentId) {
+    public List<PermsVO> getPerms(String type, String parentId) {
         List<Long> parentIds = Arrays.stream(parentId.split(","))
                 .map(Long::parseLong)
                 .toList();
-        int maxCount = "MENU".equals(type) ? 10 : 20;
-        List<Perm> perms = permMapper.selectPerms(type, parentIds, (currentPage - 1) * maxCount, maxCount);
+        List<Perm> perms = permMapper.selectPerms(type, parentIds);
         if (perms != null) {
             return perms.stream().map(perm -> PermsVO.builder()
                     .id(perm.getId())

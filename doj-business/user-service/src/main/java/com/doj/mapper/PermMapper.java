@@ -13,7 +13,7 @@ import java.util.List;
 @Mapper
 public interface PermMapper extends BaseMapper<Perm> {
     // 形参类型不同就得每个都加@Param，都一样在mapper-xml里写parameterType="类型"，如果参数多的话可以用一个类封装
-    List<Perm> selectPerms(@Param("type") String type, @Param("parentId") List<Long> parentId, @Param("offset") int offset, @Param("limit") int limit);
+    List<Perm> selectPerms(@Param("type") String type, @Param("parentId") List<Long> parentId);
 
     Integer selectPermsCount(@Param("type") String type,@Param("parentId") List<Long> parentId);
 }

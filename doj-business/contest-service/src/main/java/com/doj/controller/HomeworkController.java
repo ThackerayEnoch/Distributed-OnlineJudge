@@ -1,5 +1,6 @@
 package com.doj.controller;
 
+import com.doj.pojo.vo.HomeworkProblemVO;
 import com.doj.pojo.vo.HomeworksVO;
 import com.doj.service.HomeworkService;
 import lombok.AllArgsConstructor;
@@ -50,5 +51,10 @@ public class HomeworkController {
     @GetMapping("/homeworks/search/id")
     HomeworksVO searchHomeworksById(@RequestParam Long homeworkId) {
         return homeworkService.searchHomeworksById(homeworkId);
+    }
+
+    @GetMapping("/homeworks/id/problems")
+    List<HomeworkProblemVO> searchProblemsByHomeworkId(@RequestParam Long homeworkId) {
+        return homeworkService.searchProblemsByHomeworkId(homeworkId);
     }
 }

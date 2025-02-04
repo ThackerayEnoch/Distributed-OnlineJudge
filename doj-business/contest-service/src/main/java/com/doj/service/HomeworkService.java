@@ -1,5 +1,6 @@
 package com.doj.service;
 
+import com.doj.pojo.vo.HomeworkProblemVO;
 import com.doj.pojo.vo.HomeworksVO;
 
 import java.util.List;
@@ -15,4 +16,5 @@ public interface HomeworkService {
     List<HomeworksVO> searchHomeworks(int currentPage, String type, String homeworkName);
     Integer searchHomeworksCount(String type, String homeworkName);
     HomeworksVO searchHomeworksById(Long homeworkId);
+    List<HomeworkProblemVO> searchProblemsByHomeworkId(Long homeworkId);
 }

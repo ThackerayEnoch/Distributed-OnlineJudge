@@ -134,4 +134,21 @@
     LEFT JOIN user_info AS u ON c.uid = u.id
     WHERE c.id = #{homeworkId}
   </select>
+
+  <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemVO">
+    SELECT
+    p.title,
+    cp.display_id,
+    cp.problem_id,
+    cp.contest_id,
+    cr.user_id,
+    COUNT(*) AS submitCount,
+    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS acceptCount
+    FROM contest_problem AS cp 
+    JOIN contest_record as cr ON cp.problem_id = cr.problem_id
+    JOIN problem AS p ON cp.problem_id = p.id
+    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{useId}
+    GROUP BY cp.display_id, cp.problem_id, cp.contest_id, cr.user_id
+    ORDER BY cp.display_id;
+  </select>
 </mapper>

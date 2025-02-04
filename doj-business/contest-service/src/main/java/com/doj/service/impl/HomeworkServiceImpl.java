@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.doj.constant.AuthConstants;
 import com.doj.mapper.ContestMapper;
 import com.doj.pojo.dto.HomeworkDTO;
+import com.doj.pojo.vo.HomeworkProblemVO;
 import com.doj.pojo.vo.HomeworksVO;
 import com.doj.service.HomeworkService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -137,5 +138,16 @@ public class HomeworkServiceImpl implements HomeworkService {
         homeworksVO.setStartTime(homeworkDTO.getStartTime());
         homeworksVO.setEndTime(homeworkDTO.getEndTime());
         return homeworksVO;
+    }
+
+    @Override
+    public List<HomeworkProblemVO> searchProblemsByHomeworkId(Long homeworkId) {
+        // Retrieve the token from the request header
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        // Retrieve user JSON object from Redis using the token
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+        return contestMapper.searchProblemsByHomeworkId(homeworkId, (Integer) userInfo.get("uid"));
     }
 }

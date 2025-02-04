@@ -1,6 +1,8 @@
 package com.doj.mapper;
 
 import com.doj.pojo.dto.HomeworkDTO;
+import com.doj.pojo.vo.HomeworkProblemVO;
+
 import org.apache.ibatis.annotations.Mapper;
 
 import java.util.List;
@@ -18,4 +20,5 @@ public interface ContestMapper {
     List<HomeworkDTO> searchHomeworks(int offset, int limit ,int userId, String homeworkName, String type);
     Integer searchHomeworksCount(String type, String homeworkName, int userId);
     HomeworkDTO searchHomeworksById(Long homeworkId, int userId);
+    List<HomeworkProblemVO> searchProblemsByHomeworkId(Long homeworkId, int userId);
 }

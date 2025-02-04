@@ -41,6 +41,7 @@ public class SecurityUser implements UserDetails {
     private Integer status;
     private Date gmtCreate;
     private Date gmtModified;
+    private Long roleId;
     private Set<String> perms;
 
     @Override

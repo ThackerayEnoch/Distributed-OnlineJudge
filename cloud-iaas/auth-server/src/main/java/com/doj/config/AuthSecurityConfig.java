@@ -99,6 +99,7 @@ public class AuthSecurityConfig {
             JSONObject json = new JSONObject();
             json.put("token", token);
             json.put("expire", AuthConstants.TOKEN_TIME);
+            json.put("roleId", principalJson.get("roleId"));
             ResultData<?> result = ResultData.ok(json);
 
             ObjectMapper objectMapper = new ObjectMapper();

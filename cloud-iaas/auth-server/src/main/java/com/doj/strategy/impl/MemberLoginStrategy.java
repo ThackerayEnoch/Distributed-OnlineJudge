@@ -36,11 +36,13 @@ public class MemberLoginStrategy implements LoginStrategy {
         );
         if (ObjectUtil.isNotNull(user)) {
             Set<String> perms = loginMemberUserMapper.selectPermsByUserId(user.getId());
+            Long roleId = loginMemberUserMapper.selectRoleIdByUserId(user.getId());
             SecurityUser securityUser = SecurityUser.builder()
                     .uid(user.getId())
                     .nickname(user.getNickname())
                     .username(user.getUsername())
                     .password(user.getPassword())
+                    .roleId(roleId)
                     .email(user.getEmail())
                     .status(user.getStatus())
                     .build();

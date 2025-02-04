@@ -41,4 +41,7 @@ WHERE rp.role_id IN (
 
 </select>
 
+    <select id="selectRoleIdByUserId" resultType="java.lang.Long">
+        SELECT role_id FROM user_role WHERE uid = #{userId}
+    </select>
 </mapper>

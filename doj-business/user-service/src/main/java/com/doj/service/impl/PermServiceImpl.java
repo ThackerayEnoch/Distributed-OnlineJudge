@@ -13,6 +13,7 @@ import lombok.AllArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -92,6 +93,7 @@ public class PermServiceImpl implements PermService {
     }
 
     @Override
+    @Transactional
     public String addPerm(AddPermDTO permsDTO) {
         Perm perm = Perm.builder()
                 .name(permsDTO.getName())
@@ -116,6 +118,7 @@ public class PermServiceImpl implements PermService {
     }
 
     @Override
+    @Transactional
     public String updatePerm(AddPermDTO permsDTO) {
         Perm perm = Perm.builder()
                 .id(permsDTO.getId())
@@ -139,6 +142,7 @@ public class PermServiceImpl implements PermService {
     }
 
     @Override
+    @Transactional
     public String deletePerm(Long permId) {
         try {
             permMapper.deleteById(permId);

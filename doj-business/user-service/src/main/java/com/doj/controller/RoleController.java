@@ -3,7 +3,9 @@ package com.doj.controller;
 import com.doj.domain.Role;
 import com.doj.exception.APIException;
 import com.doj.pojo.dto.AddRolePermDTO;
+import com.doj.pojo.dto.AddRoleUserDTO;
 import com.doj.pojo.vo.PermInRoleVO;
+import com.doj.pojo.vo.RoleUser;
 import com.doj.service.RoleService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -55,5 +57,51 @@ public class RoleController {
     @PutMapping("/role/perms")
     public String addRolePerm(@Valid @RequestBody AddRolePermDTO perms) {
         return roleService.addRolePerm(perms);
+    }
+    /**
+     * 获取角色下的用户
+     * @param roleId 角色id
+     * @return 用户列表
+     * @author ThackerayEnoch
+     * @since 2025/2/3 22:24
+     **/
+    @GetMapping("/role/users")
+    public List<RoleUser> getRoleUsers(@RequestParam @NotNull Long roleId,@RequestParam @NotNull Integer currentPage) {
+        return roleService.getRoleUsers(roleId,currentPage,10);
+    }
+    /**
+     * 获取角色下的用户数量
+     * @param  roleId 角色id
+     * @author ThackerayEnoch
+     * @since 2025/2/4 12:21
+     **/
+    @GetMapping("role/users/count")
+    public Integer getRoleUsersCount(@RequestParam @NotNull Long roleId) {
+        return roleService.getRoleUsersCount(roleId);
+    }
+    /**
+     * 添加角色用户
+     * @param roleUser 角色用户
+     * @return 添加成功
+     * @exception APIException 角色或用户不存在
+     * @author ThackerayEnoch
+     * @since 2025/2/3 22:25
+     **/
+    @PostMapping("/role/user")
+    public String addRoleUser(@RequestBody @Valid AddRoleUserDTO roleUser) {
+        return roleService.addRoleUser(roleUser);
+    }
+    /**
+     * 删除角色中的用户
+     * @param roleId 角色id
+     * @param userId 用户id
+     * @return 删除成功
+     * @exception APIException 角色或用户不存在
+     * @author ThackerayEnoch
+     * @since 2025/2/3 22:26
+     **/
+    @DeleteMapping("/role/user/{roleId}/{userId}")
+    public String deleteRoleUser(@PathVariable @NotNull Long roleId, @PathVariable @NotNull Long userId) {
+        return roleService.deleteRoleUser(roleId, userId);
     }
 }

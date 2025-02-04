@@ -20,6 +20,8 @@ public enum PermStatusEnum implements BaseStatusEnum {
     ROLE_PERM_NOT_FOUND(13005, "角色权限项不存在"),
     ROLE_PERM_ALREADY_EXIST(13006, "角色权限项已存在"),
     ROLE_PERM_NOT_MATCH(13007, "角色权限项不匹配"),
+    ROLE_USER_NOT_FOUND(13008, "角色用户不存在"),
+    ROLE_USER_ALREADY_EXIST(13009, "角色用户已存在"),
     ;
     @EnumValue
     private final int code;

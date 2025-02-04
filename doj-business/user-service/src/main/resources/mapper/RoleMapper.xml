@@ -16,4 +16,10 @@
     <!--@mbg.generated-->
     id, `role`, code, description, `status`, create_time, update_time
   </sql>
+
+  <select id="getUserCountByRoleId" resultType="java.lang.Integer">
+        SELECT count(id)
+        FROM user_role
+        WHERE role_id = #{roleId};
+  </select>
 </mapper>

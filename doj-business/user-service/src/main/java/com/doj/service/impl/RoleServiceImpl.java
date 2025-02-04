@@ -2,18 +2,20 @@ package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.ResultConstants;
-import com.doj.domain.Perm;
-import com.doj.domain.Role;
-import com.doj.domain.RolePerm;
+import com.doj.domain.*;
 import com.doj.enums.impl.PermStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.RoleMapper;
 import com.doj.mapper.RolePermMapper;
+import com.doj.mapper.UserInfoMapper;
+import com.doj.mapper.UserRoleMapper;
 import com.doj.pojo.dao.PermServiceMapper;
 import com.doj.pojo.dao.RolePermServiceMapper;
 import com.doj.pojo.dto.AddRolePermDTO;
+import com.doj.pojo.dto.AddRoleUserDTO;
 import com.doj.pojo.vo.PermInRoleDataVO;
 import com.doj.pojo.vo.PermInRoleVO;
+import com.doj.pojo.vo.RoleUser;
 import com.doj.service.RoleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -40,6 +42,10 @@ public class RoleServiceImpl implements RoleService {
     private final RolePermMapper rolePermMapper;
 
     private final PermServiceMapper permServiceMapper;
+
+    private final UserRoleMapper userRoleMapper;
+
+    private final UserInfoMapper userInfoMapper;
 
     @Override
     public List<Role> getRoles() {
@@ -101,30 +107,84 @@ public class RoleServiceImpl implements RoleService {
                 .collect(Collectors.toSet());
 
         // 过滤出需要插入的权限（permId 不在 existPermIds 里）
-    List<Long> newPermIds = perms.getPermIds().stream()
-            .filter(permId -> !existPermIds.contains(permId))
-            .toList();
+        List<Long> newPermIds = perms.getPermIds().stream()
+                .filter(permId -> !existPermIds.contains(permId))
+                .toList();
 
         // 批量插入新的权限（如果有新权限）
         try {
-             if (!newPermIds.isEmpty()) {
-        // 将新权限ID转换为 RolePerm 对象，并插入到数据库
-        List<RolePerm> insertList = newPermIds.stream()
-                .map(permId -> RolePerm.builder()
-                        .roleId(perms.getRoleId())
-                        .permId(permId)
-                        .createTime(new Date())
-                        .updateTime(new Date())
-                        .build())
-                .collect(Collectors.toList());
+            if (!newPermIds.isEmpty()) {
+                // 将新权限ID转换为 RolePerm 对象，并插入到数据库
+                List<RolePerm> insertList = newPermIds.stream()
+                        .map(permId -> RolePerm.builder()
+                                .roleId(perms.getRoleId())
+                                .permId(permId)
+                                .createTime(new Date())
+                                .updateTime(new Date())
+                                .build())
+                        .collect(Collectors.toList());
 
-        // 批量插入
-        rolePermServiceMapper.saveBatch(insertList);
-    }
-        }catch (DuplicateKeyException e) {
+                // 批量插入
+                rolePermServiceMapper.saveBatch(insertList);
+            }
+        } catch (DuplicateKeyException e) {
             throw new APIException(PermStatusEnum.ROLE_PERM_ALREADY_EXIST);
         }
 
         return ResultConstants.SUCCESS;
     }
+
+    @Override
+    public List<RoleUser> getRoleUsers(Long roleId, Integer currentPage, Integer pageSize) {
+        List<UserInfo> users = userInfoMapper.getUserByRoleId(roleId,currentPage,pageSize);
+        if (users != null && !users.isEmpty()) {
+            return users.stream()
+                    .map(user -> RoleUser.builder()
+                            .id(user.getId())
+                            .username(user.getUsername())
+                            .nickname(user.getNickname())
+                            .status(user.getStatus())
+                            .createTime(user.getCreateTime())
+                            .updateTime(user.getUpdateTime())
+                            .build())
+                    .collect(Collectors.toList());
+        }
+        return List.of();
+    }
+    @Override
+    public Integer getRoleUsersCount(Long roleId) {
+        return roleMapper.getUserCountByRoleId(roleId);
+    }
+    @Override
+    @Transactional
+    public String addRoleUser(AddRoleUserDTO roleUser) {
+        Long uid = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getUsername, roleUser.getUsername()))
+                .getId();
+        UserRole userRole = UserRole.builder()
+                .roleId(roleUser.getRoleId())
+                .uid(uid)
+                .createTime(new Date())
+                .updateTime(new Date())
+                .build();
+        try {
+            userRoleMapper.insert(userRole);
+        } catch (DuplicateKeyException e) {
+            throw new APIException(PermStatusEnum.ROLE_USER_ALREADY_EXIST);
+        }
+        return ResultConstants.SUCCESS;
+    }
+
+    @Override
+    @Transactional
+    public String deleteRoleUser(Long roleId, Long userId) {
+        int result = userRoleMapper.delete(new LambdaQueryWrapper<UserRole>()
+                .eq(UserRole::getRoleId, roleId)
+                .eq(UserRole::getUid, userId));
+        if (result == 0) {
+            throw new APIException(PermStatusEnum.ROLE_USER_NOT_FOUND);
+        }
+        return ResultConstants.SUCCESS;
+    }
+
 }

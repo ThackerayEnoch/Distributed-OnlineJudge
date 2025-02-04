@@ -17,8 +17,10 @@ import com.doj.pojo.vo.PermInRoleDataVO;
 import com.doj.pojo.vo.PermInRoleVO;
 import com.doj.pojo.vo.RoleUser;
 import com.doj.service.RoleService;
+import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -97,7 +99,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     @Transactional
-    public String addRolePerm(AddRolePermDTO perms) {
+    public String updateRolePerm(AddRolePermDTO perms) {
         // 根据roleId查询角色已拥有的权限
         List<RolePerm> existPerms = rolePermMapper.selectList(new LambdaQueryWrapper<RolePerm>()
                 .eq(RolePerm::getRoleId, perms.getRoleId()));
@@ -110,7 +112,10 @@ public class RoleServiceImpl implements RoleService {
         List<Long> newPermIds = perms.getPermIds().stream()
                 .filter(permId -> !existPermIds.contains(permId))
                 .toList();
-
+        // 计算需要删除的权限（permId 在 existPermIds 里，但不在新的 permIds 里）
+        List<Long> deletePermIds = existPermIds.stream()
+                .filter(permId -> !perms.getPermIds().contains(permId))
+                .toList();
         // 批量插入新的权限（如果有新权限）
         try {
             if (!newPermIds.isEmpty()) {
@@ -127,6 +132,12 @@ public class RoleServiceImpl implements RoleService {
                 // 批量插入
                 rolePermServiceMapper.saveBatch(insertList);
             }
+            // 批量删除权限（如果有删除的权限）
+            if (!deletePermIds.isEmpty()) {
+                rolePermMapper.delete(new LambdaQueryWrapper<RolePerm>()
+                        .eq(RolePerm::getRoleId, perms.getRoleId())
+                        .in(RolePerm::getPermId, deletePermIds));
+            }
         } catch (DuplicateKeyException e) {
             throw new APIException(PermStatusEnum.ROLE_PERM_ALREADY_EXIST);
         }
@@ -136,7 +147,7 @@ public class RoleServiceImpl implements RoleService {
 
     @Override
     public List<RoleUser> getRoleUsers(Long roleId, Integer currentPage, Integer pageSize) {
-        List<UserInfo> users = userInfoMapper.getUserByRoleId(roleId,currentPage,pageSize);
+        List<UserInfo> users = userInfoMapper.getUserByRoleId(roleId, currentPage, pageSize);
         if (users != null && !users.isEmpty()) {
             return users.stream()
                     .map(user -> RoleUser.builder()
@@ -151,16 +162,25 @@ public class RoleServiceImpl implements RoleService {
         }
         return List.of();
     }
+
     @Override
     public Integer getRoleUsersCount(Long roleId) {
         return roleMapper.getUserCountByRoleId(roleId);
     }
+
     @Override
     @Transactional
     public String addRoleUser(AddRoleUserDTO roleUser) {
+        Set<String> perms = AuthUtils.getLoginUserPerms();
+        if((roleUser.getRoleId()==2&&!perms.contains("role:assign:sysadmin"))||(roleUser.getRoleId()==3&&!perms.contains("role:assign:admin"))){
+            throw new AccessDeniedException("AccessDenied");
+        }
         Long uid = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
-                .eq(UserInfo::getUsername, roleUser.getUsername()))
+                        .eq(UserInfo::getUsername, roleUser.getUsername()))
                 .getId();
+        if (uid == null) {
+            throw new APIException(PermStatusEnum.ROLE_USER_NOT_FOUND);
+        }
         UserRole userRole = UserRole.builder()
                 .roleId(roleUser.getRoleId())
                 .uid(uid)

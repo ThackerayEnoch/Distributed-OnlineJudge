@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * 处理代码评判相关业务
- * @since 2025/1/3 20:30
  *
+ * @since 2025/1/3 20:30
  */
 @RestController
 @RequestMapping
@@ -24,15 +24,18 @@ public class JudgeController {
 
     /**
      * 提交代码评判
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:34
      **/
     @PostMapping(value = "/judge/submit")
     public ResultData<Judge> submitProblemJudge(@RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
-        return judgeService.submitProblemJudge(judgeDto,request);
+        return judgeService.submitProblemJudge(judgeDto, request);
     }
+
     /**
      * 获取单个测评的评判状态
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:34
      **/

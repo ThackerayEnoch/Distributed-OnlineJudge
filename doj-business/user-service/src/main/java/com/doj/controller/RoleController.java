@@ -1,3 +1,4 @@
+
 package com.doj.controller;
 
 import com.doj.domain.Role;
@@ -10,6 +11,7 @@ import com.doj.service.RoleService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +34,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 13:55
      **/
+    @PreAuthorize("hasAuthority('role:read')")
     @GetMapping("/roles")
     public List<Role> getRoles() {
         return roleService.getRoles();
@@ -43,6 +46,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 14:02
      **/
+    @PreAuthorize("hasAuthority('role:read')")
     @GetMapping("/role/perms")
     public List<PermInRoleVO> getRolePerm(@RequestParam @NotNull Long roleId) {
         return roleService.getRolePerm(roleId);
@@ -54,9 +58,10 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 20:15
      **/
+    @PreAuthorize("hasAuthority('role:update')")
     @PutMapping("/role/perms")
-    public String addRolePerm(@Valid @RequestBody AddRolePermDTO perms) {
-        return roleService.addRolePerm(perms);
+    public String updateRolePerm(@Valid @RequestBody AddRolePermDTO perms) {
+        return roleService.updateRolePerm(perms);
     }
     /**
      * 获取角色下的用户
@@ -65,6 +70,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 22:24
      **/
+    @PreAuthorize("hasAuthority('role:read')")
     @GetMapping("/role/users")
     public List<RoleUser> getRoleUsers(@RequestParam @NotNull Long roleId,@RequestParam @NotNull Integer currentPage) {
         return roleService.getRoleUsers(roleId,currentPage,10);
@@ -75,6 +81,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/4 12:21
      **/
+    @PreAuthorize("hasAuthority('role:read')")
     @GetMapping("role/users/count")
     public Integer getRoleUsersCount(@RequestParam @NotNull Long roleId) {
         return roleService.getRoleUsersCount(roleId);
@@ -87,6 +94,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 22:25
      **/
+    @PreAuthorize("hasAuthority('role:assign:teacher')")
     @PostMapping("/role/user")
     public String addRoleUser(@RequestBody @Valid AddRoleUserDTO roleUser) {
         return roleService.addRoleUser(roleUser);
@@ -100,6 +108,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 22:26
      **/
+    @PreAuthorize("hasAuthority('role:delete')")
     @DeleteMapping("/role/user/{roleId}/{userId}")
     public String deleteRoleUser(@PathVariable @NotNull Long roleId, @PathVariable @NotNull Long userId) {
         return roleService.deleteRoleUser(roleId, userId);

@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.service.StatusService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,7 +15,7 @@ import java.util.List;
  * @since 2025/1/3 20:24
  */
 @RestController
-@RequestMapping()
+@RequestMapping
 @RequiredArgsConstructor
 public class StatusController {
     private final StatusService statusService;
@@ -41,6 +42,7 @@ public class StatusController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:43
      **/
+    @PreAuthorize("hasAuthority('judge:view:self')")
     @GetMapping("/status/{submitId}")
     StatusDetailVO getStatusBySubmitId(@PathVariable Long submitId) {
         return statusService.getStatusBySubmitId(submitId);

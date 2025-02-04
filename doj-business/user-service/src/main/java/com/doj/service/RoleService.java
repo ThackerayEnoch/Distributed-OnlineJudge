@@ -39,7 +39,7 @@ public interface RoleService {
      * @author ThackerayEnoch
      * @since 2025/2/3 20:15
      **/
-    String addRolePerm(AddRolePermDTO perms);
+    String updateRolePerm(AddRolePermDTO perms);
     /**
      * 获取角色下的用户
      * @param roleId 角色id

@@ -1,5 +1,6 @@
 package com.doj.strategy.impl;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
@@ -13,7 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 普通用户登录
@@ -34,18 +35,20 @@ public class MemberLoginStrategy implements LoginStrategy {
                 .eq(LoginAuthUser::getUsername, username.toLowerCase())
         );
         if (ObjectUtil.isNotNull(user)) {
-//            Set<String> perms = loginMemberUserMapper.selectPermsById(user.getUId());
-
-            SecurityUser securityUser = new SecurityUser();
-            securityUser.setUid(user.getId());
-            securityUser.setUsername(AuthConstants.MEMBER_LOGIN + user.getUsername());
-            securityUser.setPassword(user.getPassword());
-            securityUser.setEmail(user.getEmail());
-            securityUser.setStatus(user.getStatus());
-//            if (CollectionUtil.isNotEmpty(perms) && !perms.isEmpty()) {
-//                securityUser.setPerms(perms);
-//            }
-            securityUser.setPerms(new HashSet<>());
+            Set<String> perms = loginMemberUserMapper.selectPermsByUserId(user.getId());
+            Long roleId = loginMemberUserMapper.selectRoleIdByUserId(user.getId());
+            SecurityUser securityUser = SecurityUser.builder()
+                    .uid(user.getId())
+                    .nickname(user.getNickname())
+                    .username(user.getUsername())
+                    .password(user.getPassword())
+                    .roleId(roleId)
+                    .email(user.getEmail())
+                    .status(user.getStatus())
+                    .build();
+            if (CollectionUtil.isNotEmpty(perms) && !perms.isEmpty()) {
+                securityUser.setPerms(perms);
+            }
             return securityUser;
         }
         throw new UsernameNotFoundException("User " + username + " does not exist");

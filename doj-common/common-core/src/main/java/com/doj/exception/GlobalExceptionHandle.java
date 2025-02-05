@@ -3,6 +3,7 @@ package com.doj.exception;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.model.ResultData;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -35,7 +36,11 @@ public class GlobalExceptionHandle {
         // 返回包含错误信息的ResultData对象
         return ResultData.badRequest(CommonStatusEnum.BAD_REQUEST, errorMessages);
     }
-
+    @ExceptionHandler(AccessDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ResultData<?> accessDeniedExceptionHandler(AccessDeniedException e) {
+        return ResultData.forbidden(CommonStatusEnum.ACCESS_DENIED, e.getMessage());
+    }
     @ExceptionHandler(AuthenticationException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ResultData<?> authenticationExceptionHandler(AuthenticationException e) {

@@ -82,4 +82,23 @@
     WHERE
         p.id = #{id}
 </select>
+
+  <select id="getAdminProblems" resultType="com.doj.pojo.bo.AdminProblemBO">
+      SELECT p.id,
+             p.display_id,
+             p.title,
+             u1.nickname AS created_user,
+             p.create_time,
+             u2.nickname AS modified_user,
+             p.update_time,
+             p.auth
+      FROM problem p
+               LEFT JOIN user_info u1 ON p.created_user = u1.id
+               LEFT JOIN user_info u2 ON p.modified_user = u2.id
+      LIMIT #{offset}, #{limit}
+  </select>
+
+  <select id="getAdminProblemsCount" resultType="int">
+    SELECT COUNT(*) FROM problem;
+  </select>
 </mapper>

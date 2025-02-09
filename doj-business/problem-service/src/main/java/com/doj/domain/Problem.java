@@ -170,11 +170,6 @@ public class Problem {
     private Long gid;
 
     /**
-     * 申请公开的进度：null为未申请，1为申请中，2为申请通过，3为申请拒绝
-     */
-    private Integer applyPublicProgress;
-
-    /**
      * 是否是file io自定义输入输出文件模式
      */
     private Boolean isFileIo;

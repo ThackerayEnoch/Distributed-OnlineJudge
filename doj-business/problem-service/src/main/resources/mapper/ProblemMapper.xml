@@ -35,7 +35,6 @@
     <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
     <result column="is_group" jdbcType="BOOLEAN" property="isGroup" />
     <result column="gid" jdbcType="BIGINT" property="gid" />
-    <result column="apply_public_progress" jdbcType="INTEGER" property="applyPublicProgress" />
     <result column="is_file_io" jdbcType="BOOLEAN" property="isFileIo" />
     <result column="io_read_file_name" jdbcType="VARCHAR" property="ioReadFileName" />
     <result column="io_write_file_name" jdbcType="VARCHAR" property="ioWriteFileName" />
@@ -49,7 +48,7 @@
     description, `input`, `output`, input_examples, output_examples, `source`, difficulty,
     hint, auth, io_score, code_share, spj_code, spj_language, user_extra_file, judge_extra_file,
     judge_case_mode, is_remove_end_blank, open_case_result, case_version, is_upload_case,
-    modified_user, is_group, gid, apply_public_progress, is_file_io, io_read_file_name,
+    modified_user, is_group, gid, is_file_io, io_read_file_name,
     io_write_file_name, created_user, create_time, update_time
   </sql>
     <select id="getProblemsPage" parameterType="int" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">

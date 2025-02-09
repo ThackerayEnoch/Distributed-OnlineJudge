@@ -26,8 +26,10 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -85,6 +87,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     }
 
     @Override
+    @Transactional
     public String createProblem(AdminCreateProblemDTO problem) {
         // 题目DisplayId查询
         if (ObjectUtils.isNotEmpty(problem.getDisplayId())) {
@@ -127,6 +130,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .isUploadCase(false)
                 .createdUser((Integer) userInfo.get("uid"))
                 .modifiedUser((Integer) userInfo.get("uid"))
+                .createTime(new Date())
+                .updateTime(new Date())
                 .build();
         // 字段特殊处理
         // 输入输出样例
@@ -224,7 +229,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             LambdaUpdateWrapper<Problem> updateWrapper = new LambdaUpdateWrapper<>();
             updateWrapper.eq(Problem::getId, newProblem.getId())
                     .set(Problem::getDisplayId, newProblem.getDisplayId())
-                    .set(Problem::getUpdateTime, System.currentTimeMillis());
+                    .set(Problem::getUpdateTime, new Date());
             problemMapper.update(null, updateWrapper);
         } else {
             log.atError().log("创建题目后获取题目ID失败");

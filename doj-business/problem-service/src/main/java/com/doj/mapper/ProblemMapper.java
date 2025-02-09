@@ -1,5 +1,7 @@
 package com.doj.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.doj.domain.Problem;
 import com.doj.pojo.bo.AdminProblemBO;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemVO;
@@ -13,7 +15,7 @@ import java.util.List;
  * @since 2025/1/2 14:28
  */
 @Mapper
-public interface ProblemMapper {
+public interface ProblemMapper extends BaseMapper<Problem> {
     // Problem Module
     List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset, @Param("limit") int limit);
     int getProblemsCount();

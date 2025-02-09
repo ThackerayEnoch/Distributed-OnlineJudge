@@ -95,6 +95,7 @@
       FROM problem p
                LEFT JOIN user_info u1 ON p.created_user = u1.id
                LEFT JOIN user_info u2 ON p.modified_user = u2.id
+      ORDER BY p.id DESC
       LIMIT #{offset}, #{limit}
   </select>
 

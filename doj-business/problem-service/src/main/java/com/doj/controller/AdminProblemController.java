@@ -1,7 +1,10 @@
 package com.doj.controller;
 
+import com.doj.pojo.dto.AdminCreateProblemDTO;
+import com.doj.pojo.dto.AdminProblemStatusDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +46,30 @@ public class AdminProblemController {
     @PreAuthorize("hasAuthority('problem:view:all')")
     public Integer getAdminProblemsCount() {
         return adminProblemService.getAdminProblemsCount();
+    }
+    /**
+     * 更新题目状态
+     * @param id 题目ID
+     * @param status 题目状态
+     * @return 更新成功
+     * @author ThackerayEnoch
+     * @since 2025/2/7 13:08
+     **/
+    @PutMapping("/admin/problem/{id}/status")
+    @PreAuthorize("hasAuthority('problem:update:all')")
+    public String updateProblemStatus(@PathVariable Long id, @RequestBody AdminProblemStatusDTO status) {
+        return adminProblemService.updateProblemStatus(id, status.getStatus());
+    }
+    /**
+     * 创建题目
+     * @param problem 题目信息
+     * @return 创建成功
+     * @author ThackerayEnoch
+     * @since 2025/2/9 15:00
+     **/
+    @PostMapping("/admin/problem")
+    @PreAuthorize("hasAuthority('problem:create')")
+    public String createProblem(@RequestBody @Valid AdminCreateProblemDTO problem) {
+        return adminProblemService.createProblem(problem);
     }
 }

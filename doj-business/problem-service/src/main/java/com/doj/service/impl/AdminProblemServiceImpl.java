@@ -28,9 +28,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -137,9 +135,11 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         // 输入输出样例
         JSONObject inputJson = new JSONObject();
         JSONObject outputJson = new JSONObject();
+        int exampleCount = 0;
         for (AdminCreateProblemSampleDTO sample : problem.getSamples()) {
-            inputJson.put(sample.getInput(), sample.getInput());
-            outputJson.put(sample.getOutput(), sample.getOutput());
+            inputJson.put(Integer.toString(exampleCount), sample.getInput());
+            outputJson.put(Integer.toString(exampleCount), sample.getOutput());
+            exampleCount++;
         }
         newProblem.setInputExamples(inputJson.toJSONString());
         newProblem.setOutputExamples(outputJson.toJSONString());
@@ -237,6 +237,183 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         }
 
         return "创建成功";
+    }
+
+    @Override
+    public Problem getProblemById(Long id) {
+        Problem problem = problemMapper.selectById(id);
+        if (ObjectUtils.isEmpty(problem)) {
+            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
+        }
+        return problem;
+    }
+
+    @Override
+    @Transactional
+    public String updateProblem(Long id, AdminCreateProblemDTO problem) {
+        // 查询数据库中是否存在该题目
+        Problem existingProblem = problemMapper.selectById(id);
+        if (existingProblem == null) {
+            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
+        }
+
+        // 获取用户信息
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+        if (ObjectUtils.isEmpty(userJson)) {
+            throw new APIException(AuthStatusEnum.TOKEN_EXPIRED);
+        }
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+
+        // 更新题目信息
+        existingProblem.setTitle(problem.getTitle());
+        existingProblem.setJudgeMode(problem.getJudgeMode() == 0 ? "default" : problem.getJudgeMode() == 1 ? "spj" : "interactive");
+        existingProblem.setType(problem.getProblemType());
+        existingProblem.setTimeLimit(problem.getTimeLimit());
+        existingProblem.setMemoryLimit(problem.getMemoryLimit());
+        existingProblem.setStackLimit(problem.getStackLimit());
+        existingProblem.setDescription(problem.getProblemDesc());
+        existingProblem.setInput(problem.getInputDesc());
+        existingProblem.setOutput(problem.getOutputDesc());
+        existingProblem.setDifficulty(problem.getSelectedDifficulty());
+        existingProblem.setHint(problem.getHintDesc());
+        existingProblem.setAuth(problem.getAuth());
+        existingProblem.setCodeShare(problem.getShare());
+        existingProblem.setOpenCaseResult(problem.getJudgeCaseStatus());
+        existingProblem.setIsRemoveEndBlank(problem.getRemoveBlank());
+        existingProblem.setModifiedUser((Integer) userInfo.get("uid"));
+        existingProblem.setUpdateTime(new Date());
+
+        // 处理输入输出样例
+        JSONObject inputJson = new JSONObject();
+        JSONObject outputJson = new JSONObject();
+        int exampleCount = 0;
+        for (AdminCreateProblemSampleDTO sample : problem.getSamples()) {
+            inputJson.put(Integer.toString(exampleCount), sample.getInput());
+            outputJson.put(Integer.toString(exampleCount), sample.getOutput());
+            exampleCount++;
+        }
+        existingProblem.setInputExamples(inputJson.toJSONString());
+        existingProblem.setOutputExamples(outputJson.toJSONString());
+
+        // 处理 ACM/OI 模式
+        if (problem.getProblemType() == 0) {
+            existingProblem.setIoScore(100);
+            existingProblem.setJudgeCaseMode(problem.getAcmJudgeCaseMode() == 1 ? Constants.JudgeCaseMode.ERGODIC_WITHOUT_ERROR.toString() : Constants.JudgeCaseMode.DEFAULT.toString());
+        } else {
+            int totalScore = 0;
+            for (AdminCreateProblemSampleDTO sample : problem.getSamples()) {
+                totalScore += sample.getScore();
+            }
+            existingProblem.setIoScore(totalScore);
+            existingProblem.setJudgeCaseMode(problem.getOiJudgeCaseMode() == 0 ? Constants.JudgeCaseMode.DEFAULT.toString() : problem.getOiJudgeCaseMode() == 1 ? Constants.JudgeCaseMode.SUBTASK_LOWEST.toString() : Constants.JudgeCaseMode.SUBTASK_AVERAGE.toString());
+        }
+
+        // 处理用户文件
+        if (problem.getUserJudgeFile()) {
+            JSONObject userFiles = new JSONObject();
+            for (AdminCreateProblemFileDTO file : problem.getUserFiles()) {
+                userFiles.put(file.getName(), file.getCode());
+            }
+            existingProblem.setUserExtraFile(userFiles.toJSONString());
+        } else {
+            existingProblem.setUserExtraFile("");
+        }
+
+        // 处理特判文件
+        if (problem.getSpjJudgeFile()) {
+            JSONObject spjFiles = new JSONObject();
+            for (AdminCreateProblemFileDTO file : problem.getSpjFiles()) {
+                spjFiles.put(file.getName(), file.getCode());
+            }
+            existingProblem.setJudgeExtraFile(spjFiles.toJSONString());
+        } else {
+            existingProblem.setJudgeExtraFile("");
+        }
+
+        // 处理特判或交互模式
+        if (problem.getJudgeMode() == 1 || problem.getJudgeMode() == 2) {
+            if ("C++".equals(problem.getSpjLanguage()) || "C".equals(problem.getSpjLanguage())) {
+                existingProblem.setSpjCode(problem.getSpjCode());
+                existingProblem.setSpjLanguage(problem.getSpjLanguage());
+            }
+        } else {
+            existingProblem.setSpjCode("");
+            existingProblem.setSpjLanguage("");
+        }
+
+        // 更新数据库中的题目信息
+        try {
+            problemMapper.updateById(existingProblem);
+        } catch (Exception e) {
+            log.atError().log(e.toString());
+            throw new APIException(ProblemEnum.PROBLEM_UPDATE_FAILED);
+        }
+
+        // 处理提交语言
+        if (problem.getSelectedLanguages().isEmpty()) {
+            throw new APIException(ProblemEnum.MUST_HAVE_ONE_LANGUAGE);
+        }
+        List<ProblemLanguage> existingLanguages = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>().eq(ProblemLanguage::getPid, id));
+        Map<Long, ProblemLanguage> existingLanguageMap = existingLanguages.stream()
+                .collect(Collectors.toMap(ProblemLanguage::getLid, lang -> lang));
+
+        List<ProblemLanguage> languagesToUpdate = new ArrayList<>();
+        List<ProblemLanguage> languagesToInsert = new ArrayList<>();
+        List<Long> languagesToDelete = new ArrayList<>();
+        Date now = new Date();
+
+        Set<Long> selectedLanguageIds = new HashSet<>(problem.getSelectedLanguages());
+
+        for (ProblemLanguage existingLang : existingLanguages) {
+            if (!selectedLanguageIds.contains(existingLang.getLid())) {
+                languagesToDelete.add(existingLang.getId());
+            }
+        }
+
+        for (Long languageId : problem.getSelectedLanguages()) {
+            if (existingLanguageMap.containsKey(languageId)) {
+                ProblemLanguage lang = existingLanguageMap.get(languageId);
+                lang.setUpdateTime(now);
+                languagesToUpdate.add(lang);
+            } else {
+                languagesToInsert.add(ProblemLanguage.builder()
+                        .pid(id)
+                        .lid(languageId)
+                        .createTime(now)
+                        .updateTime(now)
+                        .build());
+            }
+        }
+
+        try {
+            if (!languagesToDelete.isEmpty()) {
+                problemLanguageEntityMapper.removeBatchByIds(languagesToDelete);
+            }
+            if (!languagesToUpdate.isEmpty()) {
+                problemLanguageEntityMapper.updateBatchById(languagesToUpdate);
+            }
+            if (!languagesToInsert.isEmpty()) {
+                problemLanguageEntityMapper.saveBatch(languagesToInsert);
+            }
+        } catch (Exception e) {
+            log.atError().log(e.toString());
+            throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED);
+        }
+
+
+        return "更新成功";
+    }
+
+
+    @Override
+    public List<Long> getProblemLanguages(Long id) {
+        List<ProblemLanguage> languages = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>().eq(ProblemLanguage::getPid, id));
+        List<Long> result = new ArrayList<>();
+        for (ProblemLanguage language : languages) {
+            result.add(language.getLid());
+        }
+        return result;
     }
 
 }

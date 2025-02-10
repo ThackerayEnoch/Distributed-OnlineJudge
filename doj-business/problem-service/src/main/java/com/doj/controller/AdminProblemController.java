@@ -1,5 +1,6 @@
 package com.doj.controller;
 
+import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminProblemStatusDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
@@ -24,8 +25,10 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminProblemController {
     private final AdminProblemService adminProblemService;
+
     /**
      * Admin界面获取所有题目
+     *
      * @param offset DataTable分页的偏移量
      * @return 题目列表
      * @author ThackerayEnoch
@@ -36,8 +39,10 @@ public class AdminProblemController {
     public List<AdminProblemsVO> getAdminProblems(@RequestParam @NotNull @Min(0) Integer offset) {
         return adminProblemService.getAdminProblems(offset);
     }
+
     /**
      * Admin界面获取所有题目数量
+     *
      * @return 题目总数量
      * @author ThackerayEnoch
      * @since 2025/2/6 21:38
@@ -47,9 +52,11 @@ public class AdminProblemController {
     public Integer getAdminProblemsCount() {
         return adminProblemService.getAdminProblemsCount();
     }
+
     /**
      * 更新题目状态
-     * @param id 题目ID
+     *
+     * @param id     题目ID
      * @param status 题目状态
      * @return 更新成功
      * @author ThackerayEnoch
@@ -60,8 +67,10 @@ public class AdminProblemController {
     public String updateProblemStatus(@PathVariable Long id, @RequestBody AdminProblemStatusDTO status) {
         return adminProblemService.updateProblemStatus(id, status.getStatus());
     }
+
     /**
      * 创建题目
+     *
      * @param problem 题目信息
      * @return 创建成功
      * @author ThackerayEnoch
@@ -71,5 +80,47 @@ public class AdminProblemController {
     @PreAuthorize("hasAuthority('problem:create')")
     public String createProblem(@RequestBody @Valid AdminCreateProblemDTO problem) {
         return adminProblemService.createProblem(problem);
+    }
+
+    /**
+     * 根据题目id获取题目信息
+     *
+     * @param id 题目ID
+     * @return 题目信息
+     * @author ThackerayEnoch
+     * @since 2025/2/10 12:22
+     **/
+    @GetMapping("/admin/problem/{id}")
+    @PreAuthorize("hasAuthority('problem:view:all')")
+    public Problem getProblemById(@PathVariable Long id) {
+        return adminProblemService.getProblemById(id);
+    }
+
+    /**
+     * 获取题目语言列表
+     * @param id 题目ID
+     * @return 语言列表
+     * @author ThackerayEnoch
+     * @since 2025/2/10 13:57
+     **/
+    @GetMapping("/admin/problem/{id}/languages")
+    @PreAuthorize("hasAuthority('problem:view:all')")
+    public List<Long> getProblemLanguages(@PathVariable Long id) {
+        return adminProblemService.getProblemLanguages(id);
+    }
+
+    /**
+     * 更新题目信息
+     *
+     * @param id      题目ID
+     * @param problem 题目信息
+     * @return 更新成功
+     * @author ThackerayEnoch
+     * @since 2025/2/10 12:24
+     **/
+    @PutMapping("/admin/problem/{id}")
+    @PreAuthorize("hasAuthority('problem:update:all')")
+    public String updateProblem(@PathVariable Long id, @RequestBody @Valid AdminCreateProblemDTO problem) {
+        return adminProblemService.updateProblem(id, problem);
     }
 }

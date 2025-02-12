@@ -21,7 +21,9 @@ public enum ProblemEnum implements BaseStatusEnum {
     TESTCASE_NOT_FOUND(12007, "测试点不存在"),
     TESTCASE_READ_FAILED(12008, "测试点读取失败"),
     TESTCASE_UPLOAD_FAILED(12009, "测试点上传失败"),
-    ;
+    TESTCASE_UPDATE_FAILED(12010,"更新测试点失败" ),
+    TESTCASE_CREATE_FAILED(12011,"创建测试点失败" ),
+    TESTCASE_DELETE_FAILED(12012,"删除测试点失败" );
     @EnumValue
     private final int code;
     private final String name;

@@ -18,6 +18,9 @@ public enum ProblemEnum implements BaseStatusEnum {
     PROBLEM_UPDATE_FAILED(12004, "题目更新失败"),
     MUST_HAVE_ONE_LANGUAGE(12005, "必须选择至少一种语言"),
     LANGUAGE_SAVE_FAILED(12006, "语言保存失败"),
+    TESTCASE_NOT_FOUND(12007, "测试点不存在"),
+    TESTCASE_READ_FAILED(12008, "测试点读取失败"),
+    TESTCASE_UPLOAD_FAILED(12009, "测试点上传失败"),
     ;
     @EnumValue
     private final int code;

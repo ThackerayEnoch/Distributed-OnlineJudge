@@ -80,21 +80,24 @@
     c.start_time,
     c.end_time,
     (SELECT COUNT(cp.contest_id)
-     FROM contest_problem cp
-     WHERE cp.contest_id = c.id) AS total,
+    FROM contest_problem cp
+    WHERE cp.contest_id = c.id) AS total,
     (SELECT COUNT(DISTINCT cr.problem_id)
-     FROM contest_record cr
-     WHERE cr.contest_id = c.id
-         AND cr.user_id = #{userId}
-         AND cr.status = 1) AS solved
+    FROM contest_record cr
+    WHERE cr.contest_id = c.id
+        AND cr.user_id = #{userId}
+        AND cr.status = 1) AS solved
     FROM contest AS c
-    LEFT JOIN user_info AS u ON c.uid = u.id
+    JOIN user_info AS u ON c.uid = u.id
+    <if test="type == 'Own'">
+    JOIN contest_user cu ON cu.contest_id = c.id
+    </if>
     WHERE 1=1
     <if test="homeworkName != null and homeworkName != ''">
       AND c.title LIKE CONCAT('%', #{homeworkName}, '%')
     </if>
     <if test="type == 'Own'">
-      AND c.uid = #{userId}
+      AND cu.user_id = #{userId}
     </if>
     ORDER BY c.id DESC
     LIMIT #{offset}, #{limit}
@@ -112,16 +115,18 @@
     </if>
   </select>
 
-  <select id="searchHomeworksById" resultType="com.doj.pojo.dto.HomeworkDTO">
+  <select id="searchHomeworksById" resultType="com.doj.pojo.vo.HomeworkSummaryVO">
     SELECT
     c.id,
     c.uid,
     u.nickname,
     c.title,
+    c.type,
     c.description,
     c.auth,
     c.start_time,
     c.end_time,
+    c.update_time,
     (SELECT COUNT(cp.contest_id)
       FROM contest_problem cp
       WHERE cp.contest_id = c.id) AS total,
@@ -135,20 +140,33 @@
     WHERE c.id = #{homeworkId}
   </select>
 
-  <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemVO">
+  <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.PersonalHomeworkProblemsVO">
     SELECT
-    p.title,
     cp.display_id,
     cp.problem_id,
-    cp.contest_id,
-    cr.user_id,
-    COUNT(*) AS submitCount,
-    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS acceptCount
-    FROM contest_problem AS cp 
-    JOIN contest_record as cr ON cp.problem_id = cr.problem_id
-    JOIN problem AS p ON cp.problem_id = p.id
-    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{useId}
-    GROUP BY cp.display_id, cp.problem_id, cp.contest_id, cr.user_id
-    ORDER BY cp.display_id;
+    problem.title,
+    SUM(CASE WHEN cr.status=1 THEN 1 ELSE 0 END) AS acceptCount,
+    COUNT(cp.display_id) AS submitCount
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{userId}
+    GROUP BY cp.display_id , cp.problem_id
+    ORDER BY CAST(cp.display_id AS UNSIGNED);
+  </select>
+
+  <select id="searchProblemsStatusByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsStatusVO">
+    SELECT
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
+    COUNT(cp.display_id) AS totalSubmitCount
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId}
+    GROUP BY cp.display_id, cp.problem_id
+    ORDER BY CAST(cp.display_id AS UNSIGNED);
   </select>
 </mapper>

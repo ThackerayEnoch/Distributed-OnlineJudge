@@ -1,11 +1,14 @@
 package com.doj.mapper;
 
+import com.doj.domain.Contest;
+import com.doj.pojo.bo.AdminHomeworksPageBO;
 import com.doj.pojo.dto.HomeworkDTO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -24,4 +27,8 @@ public interface ContestMapper {
     HomeworkSummaryVO searchHomeworksById(Long homeworkId, int userId);
     List<PersonalHomeworkProblemsVO> searchProblemsByHomeworkId(Long homeworkId, int userId);
     List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(Long homeworkId);
+
+    // AdminContest
+    List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid);
+    Integer getAdminContestsCount(@Param("uid") Long uid);
 }

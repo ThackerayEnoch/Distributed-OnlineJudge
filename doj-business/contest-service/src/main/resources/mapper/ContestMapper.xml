@@ -14,17 +14,11 @@
     <result column="password" jdbcType="CHAR" property="password" />
     <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
     <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
-    <result column="duration" jdbcType="INTEGER" property="duration" />
     <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
     <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
     <result column="status" jdbcType="INTEGER" property="status" />
     <result column="visible" jdbcType="TINYINT" property="visible" />
-    <result column="open_print" jdbcType="TINYINT" property="openPrint" />
     <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
-    <result column="account_limit_rule" jdbcType="LONGVARCHAR" property="accountLimitRule" />
-    <result column="rank_show_name" jdbcType="LONGVARCHAR" property="rankShowName" />
-    <result column="star_account" jdbcType="LONGVARCHAR" property="starAccount" />
-    <result column="open_rank" jdbcType="TINYINT" property="openRank" />
     <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
     <result column="is_group" jdbcType="TINYINT" property="isGroup" />
     <result column="group_id" jdbcType="BIGINT" property="groupId" />
@@ -35,8 +29,7 @@
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
     id, `uid`, title, `type`, `source`, description, auth, `password`, start_time, end_time, 
-    duration, seal_rank, seal_rank_time, `status`, visible, open_print, open_account_limit, 
-    account_limit_rule, rank_show_name, star_account, open_rank, auto_real_rank, is_group, 
+    seal_rank, seal_rank_time, `status`, visible, open_account_limit, auto_real_rank, is_group,
     group_id, create_time, update_time, old_id
   </sql>
 
@@ -168,5 +161,24 @@
     WHERE cp.contest_id = #{homeworkId}
     GROUP BY cp.display_id, cp.problem_id
     ORDER BY CAST(cp.display_id AS UNSIGNED);
+  </select>
+
+  <select id="getAdminContests" resultType="com.doj.pojo.bo.AdminHomeworksPageBO">
+    SELECT c.id,u.nickname,title,auth,start_time,end_time,visible,c.type FROM contest as c
+    LEFT JOIN user_info as u ON c.uid = u.id
+    WHERE c.contest_type = 0
+    <if test="uid != -1">
+        AND c.uid = #{uid}
+    </if>
+    ORDER BY c.id DESC
+    LIMIT #{offset}, #{limit}
+  </select>
+
+  <select id="getAdminContestsCount" resultType="java.lang.Integer">
+    SELECT COUNT(*) FROM contest as c
+    WHERE c.contest_type = 0
+    <if test="uid != -1">
+        AND c.uid = #{uid}
+    </if>
   </select>
 </mapper>

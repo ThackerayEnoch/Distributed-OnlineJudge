@@ -1,6 +1,7 @@
 package com.doj.service;
 
 import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
+import com.doj.pojo.vo.SubmissionStatusVO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
@@ -20,4 +21,5 @@ public interface HomeworkService {
     HomeworkSummaryVO searchHomeworksById(Long homeworkId);
     List<PersonalHomeworkProblemsVO> searchProblemsByHomeworkId(Long homeworkId);
     List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(Long homeworkId);
+    List<SubmissionStatusVO> searchSubmissionStatusesByHomeworkId(int currentPage, Long homeworkId, Boolean type);
 }

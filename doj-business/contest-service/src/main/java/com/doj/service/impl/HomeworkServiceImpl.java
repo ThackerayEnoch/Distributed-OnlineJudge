@@ -3,8 +3,11 @@ package com.doj.service.impl;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.constant.AuthConstants;
 import com.doj.mapper.ContestMapper;
+import com.doj.mapper.ContestProblemMapper;
+import com.doj.mapper.ContestRecordMapper;
 import com.doj.pojo.dto.HomeworkDTO;
 import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
+import com.doj.pojo.vo.SubmissionStatusVO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
@@ -33,6 +36,8 @@ import java.util.List;
 public class HomeworkServiceImpl implements HomeworkService {
 
     private ContestMapper contestMapper;
+    private ContestProblemMapper contestProblemMapper;
+    private ContestRecordMapper contestRecordMapper;
     private final RedisTemplate<String, String> redisTemplate;
     private HttpServletRequest request;
 
@@ -138,11 +143,22 @@ public class HomeworkServiceImpl implements HomeworkService {
         String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
 
         JSONObject userInfo = JSONObject.parseObject(userJson);
-        return contestMapper.searchProblemsByHomeworkId(homeworkId, (Integer) userInfo.get("uid"));
+        return contestProblemMapper.searchProblemsByHomeworkId(homeworkId, (Integer) userInfo.get("uid"));
     }
 
     @Override
     public List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(Long homeworkId) {
-        return contestMapper.searchProblemsStatusByHomeworkId(homeworkId);
+        return contestProblemMapper.searchProblemsStatusByHomeworkId(homeworkId);
+    }
+
+    @Override
+    public List<SubmissionStatusVO> searchSubmissionStatusesByHomeworkId(int currentPage, Long homeworkId, Boolean type) {
+        // Retrieve the token from the request header
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        // Retrieve user JSON object from Redis using the token
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+        return contestRecordMapper.searchSubmissionStatusesByHomeworkId(currentPage, 30, homeworkId, (Integer) userInfo.get("uid"), type);
     }
 }

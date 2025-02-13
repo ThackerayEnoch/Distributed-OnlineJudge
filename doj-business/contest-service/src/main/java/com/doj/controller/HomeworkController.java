@@ -4,6 +4,7 @@ import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
+import com.doj.pojo.vo.SubmissionStatusVO;
 import com.doj.service.HomeworkService;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,28 +41,39 @@ public class HomeworkController {
         return homeworkService.getHomeworksCount();
     }
     
+    // 获取所有的作业
     @GetMapping("/homeworks/search")
     List<HomeworksVO> searchHomeworks(@RequestParam int currentPage, @RequestParam String type, @RequestParam String homeworkName) {
         return homeworkService.searchHomeworks(currentPage, type, homeworkName);
     }
 
+    // 获取所有作业数量
     @GetMapping("/homeworks/search/count")
     Integer searchHomeworksCount(@RequestParam String type, @RequestParam String homeworkName) {
         return homeworkService.searchHomeworksCount(type, homeworkName);
     }
     
+    // 根据作业ID获取作业
     @GetMapping("/homeworks/search/id")
     HomeworkSummaryVO searchHomeworksById(@RequestParam Long homeworkId) {
         return homeworkService.searchHomeworksById(homeworkId);
     }
 
+    // 根据作业ID获取作业题目
     @GetMapping("/homeworks/id/problems")
     List<PersonalHomeworkProblemsVO> searchProblemsByHomeworkId(@RequestParam Long homeworkId) {
         return homeworkService.searchProblemsByHomeworkId(homeworkId);
     }
 
+    // 根据作业ID获取作业题目状态
     @GetMapping("/homeworks/id/problems/status")
     List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(@RequestParam Long homeworkId) {
         return homeworkService.searchProblemsStatusByHomeworkId(homeworkId);
+    }
+
+    // 根据作业ID获取所有题目的评测记录
+    @GetMapping("/homeworks/id/submission/statuses")
+    List<SubmissionStatusVO> searchSubmissionStatusesByHomeworkId(@RequestParam int currentPage, @RequestParam Long homeworkId, @RequestParam Boolean type) {
+        return homeworkService.searchSubmissionStatusesByHomeworkId(currentPage, homeworkId, type);
     }
 }

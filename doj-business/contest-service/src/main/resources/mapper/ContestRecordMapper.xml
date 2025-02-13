@@ -26,4 +26,34 @@
     id, contest_id, user_id, problem_id, cpid, nickname, submit_id, display_id, `status`, 
     submit_time, `time`, score, use_time, `checked`, create_time, update_time
   </sql>
+
+  <select id="searchSubmissionStatusesByHomeworkId" resultType="com.doj.pojo.vo.SubmissionStatusVO">
+    SELECT
+    cr.submit_id,
+    cp.contest_id,
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    cr.user_id,
+    cr.nickname,
+    cr.`status`,
+    j.`share`,
+    j.time,
+    j.memory,
+    j.length,
+    j.`language`,
+    j.judger,
+    j.oi_rank_score,
+    j.create_time
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN judge AS j ON j.submit_id = cr.submit_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId}
+    <if test="type">
+      AND cr.user_id = #{userId}
+    </if>
+    ORDER BY CAST(cp.display_id AS UNSIGNED)
+    LIMIT #{offset}, #{limit};
+  </select>
 </mapper>

@@ -42,7 +42,6 @@ public class StatusController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:43
      **/
-    @PreAuthorize("hasAuthority('judge:view:self')")
     @GetMapping("/status/{submitId}")
     StatusDetailVO getStatusBySubmitId(@PathVariable Long submitId) {
         return statusService.getStatusBySubmitId(submitId);

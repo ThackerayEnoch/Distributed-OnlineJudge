@@ -12,7 +12,8 @@ public enum AuthStatusEnum implements BaseStatusEnum {
     USERNAME_OR_PASSWORD_ERROR(11001, "用户名或密码错误"),
     USERNAME_OR_EMAIL_NOT_UNIQUE(11002, "用户名或邮箱重复"),
     UNSUPPORTED_GRANT_TYPE(11003, "不支持的认证模式"),
-    USER_IS_BANNED(11004, "用户已被封禁"),;
+    USER_IS_BANNED(11004, "用户已被封禁"),
+    TOKEN_EXPIRED(11005, "Token已过期"),;
 
     @EnumValue
     private final int code;

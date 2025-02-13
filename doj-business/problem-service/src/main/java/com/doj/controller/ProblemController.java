@@ -24,7 +24,6 @@ public class ProblemController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:41
      **/
-    @PreAuthorize("hasAuthority('problem:view')")
     @GetMapping("/problems")
     List<JSONObject> getAllProblems(@RequestParam int currentPage) {
         return problemService.getAllProblems(currentPage, 30);
@@ -34,7 +33,6 @@ public class ProblemController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:42
      **/
-    @PreAuthorize("hasAuthority('problem:view')")
     @GetMapping("/problems/count")
     JSONObject getProblemsCount() {
         return problemService.getProblemsCount();
@@ -44,7 +42,6 @@ public class ProblemController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:42
      **/
-    @PreAuthorize("hasAuthority('problem:view')")
     @GetMapping("/problem/{problemId}")
     JSONObject getProblemById(@PathVariable("problemId") Long problemId) {
         return problemService.getProblemById(problemId);

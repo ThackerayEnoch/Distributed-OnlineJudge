@@ -1,13 +1,22 @@
 package com.doj.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.Date;
 @Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Problem {
     /**
      * 记录ID，从1000开始递增
      */
+    @TableId(type = IdType.AUTO)
     private Long id;
 
     /**
@@ -98,7 +107,7 @@ public class Problem {
     /**
      * 该题目对应的相关提交代码，用户是否可用分享
      */
-    private Byte codeShare;
+    private Boolean codeShare;
 
     /**
      * 特判或交互程序代码
@@ -128,12 +137,12 @@ public class Problem {
     /**
      * 是否默认去除用户代码的文末空格
      */
-    private Byte isRemoveEndBlank;
+    private Boolean isRemoveEndBlank;
 
     /**
      * 是否默认开启该题目的测试样例结果查看
      */
-    private Byte openCaseResult;
+    private Boolean openCaseResult;
 
     /**
      * 题目测试数据的版本号
@@ -143,7 +152,7 @@ public class Problem {
     /**
      * 是否是上传zip评测数据的
      */
-    private Byte isUploadCase;
+    private Boolean isUploadCase;
 
     /**
      * 最新修改题目的用户(uid)
@@ -159,11 +168,6 @@ public class Problem {
      *
      */
     private Long gid;
-
-    /**
-     * 申请公开的进度：null为未申请，1为申请中，2为申请通过，3为申请拒绝
-     */
-    private Integer applyPublicProgress;
 
     /**
      * 是否是file io自定义输入输出文件模式

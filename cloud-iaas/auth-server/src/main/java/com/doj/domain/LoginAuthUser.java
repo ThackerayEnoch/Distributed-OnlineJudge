@@ -17,11 +17,15 @@ public class LoginAuthUser implements Serializable {
     /**
     * 序号
     */
-    private Integer id;
+    private Long id;
     /**
     * 用户名 全小写用于登录
     */
     private String username;
+    /**
+     * 昵称
+     */
+    private String nickname;
     /**
     * 密码
     */

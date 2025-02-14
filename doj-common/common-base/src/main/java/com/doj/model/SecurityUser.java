@@ -1,13 +1,17 @@
 package com.doj.model;
 
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
 import java.util.Date;
-import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Spring Security UserDetails 自定义实现类
@@ -16,9 +20,12 @@ import java.util.Set;
  * @since 2024/11/26 23:07
  */
 @Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class SecurityUser implements UserDetails {
     // 用户属性
-    private Integer uid;
+    private Long uid;
     private String username;
     private String password;
     private String nickname;
@@ -34,11 +41,14 @@ public class SecurityUser implements UserDetails {
     private Integer status;
     private Date gmtCreate;
     private Date gmtModified;
+    private Long roleId;
     private Set<String> perms;
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return perms.stream()
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toSet());
     }
 
     @Override

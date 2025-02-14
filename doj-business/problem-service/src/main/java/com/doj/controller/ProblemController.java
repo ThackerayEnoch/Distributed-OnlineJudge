@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.service.ProblemService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,7 +15,7 @@ import java.util.List;
  * @since 2025/1/2 13:57
  */
 @RestController
-@RequestMapping()
+@RequestMapping
 @RequiredArgsConstructor
 public class ProblemController {
     private final ProblemService problemService;

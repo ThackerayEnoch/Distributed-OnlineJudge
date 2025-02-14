@@ -68,12 +68,8 @@ public class UserInfo implements Serializable {
     * 0可用，1不可用
     */
     private Integer status;
-    /**
-    * 创建时间
-    */
-    private Date gmtCreate;
-    /**
-    * 修改时间
-    */
-    private Date gmtModified;
+
+    private Date createTime;
+
+    private Date updateTime;
 }

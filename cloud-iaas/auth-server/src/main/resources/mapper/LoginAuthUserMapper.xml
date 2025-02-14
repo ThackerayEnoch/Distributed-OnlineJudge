@@ -18,4 +18,18 @@
 <!--                 JOIN auth_user_role_rel t3 ON (t1.id = t2.sys_menu_id AND t2.user_role_id = t3.user_role_id)-->
 <!--        WHERE t3.user_id = #{userId}-->
     </select>
+
+    <select id="selectPermsByUserId" resultType="java.lang.String">
+        SELECT p.perm
+        FROM perm p
+                 JOIN role_perm rp ON p.id = rp.perm_id
+        WHERE rp.role_id = (SELECT ur.role_id
+                            FROM user_role ur
+                            WHERE ur.uid = #{userId})
+          AND p.perm IS NOT NULL;
+    </select>
+
+    <select id="selectRoleIdByUserId" resultType="java.lang.Long">
+        SELECT role_id FROM user_role WHERE uid = #{userId}
+    </select>
 </mapper>

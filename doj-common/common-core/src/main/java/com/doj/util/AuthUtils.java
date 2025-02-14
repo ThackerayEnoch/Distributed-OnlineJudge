@@ -24,7 +24,7 @@ public class AuthUtils {
      * 获取Security容器中认证用户对象标识
      * @return
      */
-    public static Integer getLoginUserId() {
+    public static Long getLoginUserId() {
         return getLoginUser().getUid();
     }
 

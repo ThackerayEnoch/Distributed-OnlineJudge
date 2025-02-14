@@ -1,5 +1,6 @@
 package com.doj.config;
 
+import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.HttpConstants;
@@ -89,11 +90,19 @@ public class AuthSecurityConfig {
 
             // 生成 Token
             String token = UUID.randomUUID().toString();
-            String userJsonStr = JSONObject.toJSONString(authentication.getPrincipal());
+            Object principal = authentication.getPrincipal();
+            JSONObject principalJson = (JSONObject) JSON.toJSON(principal);
+            principalJson.remove("authorities");
+            principalJson.remove("password");
+            String userJsonStr = principalJson.toJSONString();
             stringRedisTemplate.opsForValue().set(AuthConstants.LOGIN_TOKEN_PREFIX + token, userJsonStr, Duration.ofSeconds(AuthConstants.TOKEN_TIME));
             JSONObject json = new JSONObject();
             json.put("token", token);
             json.put("expire", AuthConstants.TOKEN_TIME);
+            json.put("roleId", principalJson.get("roleId"));
+            json.put("username", principalJson.get("username"));
+            json.put("nickname", principalJson.get("nickname"));
+            json.put("userId",principalJson.get("uid"));
             ResultData<?> result = ResultData.ok(json);
 
             ObjectMapper objectMapper = new ObjectMapper();
@@ -120,7 +129,7 @@ public class AuthSecurityConfig {
                 result = ResultData.unauthorized(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null);
             } else if (exception instanceof UsernameNotFoundException) {
                 // 用户不存在
-                result = ResultData.unauthorized(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR,null);
+                result = ResultData.unauthorized(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null);
             } else if (exception instanceof AccountStatusException) {
                 // 账号被封禁
                 result = ResultData.forbidden(AuthStatusEnum.USER_IS_BANNED, null);

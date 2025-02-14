@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.RoleMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Role">
+    <!--@mbg.generated-->
+    <!--@Table `role`-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="role" jdbcType="CHAR" property="role" />
+    <result column="code" jdbcType="CHAR" property="code" />
+    <result column="description" jdbcType="CHAR" property="description" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `role`, code, description, `status`, create_time, update_time
+  </sql>
+
+  <select id="getUserCountByRoleId" resultType="java.lang.Integer">
+        SELECT count(id)
+        FROM user_role
+        WHERE role_id = #{roleId};
+  </select>
+</mapper>

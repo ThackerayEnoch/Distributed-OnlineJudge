@@ -1,6 +1,7 @@
 package com.doj.controller;
 
 import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
+import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
@@ -8,6 +9,7 @@ import com.doj.pojo.vo.SubmissionStatusVO;
 import com.doj.service.HomeworkService;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -72,8 +74,20 @@ public class HomeworkController {
     }
 
     // 根据作业ID获取所有题目的评测记录
-    @GetMapping("/homeworks/id/submission/statuses")
+    @GetMapping("/homeworks/submission/statuses")
     List<SubmissionStatusVO> searchSubmissionStatusesByHomeworkId(@RequestParam int currentPage, @RequestParam Long homeworkId, @RequestParam Boolean type) {
         return homeworkService.searchSubmissionStatusesByHomeworkId(currentPage, homeworkId, type);
+    }
+
+    // 根据作业ID获取所有题目的评测记录数量
+    @GetMapping("/homeworks/submission/statuses/count")
+    Integer searchSubmissionStatusesCountByHomeworkId(@RequestParam Long homeworkId, @RequestParam Boolean type) {
+        return homeworkService.searchSubmissionStatusesCountByHomeworkId(homeworkId, type);
+    }
+
+    // 根据提交记录的id获取提交记录
+    @GetMapping("/homeworks/submission")
+    StatusDetailVO searchSubmissionStatusesById(@RequestParam Long submitId) {
+        return homeworkService.searchSubmissionStatusesById(submitId);
     }
 }

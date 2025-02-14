@@ -2,12 +2,16 @@ package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.constant.AuthConstants;
+import com.doj.domain.JudgeCase;
 import com.doj.mapper.ContestMapper;
 import com.doj.mapper.ContestProblemMapper;
 import com.doj.mapper.ContestRecordMapper;
 import com.doj.pojo.dto.HomeworkDTO;
+import com.doj.pojo.dto.StatusDetailJudgeDTO;
 import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
+import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.pojo.vo.SubmissionStatusVO;
+import com.doj.pojo.vo.TestCaseVO;
 import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
@@ -160,5 +164,48 @@ public class HomeworkServiceImpl implements HomeworkService {
 
         JSONObject userInfo = JSONObject.parseObject(userJson);
         return contestRecordMapper.searchSubmissionStatusesByHomeworkId(currentPage, 30, homeworkId, (Integer) userInfo.get("uid"), type);
+    }
+
+    @Override
+    public Integer searchSubmissionStatusesCountByHomeworkId(Long homeworkId, Boolean type) {
+        // Retrieve the token from the request header
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        // Retrieve user JSON object from Redis using the token
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+        return contestRecordMapper.searchSubmissionStatusesCountByHomeworkId(homeworkId, (Integer) userInfo.get("uid"), type);
+    }
+
+    @Override
+    public StatusDetailVO searchSubmissionStatusesById(Long submitId) {
+        StatusDetailJudgeDTO judge = contestRecordMapper.getJudgeBySubmitId(submitId);
+        List<JudgeCase> cases = contestRecordMapper.getJudgeCasesBySubmitId(submitId);
+
+        List<TestCaseVO> testCaseVOList = new ArrayList<>();
+        for (JudgeCase judgeCase : cases) {
+            TestCaseVO testCaseVO = new TestCaseVO()
+                    .setId(judgeCase.getId())
+                    .setStatus(judgeCase.getStatus())
+                    .setTime(judgeCase.getTime())
+                    .setMemory(judgeCase.getMemory())
+                    .setScore(judgeCase.getScore());
+            testCaseVOList.add(testCaseVO);
+        }
+        return new StatusDetailVO()
+                .setId(judge.getId())
+                .setPId(judge.getPId())
+                .setStatus(judge.getStatus())
+                .setTime(judge.getTime())
+                .setMemory(judge.getMemory())
+                .setLength(judge.getLength())
+                .setScore(judge.getScore())
+                .setLanguage(judge.getLanguage())
+                .setTitle(judge.getTitle())
+                .setCreateTime(judge.getCreateTime())
+                .setNickname(judge.getNickname())
+                .setCode(judge.getCode())
+                .setErrorMessage(judge.getErrorMessage())
+                .setTestcase(testCaseVOList);
     }
 }

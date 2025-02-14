@@ -2,7 +2,6 @@ package com.doj.mapper;
 
 import com.doj.pojo.dto.HomeworkDTO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
-import com.doj.pojo.vo.SubmissionStatusVO;
 
 import org.apache.ibatis.annotations.Mapper;
 

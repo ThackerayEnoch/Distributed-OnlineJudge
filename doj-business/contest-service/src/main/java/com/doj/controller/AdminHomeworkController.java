@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.doj.domain.Contest;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.AdminHomeworkGroupVO;
+import com.doj.pojo.vo.AdminHomeworkVO;
 import com.doj.pojo.vo.AdminHomeworksVO;
 import com.doj.pojo.vo.AdminParseUsers;
 import com.doj.service.AdminHomeworkService;
@@ -52,7 +53,7 @@ public class AdminHomeworkController {
     }
     /**
      * 根据学号解析用户nickname
-     * @param studentIds 学号列表
+     * @param usernames 学号列表
      * @return 用户信息
      * @author ThackerayEnoch
      * @since 2025/2/15 11:52
@@ -83,8 +84,26 @@ public class AdminHomeworkController {
     public String createHomework(@Valid @RequestBody CreateHomeworkDTO data) {
         return adminHomeworkService.createHomework(data);
     }
+    /**
+     * 获取作业详情
+     * @param id 作业id
+     * @return 作业详情
+     * @author ThackerayEnoch
+     * @since 2025/2/16 20:42
+     **/
     @GetMapping("/admin/homework")
-    public Contest getAdminHomework(@RequestParam Long id) {
-        return null;
+    public AdminHomeworkVO getAdminHomework(@RequestParam Long id) {
+        return adminHomeworkService.getAdminHomework(id);
+    }
+    /**
+     * 更新作业
+     * @param data 作业信息
+     * @return 更新成功
+     * @author ThackerayEnoch
+     * @since 2025/2/16 20:43
+     **/
+    @PutMapping("/admin/homework")
+    public String updateAdminHomework(@Valid @RequestBody CreateHomeworkDTO data) {
+        return adminHomeworkService.updateAdminHomework(data);
     }
 }

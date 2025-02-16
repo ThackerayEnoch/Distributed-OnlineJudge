@@ -20,6 +20,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateHomeworkDTO {
+    private Long id;
     @NotBlank(message = "作业标题不能为空")
     private String title;
     private String description;

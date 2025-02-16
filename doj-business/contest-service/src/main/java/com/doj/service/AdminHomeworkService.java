@@ -1,7 +1,9 @@
 package com.doj.service;
 
+import com.doj.domain.Contest;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.AdminHomeworkGroupVO;
+import com.doj.pojo.vo.AdminHomeworkVO;
 import com.doj.pojo.vo.AdminHomeworksVO;
 import com.doj.pojo.vo.AdminParseUsers;
 import jakarta.validation.Valid;
@@ -19,4 +21,8 @@ public interface AdminHomeworkService {
     List<AdminHomeworkGroupVO> createHomeworkParseUserGroup(String type);
 
     String createHomework(CreateHomeworkDTO data);
+
+    AdminHomeworkVO getAdminHomework(Long id);
+
+    String updateAdminHomework(CreateHomeworkDTO data);
 }

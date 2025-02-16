@@ -73,10 +73,6 @@ public class Contest implements Serializable {
     private Boolean visible;
     private Boolean duplicateCheck;
     /**
-    * 是否开放赛外榜单
-    */
-    private Boolean openRank;
-    /**
     * 比赛结束是否自动解除封榜,自动转换成真实榜单
     */
     private Boolean autoRealRank;

@@ -11,31 +11,35 @@ import com.doj.domain.UserInfo;
 import com.doj.enums.impl.AuthStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
-import com.doj.mapper.ContestMapper;
-import com.doj.mapper.GroupMapper;
-import com.doj.mapper.UserInfoMapper;
+import com.doj.mapper.*;
 import com.doj.pojo.bo.AdminHomeworksPageBO;
+import com.doj.pojo.bo.ContestUserInfoBO;
 import com.doj.pojo.dao.ContestLanguageMapperService;
 import com.doj.pojo.dao.ContestUsersMapperService;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.AdminHomeworkGroupVO;
+import com.doj.pojo.vo.AdminHomeworkVO;
 import com.doj.pojo.vo.AdminHomeworksVO;
 import com.doj.pojo.vo.AdminParseUsers;
 import com.doj.service.AdminHomeworkService;
 import com.doj.util.AuthUtils;
+import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.DateFormat;
 import java.text.ParseException;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 
 /**
  * @author ThackerayEnoch
@@ -53,6 +57,9 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final GroupMapper groupMapper;
     private final ContestLanguageMapperService contestLanguageMapperService;
     private final ContestUsersMapperService contestUsersMapperService;
+    private final ContestUserMapper contestUserMapper;
+    @Resource(name = "taskExecutor")
+    private final Executor taskExecutor; // 线程池
 
     @Override
     public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type) {
@@ -132,16 +139,16 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .groupId(data.getGroupId())
                 .uid(uid)
                 .type(data.getType())
+                .startTime(new Date(data.getStartTime()))
+                .endTime(new Date(data.getEndTime()))
                 .createTime(new Date())
                 .updateTime(new Date())
                 .build();
-        if(data.getStartTime() > data.getEndTime()) {
+        if (data.getStartTime() > data.getEndTime()) {
             throw new APIException(ContestStatusEnum.DATE_FORMAT_ERROR, "开始时间不能大于结束时间");
         }
         homework.setIsGroup(ObjectUtils.isEmpty(data.getGroupId()));
         try {
-            homework.setStartTime(new Date(data.getStartTime()));
-            homework.setEndTime(new Date(data.getEndTime()));
             contestMapper.insert(homework);
         } catch (DuplicateKeyException e) {
             throw new APIException(ContestStatusEnum.TITLE_REPEAT, "作业标题重复");
@@ -182,4 +189,167 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
 
         return "创建成功";
     }
+
+    @Override
+    public AdminHomeworkVO getAdminHomework(Long id) {
+        Contest contest = contestMapper.selectById(id);
+        if (contest == null) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
+        }
+        List<ContestLanguage> languages = contestLanguageMapperService.getBaseMapper().selectList(new LambdaQueryWrapper<>(ContestLanguage.class).eq(ContestLanguage::getContestId, id));
+        List<String> usernames = contestUserMapper.getContestUsernames(id);
+        List<Long> languageIds = new ArrayList<>();
+        for (ContestLanguage language : languages) {
+            languageIds.add(language.getLanguageId());
+        }
+        return AdminHomeworkVO.builder()
+                .id(contest.getId())
+                .title(contest.getTitle())
+                .description(contest.getDescription())
+                .auth(contest.getAuth())
+                .type(contest.getType())
+                .password(contest.getPassword())
+                .visible(contest.getVisible())
+                .duplicateCheck(contest.getDuplicateCheck())
+                .languages(languageIds)
+                .groupId(contest.getGroupId())
+                .users(usernames)
+                .startTime(contest.getStartTime().getTime())
+                .endTime(contest.getEndTime().getTime())
+                .createTime(contest.getCreateTime().toString())
+                .updateTime(contest.getUpdateTime().toString())
+                .build();
+    }
+
+    @Override
+    public String updateAdminHomework(CreateHomeworkDTO data) {
+        long startTime = System.currentTimeMillis();
+
+        // **并行查询：用户信息 & 编程语言**
+        CompletableFuture<List<ContestUserInfoBO>> userInfoFuture = CompletableFuture.supplyAsync(() ->
+                contestUserMapper.getContestUserInfo(data.getId())
+
+        );
+
+        CompletableFuture<List<ContestLanguage>> languagesFuture = CompletableFuture.supplyAsync(() ->
+                contestLanguageMapperService.getBaseMapper().selectList(
+                        new LambdaQueryWrapper<ContestLanguage>().eq(ContestLanguage::getContestId, data.getId()))
+        );
+        // **等待异步任务完成**
+        List<ContestUserInfoBO> existUserInfoList = userInfoFuture.join();
+        System.out.println("前1异步查询时间: " + (System.currentTimeMillis() - startTime) + "ms");
+        List<ContestLanguage> languages = languagesFuture.join();
+        System.out.println("前2异步查询时间: " + (System.currentTimeMillis() - startTime) + "ms");
+
+        // **构造 Contest 对象（保持 builder 方式）**
+        Contest contest = Contest.builder()
+                .id(data.getId())
+                .title(data.getTitle())
+                .description(data.getDescription())
+                .auth(data.getAuth())
+                .isGroup(ObjectUtils.isEmpty(data.getGroupId()))
+                .groupId(data.getGroupId())
+                .startTime(new Date(data.getStartTime()))
+                .endTime(new Date(data.getEndTime()))
+                .visible(data.getVisible())
+                .duplicateCheck(data.getDuplicateCheck())
+                .updateTime(new Date())
+                .build();
+
+        // **计算新增 & 删除的语言**
+        Set<Long> existingLanguageIds = languages.stream()
+                .map(ContestLanguage::getLanguageId)
+                .collect(Collectors.toSet());
+
+        List<ContestLanguage> addLanguages = data.getLanguages().stream()
+                .filter(lang -> !existingLanguageIds.contains(lang))
+                .map(lang -> ContestLanguage.builder()
+                        .contestId(data.getId())
+                        .languageId(lang)
+                        .createTime(new Date())
+                        .updateTime(new Date())
+                        .build())
+                .collect(Collectors.toList());
+
+        List<Long> deleteLanguages = languages.stream()
+                .map(ContestLanguage::getLanguageId)
+                .filter(languageId -> !data.getLanguages().contains(languageId))
+                .collect(Collectors.toList());
+
+        // **计算新增 & 删除的用户**
+        Set<String> userSet = new HashSet<>(data.getUsers());
+        List<Long> deleteUserList = existUserInfoList.stream()
+                .filter(user -> !userSet.contains(user.getUsername()))
+                .map(ContestUserInfoBO::getId)
+                .collect(Collectors.toList());
+
+        Set<String> existingUsernames = existUserInfoList.stream()
+                .map(ContestUserInfoBO::getUsername)
+                .collect(Collectors.toSet());
+
+        Set<String> addUsernames = data.getUsers().stream()
+                .filter(username -> !existingUsernames.contains(username))
+                .collect(Collectors.toSet());
+        List<UserInfo> addUserInfos = new ArrayList<>();
+        if (!addUsernames.isEmpty()) {
+            addUserInfos = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class).in(UserInfo::getUsername, addUsernames));
+        }
+        List<Long> addUserIds = addUserInfos.stream()
+                .map(UserInfo::getId)
+                .toList();
+        Set<ContestUser> addUsers = addUserIds.stream()
+                .map(userId -> ContestUser.builder()
+                        .contestId(data.getId())
+                        .userId(userId)
+                        .createTime(new Date())
+                        .updateTime(new Date())
+                        .build())
+                .collect(Collectors.toSet());
+
+        startTime = System.currentTimeMillis();
+        try {
+            // **并行执行数据库操作**
+            List<CompletableFuture<Void>> tasks = new ArrayList<>();
+
+            if (!addLanguages.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestLanguageMapperService.saveBatch(addLanguages)));
+            }
+
+            if (!deleteLanguages.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestLanguageMapperService.remove(
+                        new LambdaQueryWrapper<ContestLanguage>()
+                                .eq(ContestLanguage::getContestId, data.getId())
+                                .in(ContestLanguage::getLanguageId, deleteLanguages)
+                )));
+            }
+
+            if (!deleteUserList.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestUsersMapperService.remove(
+                        new LambdaQueryWrapper<ContestUser>()
+                                .eq(ContestUser::getContestId, data.getId())
+                                .in(ContestUser::getUserId, deleteUserList)
+                )));
+            }
+
+            if (!addUsers.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestUsersMapperService.saveBatch(addUsers)));
+            }
+
+            // **更新 Contest**
+            tasks.add(CompletableFuture.runAsync(() ->
+                    contestMapper.updateById(contest))
+            );
+
+            // **等待所有异步任务完成**
+            CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0])).join();
+
+            long endTime = System.currentTimeMillis();
+            System.out.println("updateAdminHomework 执行时间: " + (endTime - startTime) + "ms");
+        } catch (Exception e) {
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
+        }
+
+        return "更新成功";
+    }
+
 }

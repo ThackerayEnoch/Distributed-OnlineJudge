@@ -1,5 +1,7 @@
 package com.doj.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,6 +14,7 @@ import java.util.Date;
 @NoArgsConstructor
 public class ContestRecord implements Serializable {
     private static final long serialVersionUID = 1L;
+    @TableId(type = IdType.AUTO)
     private Integer id;
     /**
     * 比赛id

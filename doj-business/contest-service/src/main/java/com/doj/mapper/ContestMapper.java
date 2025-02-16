@@ -1,5 +1,6 @@
 package com.doj.mapper;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.doj.domain.Contest;
 import com.doj.pojo.bo.AdminHomeworksPageBO;
 import com.doj.pojo.dto.HomeworkDTO;
@@ -16,7 +17,7 @@ import java.util.List;
  * @author ThackerayEnoch
  */
 @Mapper
-public interface ContestMapper {
+public interface ContestMapper extends BaseMapper<Contest> {
     /**
      * 获取全部作业
      */

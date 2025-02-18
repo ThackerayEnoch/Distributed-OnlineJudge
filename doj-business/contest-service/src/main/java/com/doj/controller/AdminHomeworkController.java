@@ -1,24 +1,21 @@
 package com.doj.controller;
 
-import com.doj.domain.Contest;
+import com.doj.pojo.dto.AdminAddContestProblems;
+import com.doj.pojo.dto.AdminUpdateContestProblemDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
-import com.doj.pojo.vo.AdminHomeworkGroupVO;
-import com.doj.pojo.vo.AdminHomeworkVO;
-import com.doj.pojo.vo.AdminHomeworksVO;
-import com.doj.pojo.vo.AdminParseUsers;
+import com.doj.pojo.vo.*;
 import com.doj.service.AdminHomeworkService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
  * 管理员作业API
+ *
  * @author ThackerayEnoch
  * @since 2025/2/13 19:55
  */
@@ -28,20 +25,24 @@ import java.util.List;
 public class AdminHomeworkController {
 
     private final AdminHomeworkService adminHomeworkService;
+
     /**
      * 获取管理员作业列表
+     *
      * @param offset 分页偏移量
-     * @param type own:自己创建的, all:全部
+     * @param type   own:自己创建的, all:全部
      * @return 作业列表
      * @author ThackerayEnoch
      * @since 2025/2/13 20:19
      **/
     @GetMapping("/admin/homeworks")
     public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type) {
-        return adminHomeworkService.getAdminHomeworks(offset,type);
+        return adminHomeworkService.getAdminHomeworks(offset, type);
     }
+
     /**
      * 获取管理员总作业数量
+     *
      * @param type own:自己创建的, all:全部
      * @return 作业总数量
      * @author ThackerayEnoch
@@ -51,8 +52,10 @@ public class AdminHomeworkController {
     public Integer getAdminHomeworksCount(@NotEmpty @RequestParam String type) {
         return adminHomeworkService.getAdminHomeworksCount(type);
     }
+
     /**
      * 根据学号解析用户nickname
+     *
      * @param usernames 学号列表
      * @return 用户信息
      * @author ThackerayEnoch
@@ -60,10 +63,12 @@ public class AdminHomeworkController {
      **/
     @PostMapping("/admin/homework/create/parse")
     public List<AdminParseUsers> createHomeworkParseUsers(@RequestBody List<String> usernames) {
-       return adminHomeworkService.createHomeworkParseUser(usernames);
+        return adminHomeworkService.createHomeworkParseUser(usernames);
     }
+
     /**
      * 创建作业解析用户组
+     *
      * @param type own:自己创建的, all:全部
      * @return 用户组信息
      * @author ThackerayEnoch
@@ -73,9 +78,11 @@ public class AdminHomeworkController {
     public List<AdminHomeworkGroupVO> createHomeworkParseUsersGroup(@RequestParam String type) {
         return adminHomeworkService.createHomeworkParseUserGroup(type);
     }
+
     /**
      * 创建作业
-     * @param data  作业信息
+     *
+     * @param data 作业信息
      * @return 创建成功
      * @author ThackerayEnoch
      * @since 2025/2/15 14:03
@@ -84,8 +91,10 @@ public class AdminHomeworkController {
     public String createHomework(@Valid @RequestBody CreateHomeworkDTO data) {
         return adminHomeworkService.createHomework(data);
     }
+
     /**
      * 获取作业详情
+     *
      * @param id 作业id
      * @return 作业详情
      * @author ThackerayEnoch
@@ -95,8 +104,10 @@ public class AdminHomeworkController {
     public AdminHomeworkVO getAdminHomework(@RequestParam Long id) {
         return adminHomeworkService.getAdminHomework(id);
     }
+
     /**
      * 更新作业
+     *
      * @param data 作业信息
      * @return 更新成功
      * @author ThackerayEnoch
@@ -105,5 +116,76 @@ public class AdminHomeworkController {
     @PutMapping("/admin/homework")
     public String updateAdminHomework(@Valid @RequestBody CreateHomeworkDTO data) {
         return adminHomeworkService.updateAdminHomework(data);
+    }
+
+    /**
+     * 分页获取所有可选择题目
+     *
+     * @param offset 分页偏移量
+     * @author ThackerayEnoch
+     * @since 2025/2/17 17:02
+     **/
+    @GetMapping("/admin/homework/all-problems")
+    public List<AdminAllProblemVO> getAdminHomeworkProblems(@RequestParam Integer offset, @RequestParam String type, @RequestParam String content) {
+        return adminHomeworkService.getAdminHomeworkAllProblems(offset, type, content);
+    }
+
+    /**
+     * 获取所有可选择题目数量
+     *
+     * @author ThackerayEnoch
+     * @since 2025/2/17 17:03
+     **/
+    @GetMapping("/admin/homework/problems/count")
+    public Integer getAdminHomeworkProblemsCount(@RequestParam String type, @RequestParam String content) {
+        return adminHomeworkService.getAdminHomeworkProblemsCount(type, content);
+    }
+
+    /**
+     * 获取作业里所有设置的题目
+     *
+     * @author ThackerayEnoch
+     * @since 2025/2/17 17:03
+     **/
+    @GetMapping("/admin/homework/problems")
+    public List<AdminProblemVO> getAdminHomeworkProblems(@RequestParam Long id) {
+        return adminHomeworkService.getAdminHomeworkProblems(id);
+    }
+
+    /**
+     * 添加作业题目
+     *
+     * @param data 选中题目数据
+     * @author ThackerayEnoch
+     * @since 2025/2/18 21:39
+     **/
+    @PostMapping("/admin/homework/problems")
+    public String addAdminHomeworkProblems(@Valid @RequestBody AdminAddContestProblems data) {
+        return adminHomeworkService.addAdminHomeworkProblems(data.getId(), data.getProblems());
+    }
+
+    /**
+     * 更新作业题目顺序
+     *
+     * @param data 顺序数据
+     * @author ThackerayEnoch
+     * @since 2025/2/18 21:40
+     **/
+    @PutMapping("/admin/homework/problems")
+    public String updateAdminHomeworkProblems(@Valid @RequestBody AdminUpdateContestProblemDTO data) {
+        return adminHomeworkService.updateAdminHomeworkProblems(data.getId(), data.getProblems());
+    }
+
+    /**
+     * 删除作业中的题目
+     *
+     * @param cid        作业id
+     * @param pid 题目id
+     * @author ThackerayEnoch
+     * @since 2025/2/18 21:40
+     **/
+    @DeleteMapping("/admin/homework/problems/{cid}/{pid}")
+    public String deleteAdminHomeworkProblems(@PathVariable Long cid, @PathVariable Long pid) {
+        return adminHomeworkService.deleteAdminHomeworkProblems(cid, pid);
     }
 }

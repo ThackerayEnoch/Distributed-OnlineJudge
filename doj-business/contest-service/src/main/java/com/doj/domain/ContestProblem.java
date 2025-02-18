@@ -3,6 +3,7 @@ package com.doj.domain;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -10,6 +11,7 @@ import java.io.Serializable;
 import java.util.Date;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ContestProblem implements Serializable {
@@ -22,7 +24,7 @@ public class ContestProblem implements Serializable {
     /**
     * 该题目在比赛中的顺序id
     */
-    private String displayId;
+    private Integer displayId;
     /**
     * 比赛id
     */
@@ -31,11 +33,7 @@ public class ContestProblem implements Serializable {
     * 题目id
     */
     private Long problemId;
-    private String displayTitle;
-    /**
-    * 气球颜色
-    */
-    private String color;
+
     private Date createTime;
     private Date updateTime;
 }

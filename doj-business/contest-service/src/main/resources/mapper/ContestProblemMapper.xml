@@ -8,13 +8,50 @@
     <result column="display_id" jdbcType="VARCHAR" property="displayId" />
     <result column="contest_id" jdbcType="BIGINT" property="contestId" />
     <result column="problem_id" jdbcType="BIGINT" property="problemId" />
-    <result column="display_title" jdbcType="VARCHAR" property="displayTitle" />
-    <result column="color" jdbcType="VARCHAR" property="color" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, display_id, contest_id, problem_id, display_title, color, create_time, update_time
+    id, display_id, contest_id, problem_id, create_time, update_time
   </sql>
+
+  <select id="getAdminHomeworkProblemsCount" resultType="java.lang.Integer">
+      SELECT count(*)
+      FROM problem
+      <where>
+          <if test="type == 'own'">
+              created_user = #{uid}
+          </if>
+          <if test="content != null and content != ''">
+              AND LOWER(title) LIKE LOWER(CONCAT('%', #{content}, '%'))
+          </if>
+      </where>
+  </select>
+
+  <select id="getAdminHomeworkAllProblems" resultType="com.doj.pojo.vo.AdminAllProblemVO">
+      SELECT p.id,
+             p.title,
+             p.difficulty,
+             ps.submission_count AS total,
+             ps.ac_count         AS solved
+      FROM problem AS p
+               LEFT JOIN problem_statistics AS ps ON p.id = ps.problem_id
+      <where>
+          <if test="type == 'own'">
+              p.created_user = #{uid}
+          </if>
+          <if test="content != null and content != ''">
+              AND LOWER(p.title) LIKE LOWER(CONCAT('%', #{content}, '%'))
+          </if>
+      </where>
+      LIMIT #{offset}, #{limit}
+  </select>
+
+  <select id="getAdminHomeworkProblems" resultType="com.doj.pojo.vo.AdminProblemVO">
+      SELECT p.id, p.title, p.difficulty, cp.display_id as number, cp.create_time, cp.update_time
+      FROM contest_problem as cp
+               LEFT JOIN problem as p ON cp.problem_id = p.id
+      WHERE cp.contest_id = #{contestId}
+  </select>
 </mapper>

@@ -6,4 +6,7 @@ public interface ContestConstants {
     Integer CONTEST_TYPE_HOMEWORK = 0;
     Integer CONTEST_TYPE_EXAM = 1;
     Integer CONTEST_TYPE_ACM_OI = 2;
+    Integer CONTEST_AUTH_PUBLIC = 0;
+    Integer CONTEST_AUTH_PRIVATE = 1;
+    Integer CONTEST_AUTH_PROTECTED = 2;
 }

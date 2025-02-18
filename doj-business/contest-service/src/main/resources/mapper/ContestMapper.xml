@@ -139,4 +139,11 @@
     LEFT JOIN user_info AS u ON c.uid = u.id
     WHERE c.id = #{homeworkId}
   </select>
+
+  <select id="searchAuthByHomeworkId" resultType="com.alibaba.fastjson2.JSONObject">
+    SELECT
+    cu.id
+    FROM contest_user AS cu
+    WHERE cu.contest_id = #{homeworkId} AND cu.user_id= #{userId}
+  </select>
 </mapper>

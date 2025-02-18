@@ -1,5 +1,6 @@
 package com.doj.mapper;
 
+import com.alibaba.fastjson2.JSONObject;
 import com.doj.pojo.dto.HomeworkDTO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 
@@ -20,4 +21,5 @@ public interface ContestMapper {
     List<HomeworkDTO> searchHomeworks(int offset, int limit ,int userId, String homeworkName, String type);
     Integer searchHomeworksCount(String type, String homeworkName, int userId);
     HomeworkSummaryVO searchHomeworksById(Long homeworkId, int userId);
+    JSONObject searchAuthByHomeworkId(Long homeworkId, int userId);
 }

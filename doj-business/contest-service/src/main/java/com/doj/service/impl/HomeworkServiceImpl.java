@@ -208,4 +208,19 @@ public class HomeworkServiceImpl implements HomeworkService {
                 .setErrorMessage(judge.getErrorMessage())
                 .setTestcase(testCaseVOList);
     }
+
+    @Override
+    public Boolean searchAuthByHomeworkId(Long homeworkId) {
+        // Retrieve the token from the request header
+        String token = request.getHeader(AuthConstants.AUTHORIZATION);
+        // Retrieve user JSON object from Redis using the token
+        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+
+        JSONObject userInfo = JSONObject.parseObject(userJson);
+        JSONObject res =  contestMapper.searchAuthByHomeworkId(homeworkId, (Integer) userInfo.get("uid"));
+        if(res == null) {
+            return false;
+        }
+        return true;
+    }
 }

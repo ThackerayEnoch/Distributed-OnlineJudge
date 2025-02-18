@@ -26,7 +26,7 @@
     SUM(CASE WHEN cr.status=1 THEN 1 ELSE 0 END) AS acceptCount,
     COUNT(cp.display_id) AS submitCount
     FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    LEFT JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
     JOIN problem ON problem.id = cp.problem_id
     WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{userId}
     GROUP BY cp.display_id , cp.problem_id
@@ -41,7 +41,7 @@
     SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
     COUNT(cp.display_id) AS totalSubmitCount
     FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    LEFT JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
     JOIN problem ON problem.id = cp.problem_id
     WHERE cp.contest_id = #{homeworkId}
     GROUP BY cp.display_id, cp.problem_id

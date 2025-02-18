@@ -25,4 +25,5 @@ public interface HomeworkService {
     List<SubmissionStatusVO> searchSubmissionStatusesByHomeworkId(int currentPage, Long homeworkId, Boolean type);
     Integer searchSubmissionStatusesCountByHomeworkId(Long homeworkId, Boolean type);
     StatusDetailVO searchSubmissionStatusesById(Long submitId);
+    Boolean searchAuthByHomeworkId(Long homeworkId);
 }

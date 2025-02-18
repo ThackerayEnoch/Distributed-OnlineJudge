@@ -90,4 +90,10 @@ public class HomeworkController {
     StatusDetailVO searchSubmissionStatusesById(@RequestParam Long submitId) {
         return homeworkService.searchSubmissionStatusesById(submitId);
     }
+
+    // 根据作业id查询该用户是否有资格写该作业
+    @GetMapping("/homeworks/auth")
+    Boolean searchAuthByHomeworkId(@RequestParam Long homeworkId) {
+        return homeworkService.searchAuthByHomeworkId(homeworkId);
+    }
 }

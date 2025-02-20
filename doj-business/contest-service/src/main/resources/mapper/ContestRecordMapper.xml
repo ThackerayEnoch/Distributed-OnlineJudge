@@ -23,7 +23,33 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, contest_id, user_id, problem_id, cpid, nickname, submit_id, display_id, `status`, 
-    submit_time, `time`, score, use_time, `checked`, create_time, update_time
+    id,
+    contest_id,
+    user_id,
+    problem_id,
+    cpid,
+    nickname,
+    submit_id,
+    display_id,
+    `status`,
+    submit_time,
+    `time`,
+    score,
+    use_time,
+    `checked`,
+    create_time,
+    update_time
   </sql>
+
+  <select id="getContestProblemStatus" resultType="com.doj.pojo.bo.AdminContestProblemStatusBO">
+      SELECT j.submit_id AS id,
+             j.status,
+             cr.user_id,
+             cr.problem_id,
+             cr.submit_time,
+             cr.status   AS recordStatus
+      FROM judge AS j
+               RIGHT JOIN contest_record AS cr ON j.submit_id = cr.submit_id
+      WHERE cr.contest_id = #{contestId}
+  </select>
 </mapper>

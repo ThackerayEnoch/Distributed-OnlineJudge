@@ -19,15 +19,15 @@ public class ContestRecord implements Serializable {
     /**
     * 比赛id
     */
-    private Integer contestId;
+    private Long contestId;
     /**
     * 用户id
     */
-    private Integer userId;
+    private Long userId;
     /**
     * 题目id
     */
-    private Integer problemId;
+    private Long problemId;
     /**
     * 比赛中题目id
     */

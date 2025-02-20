@@ -1,31 +1,35 @@
 package com.doj.service.impl;
 
+import com.alibaba.druid.support.spring.stat.annotation.Stat;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.ContestConstants;
+import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.AuthStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
-import com.doj.pojo.bo.AdminHomeworksPageBO;
-import com.doj.pojo.bo.ContestUserInfoBO;
+import com.doj.pojo.bo.*;
 import com.doj.pojo.dao.ContestLanguageMapperService;
 import com.doj.pojo.dao.ContestProblemMapperService;
 import com.doj.pojo.dao.ContestUsersMapperService;
 import com.doj.pojo.dto.AdminUpdateContestProblemEntityDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
+import com.doj.pojo.vo.Statistics.*;
 import com.doj.service.AdminHomeworkService;
 import com.doj.util.AuthUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import oshi.util.tuples.Pair;
 
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
@@ -50,6 +54,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestUserMapper contestUserMapper;
     private final ContestProblemMapper contestProblemMapper;
     private final ContestProblemMapperService contestProblemMapperService;
+    private final ContestRecordMapper contestRecordMapper;
 
     @Override
     public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type) {
@@ -356,7 +361,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         int maxIndex = -1;
         for (ContestProblem existProblem : existProblems) {
             problemIds.remove(existProblem.getProblemId());
-            if(existProblem.getDisplayId() > maxIndex) {
+            if (existProblem.getDisplayId() > maxIndex) {
                 maxIndex = existProblem.getDisplayId();
             }
         }
@@ -382,17 +387,17 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     @Override
     public String updateAdminHomeworkProblems(Long id, List<AdminUpdateContestProblemEntityDTO> problems) {
         List<ContestProblem> existProblems = contestProblemMapper.selectList(new LambdaQueryWrapper<>(ContestProblem.class).eq(ContestProblem::getContestId, id));
-        if(existProblems.size() != problems.size()) {
+        if (existProblems.size() != problems.size()) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "题目数量不一致，保存失败");
         }
-        for(AdminUpdateContestProblemEntityDTO problem : problems) {
+        for (AdminUpdateContestProblemEntityDTO problem : problems) {
             ContestProblem existProblem = existProblems.stream().filter(p -> p.getProblemId().equals(problem.getId())).findFirst().orElse(null);
-            if(existProblem == null) {
+            if (existProblem == null) {
                 throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "题目不存在，保存失败");
             }
             existProblem.setDisplayId(problem.getNumber());
         }
-        try{
+        try {
             contestProblemMapperService.updateBatchById(existProblems);
         } catch (DuplicateKeyException e) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "作业题目重复，保存失败");
@@ -403,10 +408,153 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     @Override
     public String deleteAdminHomeworkProblems(Long id, Long problemId) {
         int result = contestProblemMapper.delete(new LambdaQueryWrapper<>(ContestProblem.class).eq(ContestProblem::getContestId, id).eq(ContestProblem::getProblemId, problemId));
-        if(result == 0) {
+        if (result == 0) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "删除失败, 作业或题目不存在");
         }
         return "删除成功";
     }
 
+    @Override
+    @Cacheable(value = "homeworkStatistics", key = "#cid")
+    public StatVO getHomeworkStatistics(Long cid) {
+        // 异步并发查询
+        CompletableFuture<Contest> contestFuture = CompletableFuture.supplyAsync(() -> contestMapper.selectById(cid));
+        CompletableFuture<List<AdminContestUserInfoBO>> usersFuture = CompletableFuture.supplyAsync(() ->
+                contestUserMapper.getContestUserInfos(cid)
+        );
+        CompletableFuture<List<AdminContestProblemStatusBO>> recordsFuture = CompletableFuture.supplyAsync(() ->
+                contestRecordMapper.getContestProblemStatus(cid)
+        );
+        CompletableFuture<List<AdminContestProblemBO>> problemVoFuture = CompletableFuture.supplyAsync(() ->
+                contestProblemMapper.getAdminContestProblems(cid)
+        );
+        // 等待所有异步任务完成
+        CompletableFuture.allOf(contestFuture, usersFuture, recordsFuture, problemVoFuture).join();
+        // 获取结果
+        Contest contest = contestFuture.join();
+        // contest的题目信息
+        List<AdminContestProblemBO> problems = problemVoFuture.join();
+        // contest的用户信息
+        List<AdminContestUserInfoBO> users = usersFuture.join();
+        // 题目提交记录
+        List<AdminContestProblemStatusBO> records = recordsFuture.join();
+        if (ObjectUtils.isEmpty(contest) || !contest.getContestType().equals(ContestConstants.CONTEST_TYPE_HOMEWORK)) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
+        }
+        // 初始化基本变量
+        StatVO statVO = new StatVO();
+        Set<Long> submitUserIds = new HashSet<>();
+        Map<Long, Integer> problemPassCount = new HashMap<>();
+        Map<Long, Integer> problemSubmitCount = new HashMap<>();
+        int passCount = 0;
+        for (AdminContestProblemStatusBO record : records) {
+            submitUserIds.add(record.getUserId());
+            problemSubmitCount.put(record.getProblemId(), problemSubmitCount.getOrDefault(record.getProblemId(), 0) + 1);
+            if (record.getStatus().equals(JudgeConstants.ACCEPTED)) {
+                problemPassCount.put(record.getProblemId(), problemPassCount.getOrDefault(record.getProblemId(), 0) + 1);
+                passCount++;
+            }
+        }
+
+        // TopRateVO 设置
+        TopRateVO topRateVO = new TopRateVO();
+        topRateVO.setSubmitRate((int) Math.round(submitUserIds.size() * 100.0 / users.size()));
+        topRateVO.setPassRate((int) Math.round(passCount * 100.0 / records.size()));
+        topRateVO.setAvgRate(Math.round((float) records.size() / users.size()));
+        statVO.setTopRateVO(topRateVO);
+
+        // StudentVO 设置
+        Map<Long, StudentsVO> studentsMap = new HashMap<>();
+        Map<Long,Set<Long>> studentSolvedProblems = new HashMap<>();
+        // Initialize StudentsVO for each user
+        for (AdminContestUserInfoBO user : users) {
+            StudentsVO student = StudentsVO.builder()
+                    .id(user.getId())
+                    .nickname(user.getNickname())
+                    .solved(0)
+                    .attempts(0)
+                    .build();
+            studentsMap.put(user.getId(), student);
+            studentSolvedProblems.put(user.getId(), new HashSet<>());
+        }
+        // Iterate over records to update solved and attempts
+        for (AdminContestProblemStatusBO record : records) {
+            StudentsVO student = studentsMap.get(record.getUserId());
+            if (student != null && !studentSolvedProblems.get(record.getUserId()).contains(record.getProblemId())) {
+                student.setAttempts(student.getAttempts() + 1);
+                if (record.getStatus().equals(JudgeConstants.ACCEPTED) ) {
+                    student.setSolved(student.getSolved() + 1);
+                    studentSolvedProblems.get(record.getUserId()).add(record.getProblemId());
+                }
+            }
+        }
+        statVO.setStudentsVO(studentsMap.values().stream().toList());
+        // ProblemVO 设置
+        List<ProblemVO> problemVoS = new ArrayList<>();
+        for (AdminContestProblemBO problem : problems) {
+            ProblemVO problemVO = ProblemVO.builder()
+                    .id(problem.getId())
+                    .title(problem.getTitle())
+                    .displayId(problem.getDisplayId())
+                    .build();
+            problemVoS.add(problemVO);
+        }
+        // 填充通过率和提交数
+        int minPassCount = Integer.MAX_VALUE;
+        Long minPassProblemId = Long.MAX_VALUE;
+        for (ProblemVO problemVO : problemVoS) {
+            problemVO.setPassRate(problemPassCount.getOrDefault(problemVO.getId(), 0) * 100 / problemSubmitCount.getOrDefault(problemVO.getId(), 1));
+            problemVO.setSubmissions(problemSubmitCount.getOrDefault(problemVO.getId(), 0));
+            if(problemPassCount.getOrDefault(problemVO.getId(), 0) < minPassCount){
+                minPassCount = problemPassCount.getOrDefault(problemVO.getId(), 0);
+                minPassProblemId = problemVO.getId();
+            }
+        }
+        Long finalMinPassProblemId = minPassProblemId;
+        statVO.getTopRateVO().setDifficultTitle(Objects.requireNonNull(problemVoS.stream().filter(p -> p.getId().equals(finalMinPassProblemId)).findFirst().orElse(null)).getTitle());
+        statVO.setProblemVO(problemVoS);
+
+        // 题目判题状态矩形图数据 && 题目每日提交数量折线图数据
+        // 获取比赛的开始和结束时间
+        Date startTime = contest.getStartTime();
+        Date endTime = contest.getEndTime();
+        long totalDuration = endTime.getTime() - startTime.getTime();
+        // 5%步长，共20个时间段
+        int stepCount = 20;
+
+        List<DataSetVO> countDataSetVO = new ArrayList<>();
+        List<Integer> submitDataSetVO = new ArrayList<>(Collections.nCopies(stepCount, 0));
+        for (AdminContestProblemBO problem : problems) {
+            DataSetVO barDataSetVO = DataSetVO.builder()
+                    .type("bar")
+                    .label(String.valueOf(problem.getDisplayId()))
+                    .data(new ArrayList<>(Collections.nCopies(5, 0)))
+                    .build();
+            for (AdminContestProblemStatusBO status : records) {
+                if (status.getProblemId().equals(problem.getId())) {
+                    switch (status.getStatus()) {
+                        case JudgeConstants.ACCEPTED ->
+                                barDataSetVO.getData().set(0, barDataSetVO.getData().get(0) + 1);
+                        case JudgeConstants.WRONG_ANSWER ->
+                                barDataSetVO.getData().set(1, barDataSetVO.getData().get(1) + 1);
+                        case JudgeConstants.RUNTIME_ERROR ->
+                                barDataSetVO.getData().set(2, barDataSetVO.getData().get(2) + 1);
+                        case JudgeConstants.COMPILE_ERROR ->
+                                barDataSetVO.getData().set(3, barDataSetVO.getData().get(3) + 1);
+                        case JudgeConstants.TIME_LIMIT_EXCEEDED ->
+                                barDataSetVO.getData().set(4, barDataSetVO.getData().get(4) + 1);
+                    }
+                    long submitTime = status.getSubmitTime().getTime();
+                    int stepIndex = (int) ((submitTime - startTime.getTime()) * stepCount / totalDuration);
+                    if (stepIndex >= 0 && stepIndex < stepCount) {
+                        submitDataSetVO.set(stepIndex, submitDataSetVO.get(stepIndex) + 1);
+                    }
+                }
+            }
+            countDataSetVO.add(barDataSetVO);
+        }
+        statVO.setCountDataSetVO(countDataSetVO);
+        statVO.setSubmitDataSetVO(submitDataSetVO);
+        return statVO;
+    }
 }

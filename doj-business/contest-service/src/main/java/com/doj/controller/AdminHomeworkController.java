@@ -4,6 +4,7 @@ import com.doj.pojo.dto.AdminAddContestProblems;
 import com.doj.pojo.dto.AdminUpdateContestProblemDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
+import com.doj.pojo.vo.Statistics.StatVO;
 import com.doj.service.AdminHomeworkService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -188,4 +189,10 @@ public class AdminHomeworkController {
     public String deleteAdminHomeworkProblems(@PathVariable Long cid, @PathVariable Long pid) {
         return adminHomeworkService.deleteAdminHomeworkProblems(cid, pid);
     }
+    // Homework Statistics API
+    @GetMapping("/admin/homework/statistics")
+    public StatVO getHomeworkStatistics(@RequestParam Long cid) {
+        return adminHomeworkService.getHomeworkStatistics(cid);
+    }
+
 }

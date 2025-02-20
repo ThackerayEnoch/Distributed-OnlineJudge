@@ -4,6 +4,7 @@ import com.doj.domain.Contest;
 import com.doj.pojo.dto.AdminUpdateContestProblemEntityDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
+import com.doj.pojo.vo.Statistics.StatVO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -37,4 +38,6 @@ public interface AdminHomeworkService {
     String updateAdminHomeworkProblems( Long id, List<AdminUpdateContestProblemEntityDTO> problems);
 
     String deleteAdminHomeworkProblems(Long id, Long problemId);
+
+    StatVO getHomeworkStatistics(Long cid);
 }

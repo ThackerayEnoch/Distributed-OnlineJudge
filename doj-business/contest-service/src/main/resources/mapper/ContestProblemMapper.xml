@@ -1,57 +1,65 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.ContestProblemMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.ContestProblem">
-    <!--@mbg.generated-->
-    <!--@Table contest_problem-->
-    <id column="id" jdbcType="BIGINT" property="id" />
-    <result column="display_id" jdbcType="VARCHAR" property="displayId" />
-    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
-    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    id, display_id, contest_id, problem_id, create_time, update_time
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.domain.ContestProblem">
+        <!--@mbg.generated-->
+        <!--@Table contest_problem-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="display_id" jdbcType="VARCHAR" property="displayId"/>
+        <result column="contest_id" jdbcType="BIGINT" property="contestId"/>
+        <result column="problem_id" jdbcType="BIGINT" property="problemId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id, display_id, contest_id, problem_id, create_time, update_time
+    </sql>
 
-  <select id="getAdminHomeworkProblemsCount" resultType="java.lang.Integer">
-      SELECT count(*)
-      FROM problem
-      <where>
-          <if test="type == 'own'">
-              created_user = #{uid}
-          </if>
-          <if test="content != null and content != ''">
-              AND LOWER(title) LIKE LOWER(CONCAT('%', #{content}, '%'))
-          </if>
-      </where>
-  </select>
+    <select id="getAdminHomeworkProblemsCount" resultType="java.lang.Integer">
+        SELECT count(*)
+        FROM problem
+        <where>
+            <if test="type == 'own'">
+                created_user = #{uid}
+            </if>
+            <if test="content != null and content != ''">
+                AND LOWER(title) LIKE LOWER(CONCAT('%', #{content}, '%'))
+            </if>
+        </where>
+    </select>
 
-  <select id="getAdminHomeworkAllProblems" resultType="com.doj.pojo.vo.AdminAllProblemVO">
-      SELECT p.id,
-             p.title,
-             p.difficulty,
-             ps.submission_count AS total,
-             ps.ac_count         AS solved
-      FROM problem AS p
-               LEFT JOIN problem_statistics AS ps ON p.id = ps.problem_id
-      <where>
-          <if test="type == 'own'">
-              p.created_user = #{uid}
-          </if>
-          <if test="content != null and content != ''">
-              AND LOWER(p.title) LIKE LOWER(CONCAT('%', #{content}, '%'))
-          </if>
-      </where>
-      LIMIT #{offset}, #{limit}
-  </select>
+    <select id="getAdminHomeworkAllProblems" resultType="com.doj.pojo.vo.AdminAllProblemVO">
+        SELECT p.id,
+               p.title,
+               p.difficulty,
+               ps.submission_count AS total,
+               ps.ac_count         AS solved
+        FROM problem AS p
+                 LEFT JOIN problem_statistics AS ps ON p.id = ps.problem_id
+        <where>
+            <if test="type == 'own'">
+                p.created_user = #{uid}
+            </if>
+            <if test="content != null and content != ''">
+                AND LOWER(p.title) LIKE LOWER(CONCAT('%', #{content}, '%'))
+            </if>
+        </where>
+        LIMIT #{offset}, #{limit}
+    </select>
 
-  <select id="getAdminHomeworkProblems" resultType="com.doj.pojo.vo.AdminProblemVO">
-      SELECT p.id, p.title, p.difficulty, cp.display_id as number, cp.create_time, cp.update_time
-      FROM contest_problem as cp
-               LEFT JOIN problem as p ON cp.problem_id = p.id
-      WHERE cp.contest_id = #{contestId}
-  </select>
+    <select id="getAdminHomeworkProblems" resultType="com.doj.pojo.vo.AdminProblemVO">
+        SELECT p.id, p.title, p.difficulty, cp.display_id as number, cp.create_time, cp.update_time
+        FROM contest_problem as cp
+                 LEFT JOIN problem as p ON cp.problem_id = p.id
+        WHERE cp.contest_id = #{contestId}
+    </select>
+
+    <select id="getAdminContestProblems" resultType="com.doj.pojo.bo.AdminContestProblemBO">
+        SELECT cp.problem_id AS id, p.title, cp.display_id
+        FROM contest AS c
+                 LEFT JOIN contest_problem as cp ON c.id = cp.contest_id
+                 LEFT JOIN problem as p ON cp.problem_id = p.id
+        WHERE c.id = #{contestId}
+    </select>
 </mapper>

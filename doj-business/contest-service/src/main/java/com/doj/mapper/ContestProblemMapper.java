@@ -2,6 +2,7 @@ package com.doj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.doj.domain.ContestProblem;
+import com.doj.pojo.bo.AdminContestProblemBO;
 import com.doj.pojo.vo.AdminAllProblemVO;
 import com.doj.pojo.vo.AdminProblemVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -16,4 +17,6 @@ public interface ContestProblemMapper extends BaseMapper<ContestProblem> {
     List<AdminAllProblemVO> getAdminHomeworkAllProblems(@Param("limit") Integer limit, @Param("offset") Integer offset, @Param("uid") Long uid, @Param("content") String content, @Param("type") String type);
 
     List<AdminProblemVO> getAdminHomeworkProblems(Long contestId);
+
+    List<AdminContestProblemBO> getAdminContestProblems(Long contestId);
 }

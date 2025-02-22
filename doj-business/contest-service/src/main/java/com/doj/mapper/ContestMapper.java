@@ -10,6 +10,7 @@ import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.springframework.security.core.parameters.P;
 
 import java.util.List;
 
@@ -30,6 +31,6 @@ public interface ContestMapper extends BaseMapper<Contest> {
     List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(Long homeworkId);
 
     // AdminContest
-    List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid);
-    Integer getAdminContestsCount(@Param("uid") Long uid);
+    List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid, @Param("searchContent") String searchContent);
+    Integer getAdminContestsCount(@Param("uid") Long uid,@Param("searchContent") String searchContent);
 }

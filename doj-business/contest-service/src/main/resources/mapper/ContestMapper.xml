@@ -1,184 +1,213 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.ContestMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.Contest">
-    <!--@mbg.generated-->
-    <!--@Table contest-->
-    <id column="id" jdbcType="BIGINT" property="id" />
-    <result column="uid" jdbcType="BIGINT" property="uid" />
-    <result column="title" jdbcType="CHAR" property="title" />
-    <result column="type" jdbcType="INTEGER" property="type" />
-    <result column="source" jdbcType="INTEGER" property="source" />
-    <result column="description" jdbcType="LONGVARCHAR" property="description" />
-    <result column="auth" jdbcType="INTEGER" property="auth" />
-    <result column="password" jdbcType="CHAR" property="password" />
-    <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
-    <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
-    <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
-    <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
-    <result column="status" jdbcType="INTEGER" property="status" />
-    <result column="visible" jdbcType="TINYINT" property="visible" />
-    <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
-    <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
-    <result column="is_group" jdbcType="TINYINT" property="isGroup" />
-    <result column="group_id" jdbcType="BIGINT" property="groupId" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
-    <result column="old_id" jdbcType="INTEGER" property="oldId" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    id, `uid`, title, `type`, `source`, description, auth, `password`, start_time, end_time, 
-    seal_rank, seal_rank_time, `status`, visible, open_account_limit, auto_real_rank, is_group,
-    group_id, create_time, update_time, old_id
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.domain.Contest">
+        <!--@mbg.generated-->
+        <!--@Table contest-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="uid" jdbcType="BIGINT" property="uid"/>
+        <result column="title" jdbcType="CHAR" property="title"/>
+        <result column="type" jdbcType="INTEGER" property="type"/>
+        <result column="source" jdbcType="INTEGER" property="source"/>
+        <result column="description" jdbcType="LONGVARCHAR" property="description"/>
+        <result column="auth" jdbcType="INTEGER" property="auth"/>
+        <result column="password" jdbcType="CHAR" property="password"/>
+        <result column="start_time" jdbcType="TIMESTAMP" property="startTime"/>
+        <result column="end_time" jdbcType="TIMESTAMP" property="endTime"/>
+        <result column="seal_rank" jdbcType="TINYINT" property="sealRank"/>
+        <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="visible" jdbcType="TINYINT" property="visible"/>
+        <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit"/>
+        <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank"/>
+        <result column="is_group" jdbcType="TINYINT" property="isGroup"/>
+        <result column="group_id" jdbcType="BIGINT" property="groupId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="old_id" jdbcType="INTEGER" property="oldId"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id,
+        `uid`,
+        title,
+        `type`,
+        `source`,
+        description,
+        auth,
+        `password`,
+        start_time,
+        end_time,
+        seal_rank,
+        seal_rank_time,
+        `status`,
+        visible,
+        open_account_limit,
+        auto_real_rank,
+        is_group,
+        group_id,
+        create_time,
+        update_time,
+        old_id
+    </sql>
 
-  <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.dto.HomeworkDTO">
-    SELECT
-        c.id,
-        c.uid,
-        u.nickname,
-        c.title,
-        c.description,
-        c.auth,
-        c.start_time,
-        c.end_time,
-        (SELECT COUNT(cp.contest_id)
-         FROM contest_problem cp
-         WHERE cp.contest_id = c.id) AS total,
-        (SELECT COUNT(DISTINCT cr.problem_id)
-         FROM contest_record cr
-         WHERE cr.contest_id = c.id
-           AND cr.user_id = #{userId}
-           AND cr.status = 1) AS solved
-    FROM contest AS c
-    LEFT JOIN user_info AS u ON c.uid = u.id
-    ORDER BY c.id DESC
-    LIMIT #{offset}, #{limit}
+    <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.dto.HomeworkDTO">
+        SELECT c.id,
+               c.uid,
+               u.nickname,
+               c.title,
+               c.description,
+               c.auth,
+               c.start_time,
+               c.end_time,
+               (SELECT COUNT(cp.contest_id)
+                FROM contest_problem cp
+                WHERE cp.contest_id = c.id) AS total,
+               (SELECT COUNT(DISTINCT cr.problem_id)
+                FROM contest_record cr
+                WHERE cr.contest_id = c.id
+                  AND cr.user_id = #{userId}
+                  AND cr.status = 1)        AS solved
+        FROM contest AS c
+                 LEFT JOIN user_info AS u ON c.uid = u.id
+        ORDER BY c.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
 
-  </select>
+    <select id="getHomeworksCount" resultType="java.lang.Integer">
+        select count(c.id)
+        from contest as c
+    </select>
 
-  <select id="getHomeworksCount" resultType="java.lang.Integer">
-    select count(c.id) from contest as c
-  </select>
+    <select id="searchHomeworks" resultType="com.doj.pojo.dto.HomeworkDTO">
+        SELECT c.id,
+               c.uid,
+               u.nickname,
+               c.title,
+               c.description,
+               c.auth,
+               c.start_time,
+               c.end_time,
+               (SELECT COUNT(cp.contest_id)
+                FROM contest_problem cp
+                WHERE cp.contest_id = c.id) AS total,
+               (SELECT COUNT(DISTINCT cr.problem_id)
+                FROM contest_record cr
+                WHERE cr.contest_id = c.id
+                  AND cr.user_id = #{userId}
+                  AND cr.status = 1)        AS solved
+        FROM contest AS c
+            JOIN user_info AS u ON c.uid = u.id
+        <if test="type == 'Own'">
+            JOIN contest_user cu ON cu.contest_id = c.id
+        </if>
+        WHERE 1 = 1
+        <if test="homeworkName != null and homeworkName != ''">
+            AND c.title LIKE CONCAT('%', #{homeworkName}, '%')
+        </if>
+        <if test="type == 'Own'">
+            AND cu.user_id = #{userId}
+        </if>
+        ORDER BY c.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
 
-  <select id="searchHomeworks" resultType="com.doj.pojo.dto.HomeworkDTO">
-    SELECT
-    c.id,
-    c.uid,
-    u.nickname,
-    c.title,
-    c.description,
-    c.auth,
-    c.start_time,
-    c.end_time,
-    (SELECT COUNT(cp.contest_id)
-    FROM contest_problem cp
-    WHERE cp.contest_id = c.id) AS total,
-    (SELECT COUNT(DISTINCT cr.problem_id)
-    FROM contest_record cr
-    WHERE cr.contest_id = c.id
-        AND cr.user_id = #{userId}
-        AND cr.status = 1) AS solved
-    FROM contest AS c
-    JOIN user_info AS u ON c.uid = u.id
-    <if test="type == 'Own'">
-    JOIN contest_user cu ON cu.contest_id = c.id
-    </if>
-    WHERE 1=1
-    <if test="homeworkName != null and homeworkName != ''">
-      AND c.title LIKE CONCAT('%', #{homeworkName}, '%')
-    </if>
-    <if test="type == 'Own'">
-      AND cu.user_id = #{userId}
-    </if>
-    ORDER BY c.id DESC
-    LIMIT #{offset}, #{limit}
-  </select>
-  
-  <select id="searchHomeworksCount" resultType="java.lang.Integer">
-    SELECT COUNT(c.id)
-    FROM contest AS c
-    WHERE 1=1
-    <if test="homeworkName != null and homeworkName != ''">
-      AND c.title LIKE CONCAT('%', #{homeworkName}, '%')
-    </if>
-    <if test="type == 'Own'">
-      AND c.uid = #{userId}
-    </if>
-  </select>
+    <select id="searchHomeworksCount" resultType="java.lang.Integer">
+        SELECT COUNT(c.id)
+        FROM contest AS c
+        WHERE 1 = 1
+        <if test="homeworkName != null and homeworkName != ''">
+            AND c.title LIKE CONCAT('%', #{homeworkName}, '%')
+        </if>
+        <if test="type == 'Own'">
+            AND c.uid = #{userId}
+        </if>
+    </select>
 
-  <select id="searchHomeworksById" resultType="com.doj.pojo.vo.HomeworkSummaryVO">
-    SELECT
-    c.id,
-    c.uid,
-    u.nickname,
-    c.title,
-    c.type,
-    c.description,
-    c.auth,
-    c.start_time,
-    c.end_time,
-    c.update_time,
-    (SELECT COUNT(cp.contest_id)
-      FROM contest_problem cp
-      WHERE cp.contest_id = c.id) AS total,
-    (SELECT COUNT(DISTINCT cr.problem_id)
-      FROM contest_record cr
-      WHERE cr.contest_id = c.id
-        AND cr.user_id = #{userId}
-        AND cr.status = 1) AS solved
-    FROM contest AS c
-    LEFT JOIN user_info AS u ON c.uid = u.id
-    WHERE c.id = #{homeworkId}
-  </select>
+    <select id="searchHomeworksById" resultType="com.doj.pojo.vo.HomeworkSummaryVO">
+        SELECT c.id,
+               c.uid,
+               u.nickname,
+               c.title,
+               c.type,
+               c.description,
+               c.auth,
+               c.start_time,
+               c.end_time,
+               c.update_time,
+               (SELECT COUNT(cp.contest_id)
+                FROM contest_problem cp
+                WHERE cp.contest_id = c.id) AS total,
+               (SELECT COUNT(DISTINCT cr.problem_id)
+                FROM contest_record cr
+                WHERE cr.contest_id = c.id
+                  AND cr.user_id = #{userId}
+                  AND cr.status = 1)        AS solved
+        FROM contest AS c
+                 LEFT JOIN user_info AS u ON c.uid = u.id
+        WHERE c.id = #{homeworkId}
+    </select>
 
-  <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.PersonalHomeworkProblemsVO">
-    SELECT
-    cp.display_id,
-    cp.problem_id,
-    problem.title,
-    SUM(CASE WHEN cr.status=1 THEN 1 ELSE 0 END) AS acceptCount,
-    COUNT(cp.display_id) AS submitCount
-    FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
-    JOIN problem ON problem.id = cp.problem_id
-    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{userId}
-    GROUP BY cp.display_id , cp.problem_id
-    ORDER BY CAST(cp.display_id AS UNSIGNED);
-  </select>
+    <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.PersonalHomeworkProblemsVO">
+        SELECT cp.display_id,
+               cp.problem_id,
+               problem.title,
+               SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS acceptCount,
+               COUNT(cp.display_id)                           AS submitCount
+        FROM contest_problem AS cp
+                 JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+                 JOIN problem ON problem.id = cp.problem_id
+        WHERE cp.contest_id = #{homeworkId}
+          AND cr.user_id = #{userId}
+        GROUP BY cp.display_id, cp.problem_id
+        ORDER BY CAST(cp.display_id AS UNSIGNED);
+    </select>
 
-  <select id="searchProblemsStatusByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsStatusVO">
-    SELECT
-    cp.display_id,
-    cp.problem_id,
-    problem.title,
-    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
-    COUNT(cp.display_id) AS totalSubmitCount
-    FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
-    JOIN problem ON problem.id = cp.problem_id
-    WHERE cp.contest_id = #{homeworkId}
-    GROUP BY cp.display_id, cp.problem_id
-    ORDER BY CAST(cp.display_id AS UNSIGNED);
-  </select>
+    <select id="searchProblemsStatusByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsStatusVO">
+        SELECT cp.display_id,
+               cp.problem_id,
+               problem.title,
+               SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
+               COUNT(cp.display_id)                           AS totalSubmitCount
+        FROM contest_problem AS cp
+                 JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+                 JOIN problem ON problem.id = cp.problem_id
+        WHERE cp.contest_id = #{homeworkId}
+        GROUP BY cp.display_id, cp.problem_id
+        ORDER BY CAST(cp.display_id AS UNSIGNED);
+    </select>
 
-  <select id="getAdminContests" resultType="com.doj.pojo.bo.AdminHomeworksPageBO">
-    SELECT c.id,u.nickname,title,auth,start_time,end_time,visible,c.type FROM contest as c
-    LEFT JOIN user_info as u ON c.uid = u.id
-    WHERE c.contest_type = 0
-    <if test="uid != -1">
-        AND c.uid = #{uid}
-    </if>
-    ORDER BY c.id DESC
-    LIMIT #{offset}, #{limit}
-  </select>
+    <select id="getAdminContests" resultType="com.doj.pojo.bo.AdminHomeworksPageBO">
+        SELECT c.id,
+               u.nickname,
+               title,
+               auth,
+               start_time,
+               end_time,
+               visible,
+               c.type
+        FROM contest as c
+                 LEFT JOIN user_info as u ON c.uid = u.id
+        WHERE c.contest_type = 0
+        <if test="uid != -1">
+            AND c.uid = #{uid}
+        </if>
+        <if test="searchContent != null and searchContent != ''">
+            AND c.title LIKE CONCAT('%',#{searchContent},'%')
+        </if>
+        ORDER BY c.id DESC
+        LIMIT #{offset}, #{limit}
+    </select>
 
-  <select id="getAdminContestsCount" resultType="java.lang.Integer">
-    SELECT COUNT(*) FROM contest as c
-    WHERE c.contest_type = 0
-    <if test="uid != -1">
-        AND c.uid = #{uid}
-    </if>
-  </select>
+    <select id="getAdminContestsCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM contest as c
+        WHERE c.contest_type = 0
+        <if test="uid != -1">
+            AND c.uid = #{uid}
+        </if>
+        <if test="searchContent != null and searchContent != ''">
+            AND c.title LIKE CONCAT('%',#{searchContent},'%')
+        </if>
+    </select>
 </mapper>

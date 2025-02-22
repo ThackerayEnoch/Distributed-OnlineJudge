@@ -32,4 +32,10 @@
     LEFT JOIN contest_user as c ON c.user_id = u.id
     WHERE c.contest_id = #{cid}
   </select>
+
+  <select id="getContestUserInfosInRecords" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
+    SELECT DISTINCT u.nickname,u.id FROM user_info as u
+    LEFT JOIN contest_record as c ON c.user_id = u.id
+    WHERE c.contest_id = #{cid}
+    </select>
 </mapper>

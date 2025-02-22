@@ -14,4 +14,5 @@ public interface ContestUserMapper extends BaseMapper<ContestUser> {
     List<String> getContestUsernames(Long id);
     List<ContestUserInfoBO> getContestUserInfo(Long id);
     List<AdminContestUserInfoBO> getContestUserInfos(Long cid);
+    List<AdminContestUserInfoBO> getContestUserInfosInRecords(Long cid);
 }

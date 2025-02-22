@@ -13,9 +13,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 public interface AdminHomeworkService {
-    List<AdminHomeworksVO> getAdminHomeworks(Integer offset,String type);
+    List<AdminHomeworksVO> getAdminHomeworks(Integer offset,String type, String searchContent);
 
-    Integer getAdminHomeworksCount(String type);
+    Integer getAdminHomeworksCount(String type,String searchContent);
 
     List<AdminParseUsers> createHomeworkParseUser(List<String> usernames);
 

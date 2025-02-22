@@ -16,6 +16,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class StatVO {
+    private Integer auth;
+    private Integer totalUser;
     private TopRateVO topRateVO;
     private List<StudentsVO> studentsVO;
     private List<ProblemVO> problemVO;

@@ -37,8 +37,8 @@ public class AdminHomeworkController {
      * @since 2025/2/13 20:19
      **/
     @GetMapping("/admin/homeworks")
-    public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type) {
-        return adminHomeworkService.getAdminHomeworks(offset, type);
+    public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type, @RequestParam String searchContent) {
+        return adminHomeworkService.getAdminHomeworks(offset, type,searchContent);
     }
 
     /**
@@ -50,8 +50,8 @@ public class AdminHomeworkController {
      * @since 2025/2/15 11:52
      **/
     @GetMapping("/admin/homeworks/count")
-    public Integer getAdminHomeworksCount(@NotEmpty @RequestParam String type) {
-        return adminHomeworkService.getAdminHomeworksCount(type);
+    public Integer getAdminHomeworksCount(@NotEmpty @RequestParam String type,@RequestParam String searchContent) {
+        return adminHomeworkService.getAdminHomeworksCount(type,searchContent);
     }
 
     /**
@@ -180,7 +180,7 @@ public class AdminHomeworkController {
     /**
      * 删除作业中的题目
      *
-     * @param cid        作业id
+     * @param cid 作业id
      * @param pid 题目id
      * @author ThackerayEnoch
      * @since 2025/2/18 21:40
@@ -189,6 +189,7 @@ public class AdminHomeworkController {
     public String deleteAdminHomeworkProblems(@PathVariable Long cid, @PathVariable Long pid) {
         return adminHomeworkService.deleteAdminHomeworkProblems(cid, pid);
     }
+
     // Homework Statistics API
     @GetMapping("/admin/homework/statistics")
     public StatVO getHomeworkStatistics(@RequestParam Long cid) {

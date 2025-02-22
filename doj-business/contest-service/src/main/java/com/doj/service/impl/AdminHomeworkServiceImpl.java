@@ -57,7 +57,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestRecordMapper contestRecordMapper;
 
     @Override
-    public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type) {
+    public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type,String searchContent) {
         String token = request.getHeader(AuthConstants.AUTHORIZATION);
         String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
         JSONObject userInfo = JSONObject.parseObject(userJson);
@@ -66,7 +66,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         }
         Long uid = "own".equals(type) ? userInfo.getLong("uid") : -1;
 
-        List<AdminHomeworksPageBO> result = contestMapper.getAdminContests(offset, 20, uid);
+        List<AdminHomeworksPageBO> result = contestMapper.getAdminContests(offset, 20, uid,searchContent);
         List<AdminHomeworksVO> homeworks = new ArrayList<>();
         for (AdminHomeworksPageBO adminHomeworksPageBO : result) {
             AdminHomeworksVO adminHomeworksVO = AdminHomeworksVO.builder()
@@ -85,7 +85,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public Integer getAdminHomeworksCount(String type) {
+    public Integer getAdminHomeworksCount(String type,String searchContent) {
         String token = request.getHeader(AuthConstants.AUTHORIZATION);
         String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
         JSONObject userInfo = JSONObject.parseObject(userJson);
@@ -93,7 +93,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             throw new APIException(AuthStatusEnum.TOKEN_EXPIRED, "Token已过期, 请重新登录");
         }
         Long uid = "own".equals(type) ? userInfo.getLong("uid") : -1;
-        return contestMapper.getAdminContestsCount(uid);
+        return contestMapper.getAdminContestsCount(uid,searchContent);
     }
 
     @Override
@@ -446,6 +446,11 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         Set<Long> submitUserIds = new HashSet<>();
         Map<Long, Integer> problemPassCount = new HashMap<>();
         Map<Long, Integer> problemSubmitCount = new HashMap<>();
+        if (contest.getAuth().equals(ContestConstants.CONTEST_AUTH_PUBLIC)) {
+            users = contestUserMapper.getContestUserInfosInRecords(cid);
+            statVO.setTotalUser(users.size());
+        }
+        statVO.setAuth(contest.getAuth());
         int passCount = 0;
         for (AdminContestProblemStatusBO record : records) {
             submitUserIds.add(record.getUserId());
@@ -465,7 +470,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
 
         // StudentVO 设置
         Map<Long, StudentsVO> studentsMap = new HashMap<>();
-        Map<Long,Set<Long>> studentSolvedProblems = new HashMap<>();
+        Map<Long, Set<Long>> studentSolvedProblems = new HashMap<>();
         // Initialize StudentsVO for each user
         for (AdminContestUserInfoBO user : users) {
             StudentsVO student = StudentsVO.builder()
@@ -482,7 +487,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             StudentsVO student = studentsMap.get(record.getUserId());
             if (student != null && !studentSolvedProblems.get(record.getUserId()).contains(record.getProblemId())) {
                 student.setAttempts(student.getAttempts() + 1);
-                if (record.getStatus().equals(JudgeConstants.ACCEPTED) ) {
+                if (record.getStatus().equals(JudgeConstants.ACCEPTED)) {
                     student.setSolved(student.getSolved() + 1);
                     studentSolvedProblems.get(record.getUserId()).add(record.getProblemId());
                 }
@@ -500,13 +505,13 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             problemVoS.add(problemVO);
         }
         // 填充通过率和提交数
-        int minPassCount = Integer.MAX_VALUE;
+        int minPassRate = Integer.MAX_VALUE;
         Long minPassProblemId = Long.MAX_VALUE;
         for (ProblemVO problemVO : problemVoS) {
             problemVO.setPassRate(problemPassCount.getOrDefault(problemVO.getId(), 0) * 100 / problemSubmitCount.getOrDefault(problemVO.getId(), 1));
             problemVO.setSubmissions(problemSubmitCount.getOrDefault(problemVO.getId(), 0));
-            if(problemPassCount.getOrDefault(problemVO.getId(), 0) < minPassCount){
-                minPassCount = problemPassCount.getOrDefault(problemVO.getId(), 0);
+            if (problemVO.getPassRate() < minPassRate) {
+                minPassRate = problemVO.getPassRate();
                 minPassProblemId = problemVO.getId();
             }
         }
@@ -521,7 +526,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         long totalDuration = endTime.getTime() - startTime.getTime();
         // 5%步长，共20个时间段
         int stepCount = 20;
-
+        problems.sort(Comparator.comparing(AdminContestProblemBO::getDisplayId));
         List<DataSetVO> countDataSetVO = new ArrayList<>();
         List<Integer> submitDataSetVO = new ArrayList<>(Collections.nCopies(stepCount, 0));
         for (AdminContestProblemBO problem : problems) {

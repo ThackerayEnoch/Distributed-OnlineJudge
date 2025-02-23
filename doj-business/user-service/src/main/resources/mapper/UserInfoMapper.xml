@@ -62,14 +62,23 @@
     </select>
 
     <select id="getAdminUsers" resultType="com.doj.pojo.vo.AdminUserInfoVO">
-                SELECT id, username, nickname, status, create_time as signedUp
-        FROM user_info
+        SELECT ui.id,
+               ui.username,
+               ui.nickname,
+               ui.status,
+               latest_log.login_time AS lastLogin,
+               ui.create_time        AS signedUp
+        FROM user_info ui
+                 LEFT JOIN (SELECT user_id,
+                                   MAX(login_time) AS login_time
+                            FROM login_log
+                            GROUP BY user_id) latest_log ON ui.id = latest_log.user_id
         <where>
             <if test="content != null and content != ''">
-                AND (username = #{content} OR nickname LIKE concat('%', #{content}, '%'))
+                AND (ui.username = #{content} OR ui.nickname LIKE CONCAT('%', #{content}, '%'))
             </if>
         </where>
-        ORDER BY id DESC
+        ORDER BY ui.id DESC
         LIMIT #{offset}, #{limit};
     </select>
 </mapper>

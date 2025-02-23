@@ -1,0 +1,22 @@
+package com.doj.service;
+
+
+import com.doj.pojo.dto.AdminCreateUserInfoDTO;
+import com.doj.pojo.dto.AdminUpdateUserDTO;
+import com.doj.pojo.vo.AdminUserInfoVO;
+import jakarta.validation.Valid;
+
+import java.util.List;
+
+/**
+ * @author ThackerayEnoch
+ */
+public interface AdminUserService {
+    List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content);
+
+    Integer getAdminUserCount(String content);
+
+    String updateUserInfo(AdminUpdateUserDTO data);
+
+    String addUserInfo(AdminCreateUserInfoDTO data);
+}

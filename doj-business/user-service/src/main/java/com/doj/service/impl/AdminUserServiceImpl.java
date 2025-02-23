@@ -1,0 +1,103 @@
+package com.doj.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.AuthConstants;
+import com.doj.constant.PermConstans;
+import com.doj.domain.Role;
+import com.doj.domain.UserInfo;
+import com.doj.domain.UserRole;
+import com.doj.enums.impl.UserStatusEnum;
+import com.doj.exception.APIException;
+import com.doj.mapper.RoleMapper;
+import com.doj.mapper.UserInfoMapper;
+import com.doj.mapper.UserRoleMapper;
+import com.doj.pojo.dto.AdminCreateUserInfoDTO;
+import com.doj.pojo.dto.AdminUpdateUserDTO;
+import com.doj.pojo.vo.AdminUserInfoVO;
+import com.doj.service.AdminUserService;
+import com.doj.util.AuthUtils;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * @author ThackerayEnoch
+ * @since 2025/2/23 13:12
+ */
+@Service
+@RequiredArgsConstructor
+public class AdminUserServiceImpl implements AdminUserService {
+
+    private final UserInfoMapper userInfoMapper;
+    private final UserRoleMapper userRoleMapper;
+
+    @Override
+    public List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content) {
+        return userInfoMapper.getAdminUsers(offset, limit, content);
+    }
+
+    @Override
+    public Integer getAdminUserCount(String content) {
+        return userInfoMapper.getAdminUserCount(content);
+    }
+
+    @Override
+    public String updateUserInfo(AdminUpdateUserDTO data) {
+        Set<String> perms = AuthUtils.getLoginUserPerms();
+        UserInfo userInfo = userInfoMapper.selectById(data.getId());
+        UserRole role = userRoleMapper.selectOne(new LambdaQueryWrapper<>(UserRole.class).eq(UserRole::getUid, data.getId()));
+        if (ObjectUtils.isEmpty(userInfo)) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
+        if (ObjectUtils.isNotEmpty(role)) {
+            if (role.getRoleId().equals(PermConstans.ROLE_TEACHER) && !perms.contains("user:update:teacher")) {
+                throw new AccessDeniedException("您没有权限更新教师信息");
+            }
+            if (role.getRoleId().equals(PermConstans.ROLE_ADMIN) && !perms.contains("user:update:admin")) {
+                throw new AccessDeniedException("您没有权限更新管理员信息");
+            }
+            if (role.getRoleId().equals(PermConstans.ROLE_SYSADMIN) && !perms.contains("user:update:sysadmin")) {
+                throw new AccessDeniedException("权限不足, 禁止访问");
+            }
+        }
+        userInfo.setNickname(data.getNickname());
+        userInfo.setStatus(!data.getStatus());
+        if (ObjectUtils.isNotEmpty(data.getPassword())) {
+            PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+            userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
+        }
+        userInfoMapper.updateById(userInfo);
+        return "更新成功";
+    }
+
+    @Override
+    public String addUserInfo(AdminCreateUserInfoDTO data) {
+        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        UserInfo userInfo = UserInfo.builder()
+                .username(data.getUsername())
+                .number(data.getUsername())
+                .nickname(data.getNickname())
+                .password(passwordEncoder.encode(data.getPassword()))
+                .status(false)
+                .email(data.getEmail())
+                .school("济南大学")
+                .course(data.getMajor())
+                .createTime(new Date())
+                .updateTime(new Date())
+                .build();
+        try {
+            userInfoMapper.insert(userInfo);
+        } catch (DuplicateKeyException e) {
+            throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复");
+        }
+        return "添加成功";
+    }
+}

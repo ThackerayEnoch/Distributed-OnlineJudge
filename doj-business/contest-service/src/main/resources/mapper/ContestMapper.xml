@@ -18,7 +18,6 @@
         <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime"/>
         <result column="status" jdbcType="INTEGER" property="status"/>
         <result column="visible" jdbcType="TINYINT" property="visible"/>
-        <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit"/>
         <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank"/>
         <result column="is_group" jdbcType="TINYINT" property="isGroup"/>
         <result column="group_id" jdbcType="BIGINT" property="groupId"/>

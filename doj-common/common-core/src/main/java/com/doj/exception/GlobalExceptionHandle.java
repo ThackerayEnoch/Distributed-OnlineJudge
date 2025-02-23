@@ -2,6 +2,7 @@ package com.doj.exception;
 
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.model.ResultData;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -21,6 +22,7 @@ import java.util.stream.Collectors;
  * @author ThackerayEnoch
  * @since 2024/9/2 下午7:53
  */
+@Slf4j
 @ResponseBody
 @RestControllerAdvice
 public class GlobalExceptionHandle {
@@ -63,9 +65,7 @@ public class GlobalExceptionHandle {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(value = HttpStatus.INTERNAL_SERVER_ERROR)
     public ResultData<?> handleUnexpectedServer(Exception ex) {
-        ;
-        // GlobalMsgEnum.ERROR是我自己定义的枚举类
-//        log.error("系统异常：", ex);
+        log.atError().log(ex.getMessage());
         return ResultData.internalServerError( ex.getMessage());
     }
 

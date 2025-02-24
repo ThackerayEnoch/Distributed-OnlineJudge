@@ -63,7 +63,7 @@ public class AdminUserController {
     /**
      * 添加用户信息
      * @param data 用户信息
-     * @return 用户信息
+     * @return 创建成功
      * @since 2025/2/23 19:51
      * @author ThackerayEnoch
      */
@@ -71,5 +71,17 @@ public class AdminUserController {
     @PostMapping("/admin/user")
     public String addUserInfo(@Valid @RequestBody AdminCreateUserInfoDTO data) {
         return adminUserService.addUserInfo(data);
+    }
+    /**
+     * 批量添加用户信息
+     * @param data 用户信息
+     * @return 创建成功
+     * @author ThackerayEnoch
+     * @since 2025/2/24 22:19
+     **/
+    @PreAuthorize("@Perm.hasPermissionPrefix('user:create')")
+    @PostMapping("/admin/users")
+    public String addUserInfoBatch(@Valid @RequestBody List<AdminCreateUserInfoDTO> data) {
+        return adminUserService.addUserInfoBatch(data);
     }
 }

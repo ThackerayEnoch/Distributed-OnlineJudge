@@ -11,7 +11,8 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 public enum UserStatusEnum implements BaseStatusEnum {
     USER_NOT_FOUND(16001, "用户不存在"),
-    USER_ALREADY_EXIST(16002, "用户已存在"),;
+    USER_ALREADY_EXIST(16002, "用户已存在"),
+    EXPORT_USERNAME_REPEAT(16003, "导入用户名重复"),;
     @EnumValue
     private final int code;
     private final String name;

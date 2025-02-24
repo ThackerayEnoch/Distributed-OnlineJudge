@@ -19,4 +19,6 @@ public interface AdminUserService {
     String updateUserInfo(AdminUpdateUserDTO data);
 
     String addUserInfo(AdminCreateUserInfoDTO data);
+
+    String addUserInfoBatch(List<AdminCreateUserInfoDTO> data);
 }

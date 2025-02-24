@@ -11,6 +11,7 @@ import com.doj.exception.APIException;
 import com.doj.mapper.RoleMapper;
 import com.doj.mapper.UserInfoMapper;
 import com.doj.mapper.UserRoleMapper;
+import com.doj.pojo.dao.UserInfoServiceMapper;
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
 import com.doj.pojo.vo.AdminUserInfoVO;
@@ -23,21 +24,25 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Set;
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * @author ThackerayEnoch
  * @since 2025/2/23 13:12
  */
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class AdminUserServiceImpl implements AdminUserService {
 
     private final UserInfoMapper userInfoMapper;
     private final UserRoleMapper userRoleMapper;
+    private final UserInfoServiceMapper userInfoServiceMapper;
 
     @Override
     public List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content) {
@@ -85,6 +90,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .username(data.getUsername())
                 .number(data.getUsername())
                 .nickname(data.getNickname())
+                .realname(data.getNickname())
                 .password(passwordEncoder.encode(data.getPassword()))
                 .status(false)
                 .email(data.getEmail())
@@ -99,5 +105,76 @@ public class AdminUserServiceImpl implements AdminUserService {
             throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复");
         }
         return "添加成功";
+    }
+
+    @Override
+    public String addUserInfoBatch(List<AdminCreateUserInfoDTO> data) {
+        // 1. 输入数据校验（防止同一批次内重复）
+        Set<String> inputUsernamesSet = new HashSet<>();
+        List<String> duplicateUsernames = data.stream()
+                .map(AdminCreateUserInfoDTO::getUsername)
+                .filter(username -> !inputUsernamesSet.add(username))
+                .toList();
+        if (!duplicateUsernames.isEmpty()) {
+            throw new APIException(UserStatusEnum.EXPORT_USERNAME_REPEAT);
+        }
+
+// 2. 查询优化：建立快速查找的Map结构
+        List<String> inputUsernames = data.stream()
+                .map(AdminCreateUserInfoDTO::getUsername)
+                .collect(Collectors.toList());
+        Map<String, UserInfo> existUserMap = userInfoMapper.selectList(
+                        new LambdaQueryWrapper<UserInfo>().in(UserInfo::getUsername, inputUsernames))
+                .stream()
+                .collect(Collectors.toMap(UserInfo::getUsername, Function.identity()));
+
+        // 3. 分离处理逻辑：使用分区操作优化流处理
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        Date now = new Date();
+
+        Map<Boolean, List<AdminCreateUserInfoDTO>> partitionedData = data.stream()
+                .collect(Collectors.partitioningBy(
+                        item -> existUserMap.containsKey(item.getUsername())));
+
+        List<UserInfo> existUserInfoBatch = partitionedData.get(true).stream()
+                .map(item -> {
+                    UserInfo existUser = existUserMap.get(item.getUsername());
+                    return UserInfo.builder()
+                            .id(existUser.getId())
+                            .nickname(item.getNickname())
+                            .realname(item.getNickname())
+                            .updateTime(now)
+                            .build();
+                })
+                .collect(Collectors.toList());
+
+        List<UserInfo> newUserInfoBatch = partitionedData.get(false).stream()
+                .map(item -> UserInfo.builder()
+                        .username(item.getUsername())
+                        .number(item.getUsername())
+                        .nickname(item.getNickname())
+                        .realname(item.getNickname())
+                        .password(passwordEncoder.encode(item.getPassword()))
+                        .status(false)
+                        .email(item.getEmail())
+                        .school("济南大学")
+                        .course(item.getMajor())
+                        .createTime(now)
+                        .updateTime(now)
+                        .build())
+                .collect(Collectors.toList());
+
+        // 4. 批处理优化：避免空操作
+        try {
+            if (!newUserInfoBatch.isEmpty()) {
+                userInfoServiceMapper.saveBatch(newUserInfoBatch);
+            }
+            if (!existUserInfoBatch.isEmpty()) {
+                userInfoServiceMapper.updateBatchById(existUserInfoBatch);
+            }
+        } catch (DuplicateKeyException e) {
+            throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复，请检查数据库唯一性约束");
+        }
+        return "导入成功";
     }
 }

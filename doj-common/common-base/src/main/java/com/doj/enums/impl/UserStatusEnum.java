@@ -12,7 +12,9 @@ import lombok.AllArgsConstructor;
 public enum UserStatusEnum implements BaseStatusEnum {
     USER_NOT_FOUND(16001, "用户不存在"),
     USER_ALREADY_EXIST(16002, "用户已存在"),
-    EXPORT_USERNAME_REPEAT(16003, "导入用户名重复"),;
+    EXPORT_USERNAME_REPEAT(16003, "导入用户名重复"),
+    PASSWORD_LENGTH_ERROR(16004,"请检查密码长度" ),
+    USERNAME_LENGTH_ERROR(16005,"请检查用户名长度" ),;
     @EnumValue
     private final int code;
     private final String name;

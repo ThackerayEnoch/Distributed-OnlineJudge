@@ -118,8 +118,17 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (!duplicateUsernames.isEmpty()) {
             throw new APIException(UserStatusEnum.EXPORT_USERNAME_REPEAT);
         }
+        // 密码和用户名长度校验
+        data.forEach(item -> {
+            if (item.getPassword().length() < 6 || item.getPassword().length() > 20) {
+                throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR);
+            }
+            if (item.getUsername().length() < 6 || item.getUsername().length() > 32) {
+                throw new APIException(UserStatusEnum.USERNAME_LENGTH_ERROR);
+            }
+        });
 
-// 2. 查询优化：建立快速查找的Map结构
+        // 2. 查询优化：建立快速查找的Map结构
         List<String> inputUsernames = data.stream()
                 .map(AdminCreateUserInfoDTO::getUsername)
                 .collect(Collectors.toList());

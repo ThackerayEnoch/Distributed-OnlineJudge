@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.doj.domain.ProblemCase;
 import com.doj.exception.APIException;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
+import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import com.doj.service.AdminTestCaseService;
 import com.sun.istack.NotNull;
@@ -100,5 +101,17 @@ public class AdminTestcaseController {
     @PreAuthorize("hasAuthority('problem:testcase:delete')")
     public String deleteTestcase(@PathVariable String ids) {
         return adminTestCaseService.deleteTestcase(ids);
+    }
+
+    /**
+     * 测试点重命名
+     * @param data 测试点信息
+     * @author ThackerayEnoch
+     * @since 2025/2/25 16:22
+     **/
+    @PutMapping("/admin/testcase/rename")
+    @PreAuthorize("hasAuthority('problem:testcase:update')")
+    public String renameTestcase(@Valid @RequestBody AdminTestcaseRenameDTO data) {
+        return adminTestCaseService.renameTestcase(data);
     }
 }

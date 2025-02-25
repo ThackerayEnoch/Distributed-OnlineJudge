@@ -15,6 +15,7 @@ import com.doj.exception.TryInternalException;
 import com.doj.mapper.ProblemCaseMapper;
 import com.doj.pojo.dao.ProblemCaseAdvancedMapper;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
+import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import com.doj.service.AdminTestCaseService;
 import com.doj.util.FileUtils;
@@ -220,16 +221,16 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         for (String key : inputMap.keySet()) {
             if (outputMap.containsKey(key)) {
                 transformedFiles.add(new Pair<>(inputMap.get(key), outputMap.get(key)));
-            }else {
+            } else {
                 matchFailedFiles.add(key);
             }
         }
         // 删除未匹配的文件
-        try{
+        try {
             for (String matchFailedFile : matchFailedFiles) {
                 FileUtil.del(problemTestcaseFolder + inputMap.get(matchFailedFile));
             }
-        }catch (IORuntimeException e){
+        } catch (IORuntimeException e) {
             log.atError().log(e.getMessage());
             throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除未匹配的文件失败, 请联系管理员处理!");
         }
@@ -343,7 +344,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
     public String deleteTestcase(String ids) {
         List<Long> tids = Arrays.stream(ids.split(",")).map(Long::parseLong).toList();
         List<ProblemCase> testcases = problemCaseMapper.selectByIds(tids);
-        for(Long tid : tids) {
+        for (Long tid : tids) {
             ProblemCase testcase = testcases.stream().filter(t -> t.getId().equals(tid)).findFirst().orElse(null);
             if (ObjectUtils.isEmpty(testcase)) {
                 throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
@@ -361,5 +362,33 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         }
         problemCaseMapper.deleteByIds(tids);
         return "删除成功";
+    }
+
+    @Override
+    public String renameTestcase(AdminTestcaseRenameDTO data) {
+        ProblemCase testcase = problemCaseMapper.selectById(data.getId());
+        if (ObjectUtils.isEmpty(testcase)) {
+            throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
+        }
+        String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
+                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                                       testcase.getPid() + "/";
+        try {
+            FileUtil.move(new File(problemTestcaseFolder + testcase.getInput()),
+                    new File(problemTestcaseFolder + data.getName() + ".in"),
+                    true);
+            FileUtil.move(new File(problemTestcaseFolder + testcase.getOutput()),
+                    new File(problemTestcaseFolder + data.getName() + ".out"),
+                    true);
+        } catch (IORuntimeException e) {
+            log.atError().log(e.getMessage());
+            throw new APIException(ProblemEnum.TESTCASE_RENAME_FAILED, "重命名测试点失败, 请联系管理员处理!");
+        }
+        // 更新数据库
+        testcase.setInput(data.getName() + ".in");
+        testcase.setOutput(data.getName() + ".out");
+        testcase.setUpdateTime(new Date());
+        problemCaseMapper.updateById(testcase);
+        return "重命名成功";
     }
 }

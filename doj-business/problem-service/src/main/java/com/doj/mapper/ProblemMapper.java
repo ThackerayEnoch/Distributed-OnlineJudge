@@ -18,9 +18,13 @@ import java.util.List;
 public interface ProblemMapper extends BaseMapper<Problem> {
     // Problem Module
     List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset, @Param("limit") int limit);
+
     int getProblemsCount();
+
     ProblemVO getProblemById(@Param("id") Long id);
+
     // Admin Problem Module
-    List<AdminProblemBO> getAdminProblems(int offset, int limit);
-    int getAdminProblemsCount();
+    List<AdminProblemBO> getAdminProblems(@Param("offset") int offset, @Param("limit") int limit, @Param("uid") long uid, @Param("own") boolean own, @Param("auth") int auth, @Param("content") String content);
+
+    int getAdminProblemsCount(@Param("uid") long uid, @Param("own") boolean own, @Param("auth") int auth, @Param("content") String content);
 }

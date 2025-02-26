@@ -1,6 +1,7 @@
 package com.doj.service;
 
 import com.doj.domain.Contest;
+import com.doj.pojo.dto.AdminContestStatusUpdateDTO;
 import com.doj.pojo.dto.AdminUpdateContestProblemEntityDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
@@ -40,4 +41,6 @@ public interface AdminHomeworkService {
     String deleteAdminHomeworkProblems(Long id, Long problemId);
 
     StatVO getHomeworkStatistics(Long cid);
+
+    String updateHomeworkStatus(AdminContestStatusUpdateDTO data);
 }

@@ -1,6 +1,7 @@
 package com.doj.controller;
 
 import com.doj.pojo.dto.AdminAddContestProblems;
+import com.doj.pojo.dto.AdminContestStatusUpdateDTO;
 import com.doj.pojo.dto.AdminUpdateContestProblemDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
@@ -190,10 +191,25 @@ public class AdminHomeworkController {
         return adminHomeworkService.deleteAdminHomeworkProblems(cid, pid);
     }
 
-    // Homework Statistics API
+    /**
+     * 获取作业统计信息
+     * @param cid 作业id
+     * @author ThackerayEnoch
+     * @since 2025/2/26 13:52
+     **/
     @GetMapping("/admin/homework/statistics")
     public StatVO getHomeworkStatistics(@RequestParam Long cid) {
         return adminHomeworkService.getHomeworkStatistics(cid);
+    }
+    /**
+     * 更新作业状态
+     * @param data 数据
+     * @author ThackerayEnoch
+     * @since 2025/2/26 13:52
+     **/
+    @PutMapping("/admin/homework/status")
+    public String updateHomeworkStatus(@Valid @RequestBody AdminContestStatusUpdateDTO data) {
+        return adminHomeworkService.updateHomeworkStatus(data);
     }
 
 }

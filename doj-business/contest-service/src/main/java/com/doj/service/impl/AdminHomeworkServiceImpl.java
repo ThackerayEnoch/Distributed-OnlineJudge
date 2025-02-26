@@ -15,6 +15,7 @@ import com.doj.pojo.bo.*;
 import com.doj.pojo.dao.ContestLanguageMapperService;
 import com.doj.pojo.dao.ContestProblemMapperService;
 import com.doj.pojo.dao.ContestUsersMapperService;
+import com.doj.pojo.dto.AdminContestStatusUpdateDTO;
 import com.doj.pojo.dto.AdminUpdateContestProblemEntityDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
@@ -561,5 +562,15 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         statVO.setCountDataSetVO(countDataSetVO);
         statVO.setSubmitDataSetVO(submitDataSetVO);
         return statVO;
+    }
+
+    @Override
+    public String updateHomeworkStatus(AdminContestStatusUpdateDTO data) {
+        Contest contest = Contest.builder()
+                .id(data.getId())
+                .visible(data.getStatus())
+                .build();
+        contestMapper.updateById(contest);
+        return "更新成功";
     }
 }

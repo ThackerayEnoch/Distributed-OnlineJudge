@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.LogErrorMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.LogError">
+    <!--@mbg.generated-->
+    <!--@Table log_error-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="timestamp" jdbcType="TIMESTAMP" property="timestamp" />
+    <result column="error_level" jdbcType="VARCHAR" property="errorLevel" />
+    <result column="exception_class" jdbcType="VARCHAR" property="exceptionClass" />
+    <result column="error_message" jdbcType="LONGVARCHAR" property="errorMessage" />
+    <result column="request_uri" jdbcType="VARCHAR" property="requestUri" />
+    <result column="http_method" jdbcType="VARCHAR" property="httpMethod" />
+    <result column="client_ip" jdbcType="VARCHAR" property="clientIp" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `timestamp`, error_level, exception_class, error_message, request_uri, http_method, 
+    client_ip
+  </sql>
+</mapper>

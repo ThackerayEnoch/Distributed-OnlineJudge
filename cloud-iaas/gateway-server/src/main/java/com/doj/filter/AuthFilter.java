@@ -55,6 +55,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
         // 获取请求路径
         String path = request.getPath().toString();
+        // 可以在这里记录日志或将信息存入上下文中
+        exchange.getAttributes().put("method", request.getMethod().toString());
+        exchange.getAttributes().put("path", path);
         // 判断当前请求路径是否需要放行，是否存在于白名单中
         if (whiteUrlsConfig.getAllowUrls().contains(path)) {
             // 包含：请求路径包含在白名单中，即需要放行

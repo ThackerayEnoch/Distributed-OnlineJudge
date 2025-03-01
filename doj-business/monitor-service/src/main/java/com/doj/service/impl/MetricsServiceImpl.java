@@ -6,14 +6,13 @@ import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.domain.LogDbMetrics;
+import com.doj.domain.LogError;
 import com.doj.mapper.JudgeMapper;
 import com.doj.mapper.LogDbMetricsMapper;
+import com.doj.mapper.LogErrorMapper;
 import com.doj.mapper.UserInfoMapper;
 import com.doj.pojo.bo.JudgeLanguageMetricsBO;
-import com.doj.pojo.vo.JudgeMonitorVO;
-import com.doj.pojo.vo.ServerInfoMetricsVO;
-import com.doj.pojo.vo.DbNode;
-import com.doj.pojo.vo.ServiceVO;
+import com.doj.pojo.vo.*;
 import com.doj.service.MetricsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +46,7 @@ public class MetricsServiceImpl implements MetricsService {
     private final JudgeMapper judgeMapper;
     private final UserInfoMapper userInfoMapper;
     private final StringRedisTemplate redisTemplate;
+    private final LogErrorMapper logErrorMapper;
 
 
     @Override
@@ -151,6 +151,26 @@ public class MetricsServiceImpl implements MetricsService {
         vo.getLanguageCount().add(res.getPython());
         vo.getLanguageCount().add(res.getOther());
         return vo;
+    }
+
+    @Override
+    public List<ErrorVO> getErrors() {
+        QueryWrapper<LogError> queryWrapper = new QueryWrapper<>();
+        queryWrapper.select("timestamp", "error_level", "error_message")
+                    .last("LIMIT 50");
+        List<LogError> res = logErrorMapper.selectList(queryWrapper);
+        return res.stream()
+                .map(error -> ErrorVO.builder()
+                        .date(String.valueOf(error.getTimestamp()))
+                        .errorLevel(error.getErrorLevel())
+                        .errorMessage(error.getErrorMessage())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public LogError getErrorInfo(Long id) {
+        return logErrorMapper.selectById(id);
     }
 
     public int countUniqueOnlineUsers() {

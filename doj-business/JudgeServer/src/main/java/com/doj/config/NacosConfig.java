@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import oshi.SystemInfo;
 
 import java.util.HashMap;
 
@@ -70,6 +71,10 @@ public class NacosConfig {
 
         nacosDiscoveryProperties.setService("hoj-judge-server");
         return nacosDiscoveryProperties;
+    }
+    @Bean
+    public SystemInfo systemInfo() {
+        return new SystemInfo();
     }
 
 }

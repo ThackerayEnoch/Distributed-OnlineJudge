@@ -35,6 +35,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
+import oshi.SystemInfo;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -234,5 +235,9 @@ public class AuthSecurityConfig {
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+    @Bean
+    public SystemInfo systemInfo() {
+        return new SystemInfo();
     }
 }

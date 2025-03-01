@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.JudgeMapper">
+    <resultMap id="BaseResultMap" type="com.doj.domain.Judge">
+        <!--@mbg.generated-->
+        <!--@Table judge-->
+        <id column="submit_id" jdbcType="BIGINT" property="submitId"/>
+        <result column="display_pid" jdbcType="CHAR" property="displayPid"/>
+        <result column="p_id" jdbcType="BIGINT" property="pId"/>
+        <result column="u_id" jdbcType="BIGINT" property="uId"/>
+        <result column="nickname" jdbcType="CHAR" property="nickname"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="share" jdbcType="BOOLEAN" property="share"/>
+        <result column="error_message" jdbcType="LONGVARCHAR" property="errorMessage"/>
+        <result column="time" jdbcType="INTEGER" property="time"/>
+        <result column="memory" jdbcType="INTEGER" property="memory"/>
+        <result column="length" jdbcType="INTEGER" property="length"/>
+        <result column="code" jdbcType="LONGVARCHAR" property="code"/>
+        <result column="language" jdbcType="CHAR" property="language"/>
+        <result column="cpid" jdbcType="INTEGER" property="cpid"/>
+        <result column="judger" jdbcType="CHAR" property="judger"/>
+        <result column="ip" jdbcType="CHAR" property="ip"/>
+        <result column="cid" jdbcType="BIGINT" property="cid"/>
+        <result column="oi_rank_score" jdbcType="INTEGER" property="oiRankScore"/>
+        <result column="score" jdbcType="INTEGER" property="score"/>
+        <result column="gid" jdbcType="BIGINT" property="gid"/>
+        <result column="vjudge_submit_id" jdbcType="BIGINT" property="vjudgeSubmitId"/>
+        <result column="vjudge_username" jdbcType="VARCHAR" property="vjudgeUsername"/>
+        <result column="vjudge_password" jdbcType="VARCHAR" property="vjudgePassword"/>
+        <result column="is_manual" jdbcType="BOOLEAN" property="isManual"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        submit_id,
+        display_pid,
+        p_id,
+        u_id,
+        nickname,
+        `status`,
+        `share`,
+        error_message,
+        `time`,
+        memory,
+        `length`,
+        code,
+        `language`,
+        cpid,
+        judger,
+        ip,
+        cid,
+        oi_rank_score,
+        score,
+        gid,
+        vjudge_submit_id,
+        vjudge_username,
+        vjudge_password,
+        is_manual,
+        create_time,
+        update_time
+    </sql>
+
+    <select id="getJudgeMetrics" resultType="com.doj.pojo.bo.JudgeLanguageMetricsBO">
+        SELECT COUNT(*)                                                                      AS total,
+               SUM(IF(status = 0, 1, 0))                                                     AS ac,
+               SUM(IF(language IN ('C', 'C 11', 'C 11 With O2'), 1, 0))                      AS c,
+               SUM(IF(language IN
+                      ('C++', 'C++ 11', 'C++ 11 With O2', 'C++ 17', 'C++ 17 With O2', 'C++ 20', 'C++ 20 With O2'), 1,
+                      0))                                                                    AS cpp,
+               SUM(IF(language IN ('Python', 'Python3', 'Python2', 'PyPy2', 'PyPy3'), 1, 0)) AS python,
+               SUM(IF(language = 'Java', 1, 0))                                              AS java,
+               SUM(IF(language NOT IN
+                      ('Python', 'C++', 'C', 'C 11', 'C 11 With O2', 'C++ 11', 'C++ 11 With O2', 'C++ 17',
+                       'C++ 17 With O2', 'C++ 20', 'C++ 20 With O2', 'Python3', 'Python2', 'PyPy2', 'PyPy3',
+                       'Java'), 1, 0))                                                       AS other
+        FROM judge
+        WHERE create_time >= #{startTime}
+          AND #{endTime} >= create_time;
+    </select>
+</mapper>

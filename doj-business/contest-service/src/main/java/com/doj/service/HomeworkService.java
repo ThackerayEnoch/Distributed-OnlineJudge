@@ -8,6 +8,7 @@ import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 作业服务接口
@@ -26,4 +27,5 @@ public interface HomeworkService {
     Integer searchSubmissionStatusesCountByHomeworkId(Long homeworkId, Boolean type);
     StatusDetailVO searchSubmissionStatusesById(Long submitId);
     Boolean searchAuthByHomeworkId(Long homeworkId);
+    List<Map<String,Object>> searchRankByHomeworkId(Long homeworkId);
 }

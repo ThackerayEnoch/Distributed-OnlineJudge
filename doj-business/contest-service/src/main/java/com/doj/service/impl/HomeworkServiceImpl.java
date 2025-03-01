@@ -23,9 +23,10 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.concurrent.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 作业服务实现类
@@ -223,4 +224,37 @@ public class HomeworkServiceImpl implements HomeworkService {
         }
         return true;
     }
+
+    @Override
+    public List<Map<String,Object>> searchRankByHomeworkId(Long homeworkId) {
+        int totalProblems = contestRecordMapper.getHomeworkProblemsCount(homeworkId);
+        int cnt = (int) Math.ceil(totalProblems / 20.0);
+
+        ExecutorService executor = Executors.newFixedThreadPool(cnt);
+        List<Future<List<Map<String, Object>>>> futures = new ArrayList<>();
+
+        for (int i = 0; i < cnt; i++) {
+            final int num = i * 20;
+            futures.add(executor.submit(() -> {
+                List<Integer> problemIds = new ArrayList<>();
+                for (int j = num; j < num + 20 && j < totalProblems; j++) {
+                    problemIds.add(j);
+                }
+                return contestRecordMapper.getRankByHomeworkId(homeworkId, problemIds);
+            }));
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Future<List<Map<String, Object>>> future : futures) {
+            try {
+                result.addAll(future.get());
+            } catch (InterruptedException | ExecutionException e) {
+                e.printStackTrace();
+            }
+        }
+
+        executor.shutdown();
+        return result;
+    }
+    
 }

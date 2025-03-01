@@ -9,12 +9,12 @@ import com.doj.pojo.vo.SubmissionStatusVO;
 import com.doj.service.HomeworkService;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 作业API
@@ -95,5 +95,11 @@ public class HomeworkController {
     @GetMapping("/homeworks/auth")
     Boolean searchAuthByHomeworkId(@RequestParam Long homeworkId) {
         return homeworkService.searchAuthByHomeworkId(homeworkId);
+    }
+
+    // 根据作业id查询排行榜数据
+    @GetMapping("/homeworks/rank")
+    List<Map<String,Object>> searchRankByHomeworkId(@RequestParam Long homeworkId) {
+        return homeworkService.searchRankByHomeworkId(homeworkId);
     }
 }

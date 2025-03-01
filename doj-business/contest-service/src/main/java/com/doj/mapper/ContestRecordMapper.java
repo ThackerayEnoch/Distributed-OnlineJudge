@@ -1,6 +1,7 @@
 package com.doj.mapper;
 
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Mapper;
 
@@ -14,4 +15,6 @@ public interface ContestRecordMapper {
     Integer searchSubmissionStatusesCountByHomeworkId(Long homeworkId, int userId, Boolean type);
     StatusDetailJudgeDTO getJudgeBySubmitId(Long submitId);
     List<JudgeCase> getJudgeCasesBySubmitId(Long submitId);
+    Integer getHomeworkProblemsCount(Long homeworkId);
+    List<Map<String,Object>> getRankByHomeworkId(Long homeworkId,List<Integer> problemIds);
 }

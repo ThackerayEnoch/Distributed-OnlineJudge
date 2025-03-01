@@ -122,4 +122,47 @@
   <select id="getJudgeCasesBySubmitId" resultType="com.doj.domain.JudgeCase">
     SELECT * from judge_case where submit_id = #{submitId}
   </select>
+
+    <select id="getRankByHomeworkId" resultType="java.util.Map">
+        WITH FirstAccept AS (
+            SELECT
+                cr.user_id,
+                cr.cpid,
+                cr.contest_id,
+                MIN(submit_time) AS first_accept_time
+            FROM contest_record AS cr
+            WHERE status = 1 AND cr.contest_id = #{homeworkId}
+            GROUP BY user_id, cpid
+        ),
+        SubmissionCounts AS (
+            SELECT
+                cr.user_id,
+                cr.nickname,
+                cr.cpid,
+                COUNT(*) AS submission_count,
+                cr.contest_id
+            FROM contest_record AS cr
+            LEFT JOIN FirstAccept AS fa
+            ON cr.user_id = fa.user_id AND cr.cpid = fa.cpid
+            WHERE cr.submit_time &lt;= fa.first_accept_time AND cr.contest_id = #{homeworkId}
+            GROUP BY cr.user_id, cr.nickname, cr.cpid
+        )
+        SELECT
+            sc.user_id,
+            sc.nickname,
+            sc.contest_id,
+            COUNT(DISTINCT fa.cpid) AS totalAccept,
+            <foreach collection="problemIds" item="problemId" separator=",">
+                MAX(CASE WHEN sc.cpid = #{problemId} THEN sc.submission_count ELSE 0 END) AS Problem#{problemId}
+            </foreach>
+        FROM SubmissionCounts AS sc
+        LEFT JOIN FirstAccept AS fa
+        ON sc.user_id = fa.user_id AND sc.cpid = fa.cpid
+        GROUP BY sc.user_id, sc.nickname, sc.contest_id
+        ORDER BY totalAccept DESC;
+    </select>
+
+    <select id="getHomeworkProblemsCount" resultType="java.lang.Integer">
+      SELECT COUNT(DISTINCT cpid) FROM contest_record WHERE contest_id = #{homeworkId};
+    </select>
 </mapper>

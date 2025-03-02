@@ -1,17 +1,27 @@
 package com.doj.service.impl;
 
+import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
-import com.doj.mapper.ProblemMapper;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.ProblemConstants;
+import com.doj.domain.Problem;
+import com.doj.domain.ProblemStatistics;
+import com.doj.enums.impl.ProblemEnum;
+import com.doj.exception.APIException;
+import com.doj.mapper.*;
+import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
+import com.doj.pojo.vo.ProblemStatVO;
 import com.doj.pojo.vo.ProblemVO;
 import com.doj.service.ProblemService;
+import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.Cacheable;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
  * Problem模块Service实现类
@@ -22,8 +32,11 @@ import java.util.List;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class ProblemServiceImpl implements ProblemService {
     private final ProblemMapper problemMapper;
+    private final ProblemCacheService problemCacheService;
+    private final ProblemStatisticsMapper problemStatisticsMapper;
 
     /**
      * 获取所有题目
@@ -31,9 +44,8 @@ public class ProblemServiceImpl implements ProblemService {
      * @return 所有题目
      */
     @Override
-    @Cacheable(value = "getAllProblems", key = "#currentPage")
-    public List<JSONObject> getAllProblems(int currentPage, int pageSize) {
-        List<ProblemAndStatisticsVO> result = problemMapper.getProblemsPage(currentPage, pageSize);
+    public List<JSONObject> getAllProblems(int currentPage, String content, int pageSize) {
+        List<ProblemAndStatisticsVO> result = problemMapper.getProblemsPage(currentPage, content, pageSize);
         List<JSONObject> problems = new ArrayList<>();
         for (ProblemAndStatisticsVO problem : result) {
             JSONObject problemJson = new JSONObject();
@@ -55,56 +67,80 @@ public class ProblemServiceImpl implements ProblemService {
         }
         return problems;
     }
+
     /**
      * 获取所有题目数量
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:45
      **/
     @Override
-    @Cacheable(value = "getProblemsCount")
-    public JSONObject getProblemsCount() {
+    public JSONObject getProblemsCount(String content) {
         JSONObject json = new JSONObject();
-        json.put("count", problemMapper.getProblemsCount());
+        json.put("count", problemMapper.getProblemsCount(content));
+        json.put("totalProblems", problemMapper.getTotalProblems());
         return json;
     }
+
     /**
      * 根据题目ID获取题目信息
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:46
      **/
     @Override
-    @Cacheable(value = "getProblemById", key = "#problemId")
-    public JSONObject getProblemById(Long problemId) {
+    public ProblemVO getProblemById(Long problemId, Long contestId) {
+        Long uid = AuthUtils.getLoginUserId();
+        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
+        if (!pair.getKey()) {
+            throw pair.getValue();
+        }
         ProblemVO result = problemMapper.getProblemById(problemId);
-        JSONObject json = new JSONObject();
-        json.put("id", result.getId());
-        json.put("displayId", result.getDisplayId());
-        json.put("judgeMode", result.getJudgeMode());
-        json.put("title", result.getTitle());
-        json.put("type", result.getType());
-        json.put("timeLimit", result.getTimeLimit());
-        json.put("memoryLimit", result.getMemoryLimit());
-        json.put("stackLimit", result.getStackLimit());
-        json.put("description", result.getDescription());
-        json.put("input", result.getInput());
-        json.put("output", result.getOutput());
-        json.put("inputExamples", result.getInputExamples());
-        json.put("outputExamples", result.getOutputExamples());
-        json.put("source", result.getSource());
-        json.put("difficulty", result.getDifficulty());
-        json.put("hint", result.getHint());
-        json.put("auth", result.getAuth());
-        json.put("ioScore", result.getIoScore());
-        json.put("codeShare", result.getCodeShare());
-        json.put("userExtraFile", result.getUserExtraFile());
-        json.put("isRemoveEndBlank", result.getIsRemoveEndBlank());
-        json.put("openCaseResult", result.getOpenCaseResult());
-        json.put("caseVersion", result.getCaseVersion());
-        json.put("isUploadCase", result.getIsUploadCase());
-        json.put("modifiedUser", result.getModifiedUser());
-        json.put("nickname",result.getNickname());
-        json.put("createTime", result.getCreateTime());
-        json.put("updateTime", result.getUpdateTime());
-        return json;
+        if (!(result.getAuth() == ProblemConstants.PROBLEM_AUTH_PUBLIC)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
+        }
+        List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
+        result.setAllowLanguages(problemLanguages);
+        return result;
+    }
+
+    /**
+     * 获取Problem详情统计信息
+     *
+     * @author ThackerayEnoch
+     * @since 2025/3/2 22:53
+     **/
+    @Override
+    public ProblemStatVO getProblemStatistics(Long problemId, Long contestId) {
+        Long uid = AuthUtils.getLoginUserId();
+        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
+        if (!pair.getKey()) {
+            throw pair.getValue();
+        }
+        Integer auth = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                        .eq(Problem::getId, problemId)
+                        .select(Problem::getAuth))
+                .getAuth();
+        if (!(auth == ProblemConstants.PROBLEM_AUTH_PUBLIC)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
+        }
+        ProblemStatVO problemStatVO = ProblemStatVO.builder()
+                .totalSubmission(0)
+                .solvedCount(0)
+                .userScore(0)
+                .isSolved(null)
+                .build();
+        if (ObjectUtils.isNotEmpty(contestId)) {
+
+        } else {
+            ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<>(new ProblemStatistics())
+                    .eq(ProblemStatistics::getProblemId, problemId));
+            if (ObjectUtils.isEmpty(statistics)) {
+                problemStatVO.setTotalSubmission(problemStatVO.getTotalSubmission());
+                problemStatVO.setSolvedCount(problemStatVO.getSolvedCount());
+            }
+        }
+
+        return null;
     }
 }

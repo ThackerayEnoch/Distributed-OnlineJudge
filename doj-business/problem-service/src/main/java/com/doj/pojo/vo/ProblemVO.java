@@ -3,6 +3,7 @@ package com.doj.pojo.vo;
 import lombok.Data;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * 前端Problem展示DTO类
@@ -97,19 +98,18 @@ public class ProblemVO {
      */
     private Boolean openCaseResult;
     /**
-     * 题目测试数据的版本号
-     */
-    private String caseVersion;
-    /**
-     * 是否是上传zip评测数据的
-     */
-    private Boolean isUploadCase;
-    /**
      * 最新修改题目的用户(uid)
      */
     private Integer modifiedUser;
+    /**
+     * 竞赛下允许提交语言
+     */
+    private List<Integer> allowLanguages;
     /**创建人*/
     private String nickname;
+    /**
+     * 创建时间
+     */
     private Date createTime;
     /**
      * 修改时间

@@ -1,0 +1,15 @@
+package com.doj.pojo.dao;
+
+import cn.hutool.core.lang.Pair;
+import com.doj.exception.APIException;
+
+import java.util.List;
+
+/**
+ * @author ThackerayEnoch
+ */
+public interface ProblemCacheService {
+    Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId);
+
+    List<Integer> getLanguages(Long problemId, Long contestId);
+}

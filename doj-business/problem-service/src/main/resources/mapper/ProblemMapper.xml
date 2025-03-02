@@ -101,12 +101,20 @@
                  LEFT JOIN
              problem_statistics ps
              ON p.id = ps.problem_id
+        WHERE p.auth = 1
+        <if test="content != null and content != ''">
+            AND p.title LIKE CONCAT('%', #{content}, '%')
+        </if>
         LIMIT #{offset}, #{limit}
     </select>
 
     <select id="getProblemsCount" resultType="int">
         SELECT COUNT(id)
-        FROM problem;
+        FROM problem
+        WHERE auth = 1
+        <if test="content!=null and content!=''">
+            AND title LIKE CONCAT('%', #{content}, '%')
+        </if>;
     </select>
 
     <select id="getProblemById" resultType="com.doj.pojo.vo.ProblemVO">
@@ -129,11 +137,9 @@
                p.auth,
                p.io_score,
                p.code_share,
-               p.user_extra_file,
                p.is_remove_end_blank,
+               p.user_extra_file,
                p.open_case_result,
-               p.case_version,
-               p.is_upload_case,
                p.modified_user,
                u.nickname,
                p.create_time,
@@ -191,5 +197,10 @@
                 AND p.title LIKE CONCAT('%', #{content}, '%')
             </if>
         </where>
+    </select>
+
+    <select id="getTotalProblems" resultType="int">
+        SELECT COUNT(1)
+        FROM problem
     </select>
 </mapper>

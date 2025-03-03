@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -34,20 +35,11 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ContestLanguageMapper contestLanguageMapper;
 
     @Override
-    @Cacheable(value = "problemStatistics", key = "#contestId + ':' + #problemId + ':' + #userId")
+    @Cacheable(value = "userAccessCheck", key = "#contestId + ':' + #problemId + ':' + #userId")
     public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
         Pair<Boolean, APIException> pair = new Pair<>(true, null);
         if (!ObjectUtils.isEmpty(contestId)) {
             Contest contest = contestMapper.selectById(contestId);
-            // contest非空
-            if (ObjectUtils.isEmpty(contest)) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
-            }
-            long currentTime = System.currentTimeMillis();
-            if (contest.getStartTime().getTime() > currentTime) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_START));
-
-            }
             // 题目存在
             boolean problemExist = contestProblemMapper.exists(new LambdaQueryWrapper<>(ContestProblem.class)
                     .eq(ContestProblem::getContestId, contestId)
@@ -70,13 +62,30 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     }
 
     @Override
-    @Cacheable(value = "problemStatistics", key = "#contestId + ':' + #problemId")
+    @Cacheable(value = "getLanguages", key = "#problemId+ ':' + #contestId")
     public List<Integer> getLanguages(Long problemId, Long contestId) {
-        List<Integer> contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
+        List<Integer> contestLanguages = new ArrayList<>();
+        if(ObjectUtils.isNotEmpty(contestId)) {
+            contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
+        }
         List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
         if (!contestLanguages.isEmpty()) {
             problemLanguages.retainAll(contestLanguages);
         }
         return problemLanguages;
+    }
+
+    @Override
+    public Pair<Boolean, APIException> contestTimeCheck(Long contestId) {
+        Contest contest = contestMapper.selectById(contestId);
+        // contest非空
+        if (ObjectUtils.isEmpty(contest)) {
+            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
+        }
+        long currentTime = System.currentTimeMillis();
+        if (contest.getStartTime().getTime() > currentTime) {
+            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_START));
+        }
+        return new Pair<>(true, null);
     }
 }

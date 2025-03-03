@@ -9,6 +9,7 @@ import com.doj.domain.ProblemStatistics;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
+import com.doj.pojo.bo.ProblemStatBO;
 import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemStatVO;
@@ -91,9 +92,15 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public ProblemVO getProblemById(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
-        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
-        if (!pair.getKey()) {
-            throw pair.getValue();
+        if (ObjectUtils.isNotEmpty(contestId)) {
+            Pair<Boolean, APIException> pair = problemCacheService.contestTimeCheck(contestId);
+            if (!pair.getKey()) {
+                throw pair.getValue();
+            }
+            Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
+            if (!pair2.getKey()) {
+                throw pair2.getValue();
+            }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
         if (!(result.getAuth() == ProblemConstants.PROBLEM_AUTH_PUBLIC)) {
@@ -113,9 +120,11 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public ProblemStatVO getProblemStatistics(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
-        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
-        if (!pair.getKey()) {
-            throw pair.getValue();
+        if (ObjectUtils.isNotEmpty(contestId)) {
+            Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
+            if (!pair.getKey()) {
+                throw pair.getValue();
+            }
         }
         Integer auth = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
                         .eq(Problem::getId, problemId)
@@ -130,17 +139,19 @@ public class ProblemServiceImpl implements ProblemService {
                 .userScore(0)
                 .isSolved(null)
                 .build();
+        ProblemStatBO statistics;
         if (ObjectUtils.isNotEmpty(contestId)) {
-
+            statistics = problemStatisticsMapper.getContestProblemStat(problemId, contestId, uid);
         } else {
-            ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<>(new ProblemStatistics())
-                    .eq(ProblemStatistics::getProblemId, problemId));
-            if (ObjectUtils.isEmpty(statistics)) {
-                problemStatVO.setTotalSubmission(problemStatVO.getTotalSubmission());
-                problemStatVO.setSolvedCount(problemStatVO.getSolvedCount());
-            }
+            statistics = problemStatisticsMapper.getProblemStat(problemId, uid);
+        }
+        if (ObjectUtils.isNotEmpty(statistics)) {
+            problemStatVO.setTotalSubmission(statistics.getTotalSubmission());
+            problemStatVO.setSolvedCount(statistics.getSolvedCount());
+            problemStatVO.setIsSolved(statistics.getIsSolved());
+            problemStatVO.setUserScore(statistics.getScore());
         }
 
-        return null;
+        return problemStatVO;
     }
 }

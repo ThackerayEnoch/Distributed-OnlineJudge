@@ -18,4 +18,6 @@ import lombok.NoArgsConstructor;
 public class ProblemStatBO {
     private Integer totalSubmission;
     private Integer solvedCount;
+    private Boolean isSolved;
+    private Integer score;
 }

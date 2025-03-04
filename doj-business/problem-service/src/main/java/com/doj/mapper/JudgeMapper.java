@@ -16,9 +16,12 @@ import java.util.List;
  **/
 @Mapper
 public interface JudgeMapper {
-    List<StatusVO> getStatusPage(@Param("offset") int offset, @Param("limit") int limit);
+    List<StatusVO> getStatusPage(@Param("offset") int offset, @Param("limit") int limit,
+                                 @Param("contestId") Long contestId,@Param("problemId") Long problemId,
+                                 @Param("type") String type,@Param("userId")Long userId,@Param("status") List<Integer> status);
 
-    int getStatusCount();
+    int getStatusCount(@Param("contestId") Long contestId,@Param("problemId") Long problemId,
+                                 @Param("type") String type,@Param("userId")Long userId,@Param("status") List<Integer> status);
    StatusDetailJudgeDTO getJudgeBySubmitId(@Param("submitId") Long submitId);
 
     List<JudgeCase> getJudgeCasesBySubmitId(@Param("submitId") Long submitId);

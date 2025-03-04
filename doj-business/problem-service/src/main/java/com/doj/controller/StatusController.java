@@ -1,8 +1,11 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.pojo.dto.StatusListDTO;
 import com.doj.pojo.vo.StatusDetailVO;
+import com.doj.pojo.vo.StatusVO;
 import com.doj.service.StatusService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -25,8 +28,8 @@ public class StatusController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/statuses")
-    List<JSONObject> getAllStatus(@RequestParam int currentPage) {
-        return statusService.getAllStatus(currentPage, 30);
+    List<StatusVO> getAllStatus(@Valid @ModelAttribute StatusListDTO statusListDTO) {
+        return statusService.getAllStatus(statusListDTO, 30);
     }
     /**
      * 获取所有判题状态的总数量
@@ -34,8 +37,8 @@ public class StatusController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/status/count")
-    JSONObject getStatusCount() {
-        return statusService.getStatusCount();
+    Integer getStatusCount(@Valid @ModelAttribute StatusListDTO statusListDTO) {
+        return statusService.getStatusCount(statusListDTO);
     }
     /**
      * 根据提交ID获取判题状态具体信息

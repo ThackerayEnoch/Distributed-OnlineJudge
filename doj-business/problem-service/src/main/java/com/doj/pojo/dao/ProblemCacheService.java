@@ -14,4 +14,6 @@ public interface ProblemCacheService {
     List<Integer> getLanguages(Long problemId, Long contestId);
 
     Pair<Boolean, APIException> contestTimeCheck(Long contestId);
+
+    Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId);
 }

@@ -15,6 +15,9 @@ import lombok.NoArgsConstructor;
 public class StatusDetailJudgeDTO {
     private Long id;
     private Long pId;
+    private Long cId;
+    private Boolean codeShare;
+    private Boolean openCaseResult;
     private Integer status;
     private Integer time;
     private Integer memory;

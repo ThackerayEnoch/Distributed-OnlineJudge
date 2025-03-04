@@ -1,20 +1,28 @@
 package com.doj.service.impl;
 
+import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.domain.Contest;
 import com.doj.domain.JudgeCase;
+import com.doj.exception.APIException;
+import com.doj.mapper.ContestMapper;
 import com.doj.mapper.JudgeMapper;
+import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.dto.StatusDetailJudgeDTO;
+import com.doj.pojo.dto.StatusListDTO;
 import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.pojo.vo.StatusVO;
 import com.doj.pojo.vo.TestCaseVO;
 import com.doj.service.StatusService;
+import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 判题状态Service
@@ -27,6 +35,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class StatusServiceImpl implements StatusService {
     private final JudgeMapper judgeMapper;
+    private final ProblemCacheService problemCacheService;
+    private final ContestMapper contestMapper;
 
     /**
      * 获取所有判题状态
@@ -34,52 +44,116 @@ public class StatusServiceImpl implements StatusService {
      * @return 所有判题状态
      */
     @Override
-    public List<JSONObject> getAllStatus(int currentPage, int pageSize) {
-        List<JSONObject> jsons = new ArrayList<>();
-        List<StatusVO> result = judgeMapper.getStatusPage(currentPage, pageSize);
-        for (StatusVO judge : result) {
-            JSONObject json = new JSONObject();
-            json.put("submitId", judge.getSubmitId());
-            json.put("title", judge.getTitle());
-            json.put("pid", judge.getPId());
-            json.put("uid", judge.getUId());
-            json.put("nickname", judge.getNickname());
-            json.put("status", judge.getStatus());
-            json.put("share", judge.getShare());
-            json.put("oiRankScore", judge.getOiRankScore());
-            json.put("time", judge.getTime());
-            json.put("memory", judge.getMemory());
-            json.put("length", judge.getLength());
-            json.put("language", judge.getLanguage());
-            json.put("judger", judge.getJudger());
-            json.put("createTime", judge.getCreateTime());
-            jsons.add(json);
+    public List<StatusVO> getAllStatus(StatusListDTO statusListDTO, int pageSize) {
+        Long uid = AuthUtils.getLoginUserId();
+        // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
+        if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())) {
+            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
+            if (!check.getKey()) {
+                throw check.getValue();
+            }
         }
-        return jsons;
+        // 若请求URL包含type=user 若当前用户有judge:view:all权限 则可以查看其他用户的提交记录
+        if (Objects.equals(statusListDTO.getType(), "user") && AuthUtils.getLoginUserPerms().contains("judge:view:all")) {
+            uid = statusListDTO.getUserId();
+        } else if (!Objects.equals(statusListDTO.getType(), "own")) {
+            uid = null;
+        }
+        // 解析status参数
+        List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> {
+                    try {
+                        return Integer.parseInt(s);
+                    } catch (NumberFormatException e) {
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .toList();
+        return judgeMapper.getStatusPage(statusListDTO.getCurrentPage(), pageSize, statusListDTO.getContestId(),
+                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList);
     }
+
     /**
      * 获取所有判题状态的总数量
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:45
      **/
     @Override
     // 启用Redis缓存方法结果
     @Cacheable(value = "getStatusCountCache")
-    public JSONObject getStatusCount() {
-        JSONObject json = new JSONObject();
-        json.put("count", judgeMapper.getStatusCount());
-        return json;
+    public Integer getStatusCount(StatusListDTO statusListDTO) {
+        Long uid = AuthUtils.getLoginUserId();
+        // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
+        if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())) {
+            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
+            if (!check.getKey()) {
+                throw check.getValue();
+            }
+        }
+        // 若请求URL包含type=user 若当前用户有judge:view:all权限 则可以查看其他用户的提交记录
+        if (Objects.equals(statusListDTO.getType(), "user") && AuthUtils.getLoginUserPerms().contains("judge:view:all")) {
+            uid = statusListDTO.getUserId();
+        } else if (!Objects.equals(statusListDTO.getType(), "own")) {
+            uid = null;
+        }
+        // 解析status参数
+        List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(s -> {
+                    try {
+                        return Integer.parseInt(s);
+                    } catch (NumberFormatException e) {
+                        return null;
+                    }
+                })
+                .filter(Objects::nonNull)
+                .toList();
+        return judgeMapper.getStatusCount(statusListDTO.getContestId(),
+                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList);
     }
+
     /**
      * 根据提交ID获取判题状态具体信息
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:45
      **/
     @Override
     public StatusDetailVO getStatusBySubmitId(Long submitId) {
+        Long uid = AuthUtils.getLoginUserId();
+        Set<String> perms = AuthUtils.getLoginUserPerms();
         StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
-        List<JudgeCase> cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
-
+        // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
+        if (ObjectUtils.isNotEmpty(judge.getCId())) {
+            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(judge.getCId(), uid);
+            if (!check.getKey()) {
+                throw check.getValue();
+            }
+        }
+        List<JudgeCase> cases = new ArrayList<>();
+        // 设置是否查询测试点和代码。若比赛开启查看测试点结果，则查询测试点，代码相同，作业优先级高于题目。
+        if (judge.getCId() != 0) {
+            Contest contest = contestMapper.selectById(judge.getCId());
+            if (contest.getOpenCaseResult() || perms.contains("judge:view:all")) {
+                cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
+            }
+            if (!contest.getCodeShare() && !perms.contains("judge:view:all")) {
+                judge.setCode("");
+            }
+        } else {
+            if (judge.getOpenCaseResult() || perms.contains("judge:view:all")) {
+                cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
+            }
+            if (!judge.getCodeShare() && !perms.contains("judge:view:all")) {
+                judge.setCode("");
+            }
+        }
+        // 将JudgeCase转换为TestCaseVO
         List<TestCaseVO> testCaseVOList = new ArrayList<>();
         for (JudgeCase judgeCase : cases) {
             TestCaseVO testCaseVO = new TestCaseVO()

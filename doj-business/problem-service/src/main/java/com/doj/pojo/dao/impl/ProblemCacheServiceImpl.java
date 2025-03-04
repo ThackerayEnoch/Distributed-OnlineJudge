@@ -88,4 +88,23 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         }
         return new Pair<>(true, null);
     }
+
+    @Override
+    @Cacheable(value = "contestAccessCheck", key = "#contestId + ':' + #userId")
+    public Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId) {
+        Contest contest = contestMapper.selectById(contestId);
+        if(ObjectUtils.isEmpty(contest)) {
+            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
+        }
+        if(!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC)) {
+            Set<String> perms = AuthUtils.getLoginUserPerms();
+            boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
+                    .eq(ContestUser::getContestId, contestId)
+                    .eq(ContestUser::getUserId, userId));
+            if (!userExist && !perms.contains("contest:view:all")) {
+                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
+            }
+        }
+        return new Pair<>(true, null);
+    }
 }

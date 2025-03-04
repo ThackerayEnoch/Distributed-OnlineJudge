@@ -20,7 +20,8 @@
     <result column="status" jdbcType="INTEGER" property="status" />
     <result column="visible" jdbcType="TINYINT" property="visible" />
     <result column="duplicate_check" jdbcType="TINYINT" property="duplicateCheck" />
-    <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
+    <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult"/>
+    <result column="code_share" jdbcType="TINYINT" property="codeShare"/>
     <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
     <result column="is_group" jdbcType="TINYINT" property="isGroup" />
     <result column="group_id" jdbcType="BIGINT" property="groupId" />
@@ -32,7 +33,7 @@
     <!--@mbg.generated-->
     id, `uid`, title, `type`, contest_type, `source`, description, auth, `password`, 
     start_time, end_time, seal_rank, seal_rank_time, `status`, visible, duplicate_check, 
-    open_account_limit, auto_real_rank, is_group, group_id, create_time, update_time, 
+    open_account_limit, auto_real_rank, is_group, group_id, create_time, update_time, open_case_result,code_share,
     old_id
   </sql>
 </mapper>

@@ -1,8 +1,11 @@
 package com.doj.common.entity;
 
 import com.baomidou.mybatisplus.annotation.FieldFill;
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
@@ -11,6 +14,7 @@ import java.io.Serializable;
 import java.util.Date;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
@@ -19,7 +23,8 @@ public class ProblemStatistics implements Serializable {
     /**
     * 记录id
     */
-    private Integer id;
+    @TableId(type = IdType.AUTO)
+    private Long id;
     /**
     * 题目id
     */

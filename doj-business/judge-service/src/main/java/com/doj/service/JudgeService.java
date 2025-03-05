@@ -6,6 +6,8 @@ import com.doj.pojo.domain.Judge;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.util.List;
+
 /**
  * 代码评判服务接口
  * @author ThackerayEnoch
@@ -16,4 +18,5 @@ public interface JudgeService {
     ResultData<Judge> submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request);
     ResultData<JSONObject> getJudgeStatus(Long submitId);
 
+    Judge rejudge(List<Long> submitIds);
 }

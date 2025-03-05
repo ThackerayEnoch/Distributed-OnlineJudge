@@ -129,24 +129,24 @@ public class RemoteJudgeGetResult {
                         // 写回数据库
                         judgeEntityService.updateById(finalJudgeRes);
                         // 同步其它表
-                        judgeContext.updateOtherTable(remoteJudgeDTO.getJudgeId().intValue(),
+                        judgeContext.updateOtherTable(remoteJudgeDTO.getJudgeId(),
                                 status,
-                                remoteJudgeDTO.getCid().intValue(),
-                                Integer.valueOf(remoteJudgeDTO.getUid()),
-                                remoteJudgeDTO.getPid().intValue(),
-                                remoteJudgeDTO.getGid().intValue(),
+                                remoteJudgeDTO.getCid(),
+                                Long.valueOf(remoteJudgeDTO.getUid()),
+                                remoteJudgeDTO.getPid(),
+                                remoteJudgeDTO.getGid(),
                                 score,
                                 finalJudgeRes.getTime());
 
                     } else {
                         judgeEntityService.updateById(finalJudgeRes);
                         // 同步其它表
-                        judgeContext.updateOtherTable(remoteJudgeDTO.getJudgeId().intValue(),
+                        judgeContext.updateOtherTable(remoteJudgeDTO.getJudgeId(),
                                 status,
-                                remoteJudgeDTO.getCid().intValue(),
-                                Integer.valueOf(remoteJudgeDTO.getUid()),
-                                remoteJudgeDTO.getPid().intValue(),
-                                remoteJudgeDTO.getGid().intValue(),
+                                remoteJudgeDTO.getCid(),
+                                Long.valueOf(remoteJudgeDTO.getUid()),
+                                remoteJudgeDTO.getPid(),
+                                remoteJudgeDTO.getGid(),
                                 null,
                                 null);
                     }

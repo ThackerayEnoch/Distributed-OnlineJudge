@@ -3,38 +3,52 @@ package com.doj.common.entity;
 import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.TableField;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
 
+/**
+ * @author ThackerayEnoch
+ */
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
-public class UserAcproblem implements Serializable {
+public class UserSolvedProblem implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
-    private Integer id;
+    private Long id;
     /**
     * 用户id
     */
-    private Integer uid;
+    private Long userId;
     /**
     * ac题目id
     */
-    private Integer pid;
+    private Long problemId;
     /**
     * 提交id
     */
-    private Integer submitId;
+    private Long submitId;
+    /**
+    * 是否解决
+    */
+    private Boolean isSolved;
+    /**
+    * 得分
+    */
+    private Integer score;
         /**
      * 创建时间
      */
     @TableField(fill = FieldFill.INSERT)
     private Date createTime;
-
     /**
      * 修改时间
      */

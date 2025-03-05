@@ -64,12 +64,12 @@ public class RemoteJudgeToSubmit {
                     .eq("submit_id", remoteJudgeDTO.getJudgeId());
             judgeEntityService.update(judgeUpdateWrapper);
             // 更新其它表
-            judgeContext.updateOtherTable(remoteJudgeDTO.getSubmitId().intValue(),
+            judgeContext.updateOtherTable(remoteJudgeDTO.getSubmitId(),
                     Constants.Judge.STATUS_SYSTEM_ERROR.getStatus(),
-                    remoteJudgeDTO.getCid().intValue(),
-                    Integer.valueOf(remoteJudgeDTO.getUid()),
-                    remoteJudgeDTO.getPid().intValue(),
-                    remoteJudgeDTO.getGid().intValue(),
+                    remoteJudgeDTO.getCid(),
+                    Long.valueOf(remoteJudgeDTO.getUid()),
+                    remoteJudgeDTO.getPid(),
+                    remoteJudgeDTO.getGid(),
                     null,
                     null);
             return false;

@@ -5,6 +5,10 @@ import com.doj.enums.BaseStatusEnum;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+/**
+ * @author ThackerayEnoch
+ */
+
 @Getter
 @AllArgsConstructor
 public enum ContestStatusEnum implements BaseStatusEnum {
@@ -14,7 +18,8 @@ public enum ContestStatusEnum implements BaseStatusEnum {
     CONTEST_NOT_EXIST(15004, "作业不存在"),
     CONTEST_PROBLEM_NOT_EXIST(15005, "作业题目不存在"),
     CONTEST_ACCESS_DENIED(15006, "无权访问作业"),
-    CONTEST_NOT_START(15007,"作业未开始");
+    CONTEST_NOT_START(15007,"作业未开始"),
+    CONTEST_END(15008,"作业已结束");
     @EnumValue
     private final int code;
     private final String name;

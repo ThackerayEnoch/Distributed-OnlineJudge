@@ -10,6 +10,7 @@ import com.doj.enums.BaseStatusEnum;
 public enum JudgeStatusEnum implements BaseStatusEnum {
     INVALID_TOKEN(12001,"无效token"),
     TOKEN_EXPIRED(12002,"token已过期"),
+    JUDGE_NOT_FOUND(12003,"判题记录不存在"),
     ;
     @EnumValue
     private final int code;

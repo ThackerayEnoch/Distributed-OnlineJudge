@@ -1,7 +1,7 @@
 package com.doj.dao;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.doj.common.entity.UserAcproblem;
+import com.doj.common.entity.UserSolvedProblem;
 
 /**
  * <p>
@@ -11,6 +11,6 @@ import com.doj.common.entity.UserAcproblem;
  * @author Himit_ZH
  * @since 2020-10-23
  */
-public interface UserAcproblemEntityService extends IService<UserAcproblem> {
+public interface UserSolvedProblemEntityService extends IService<UserSolvedProblem> {
 
 }

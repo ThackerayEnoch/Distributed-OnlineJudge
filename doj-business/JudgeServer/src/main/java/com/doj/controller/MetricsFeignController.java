@@ -2,6 +2,7 @@ package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,28 +26,23 @@ public class MetricsFeignController {
     private final SystemInfo systemInfo;
 
     @GetMapping("/metrics/system")
-    public JSONObject metrics() {
+    public ResponseEntity<JSONObject> metrics() {
         JSONObject jsonObject = new JSONObject();
         jsonObject.put("cpu", getCurrentCpuUsage());
-        jsonObject.put("mem", getCurrentMemoryUsed() + "/" + getCurrentMemoryTotal());
+        jsonObject.put("mem", getCurrentMemoryUsed());
         jsonObject.put("uptime", getProcessUptime());
-        return jsonObject;
+        return ResponseEntity.ok(jsonObject);
     }
 
-    private String getCurrentCpuUsage() {
+    private int getCurrentCpuUsage() {
         CentralProcessor cpu = systemInfo.getHardware().getProcessor();
         double usage = cpu.getSystemCpuLoad(1000) * 100;
-        return String.format("%.2f%%", usage);
+        return (int) usage;
     }
 
-    private String getCurrentMemoryUsed() {
+    private int getCurrentMemoryUsed() {
         GlobalMemory memory = systemInfo.getHardware().getMemory();
-        long used = memory.getTotal() - memory.getAvailable();
-        return String.format("%d MB", used / 1024 / 1024);
-    }
-    private String getCurrentMemoryTotal() {
-        GlobalMemory memory = systemInfo.getHardware().getMemory();
-        return String.format("%d MB", memory.getTotal() / 1024 / 1024);
+        return 100 - (int) (memory.getAvailable() * 100.0 / memory.getTotal());
     }
 
     public static long getProcessUptime() {

@@ -4,8 +4,8 @@
   <resultMap id="BaseResultMap" type="com.doj.common.entity.Contest">
     <!--@mbg.generated-->
     <!--@Table contest-->
-    <id column="id" jdbcType="INTEGER" property="id" />
-    <result column="uid" jdbcType="INTEGER" property="uid" />
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="uid" jdbcType="BIGINT" property="uid" />
     <result column="title" jdbcType="CHAR" property="title" />
     <result column="type" jdbcType="INTEGER" property="type" />
     <result column="source" jdbcType="INTEGER" property="source" />

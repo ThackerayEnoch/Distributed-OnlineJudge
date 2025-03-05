@@ -3,32 +3,41 @@ package com.doj.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.Constants;
+import com.doj.constant.ContestConstants;
+import com.doj.constant.ProblemConstants;
 import com.doj.dao.JudgeEntityService;
 import com.doj.dao.JudgeServerEntityService;
 import com.doj.dao.UserInfoEntityService;
 import com.doj.enums.impl.CommonStatusEnum;
+import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.enums.impl.JudgeStatusEnum;
+import com.doj.enums.impl.ProblemEnum;
+import com.doj.exception.APIException;
 import com.doj.model.ResultData;
-import com.doj.pojo.domain.Judge;
-import com.doj.pojo.domain.JudgeServer;
-import com.doj.pojo.domain.UserInfo;
+import com.doj.pojo.domain.*;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.pojo.dto.ToJudgeDTO;
+import com.doj.pojo.mapper.ContestMapper;
+import com.doj.pojo.mapper.ProblemMapper;
 import com.doj.service.JudgeMQSender;
 import com.doj.service.JudgeService;
+import com.doj.util.AuthUtils;
 import com.doj.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.util.Date;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 判题服务接口实现类
@@ -37,62 +46,69 @@ import java.util.Map;
  * @since 2025/1/10 15:26
  **/
 @Service
-
+@RequiredArgsConstructor
+@Transactional
 public class JudgeServiceImpl implements JudgeService {
 
     private static final Logger log = LoggerFactory.getLogger(JudgeServiceImpl.class);
-    private final RedisTemplate<String, String> redisTemplate;
+    private final ContestMapper contestMapper;
+    private final JudgeMQSender judgeMQSender;
+    private final ProblemMapper problemMapper;
+    private final JudgeEntityService judgeEntityService;
+    private final UserInfoEntityService userInfoEntityService;
     @Value("${judge.token}")
     private String judgeToken;
-    private JudgeMQSender judgeMQSender;
-    private JudgeEntityService judgeEntityService;
-    private UserInfoEntityService userInfoEntityService;
-    private JudgeServerEntityService judgeServerEntityService;
 
-    // 构造器注入方式，配合 @Value
-    public JudgeServiceImpl(
-            @Value("${judge.token}") String judgeToken,
-            JudgeMQSender judgeMQSender,
-            JudgeEntityService judgeEntityService,
-            UserInfoEntityService userInfoEntityService,
-            JudgeServerEntityService judgeServerEntityService,
-            RedisTemplate<String, String> redisTemplate) {
-        this.judgeToken = judgeToken;
-        this.judgeMQSender = judgeMQSender;
-        this.judgeEntityService = judgeEntityService;
-        this.userInfoEntityService = userInfoEntityService;
-        this.judgeServerEntityService = judgeServerEntityService;
-        this.redisTemplate = redisTemplate;
-    }
 
     @Override
     public ResultData<Judge> submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request) {
-        // 获取请求头中的token
-        String token = request.getHeader(AuthConstants.AUTHORIZATION);
-        // 从redis中根据获取含有用户数据的JSON字符串
-        System.out.println("token: " + token);
-        String userJson = redisTemplate.opsForValue().get("login_token:" + token);
-        if (userJson == null) {
-            return new ResultData<>(JudgeStatusEnum.INVALID_TOKEN, "无效token");
+        Long uid = AuthUtils.getLoginUserId();
+        Set<String> perm = AuthUtils.getLoginUserPerms();
+        if (ObjectUtils.isEmpty(uid)) {
+            throw new APIException(CommonStatusEnum.UNAUTHORIZED, "无效Token");
         }
-        // 解析JSON字符串获取用户ID
-        Integer uid;
-        try {
-            Map<String, Object> userMap = JSON.parseObject(userJson, Map.class);
-            uid = (Integer) userMap.get("uid");
-            if (uid == null) {
-                return new ResultData<>(JudgeStatusEnum.TOKEN_EXPIRED, "token已过期");
+        // 权限校验，即用户有没有权限提交竞赛题目
+        if (ObjectUtils.isNotEmpty(judgeDto.getCid())) {
+            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                    .eq(Contest::getId, judgeDto.getCid())
+                    .select(Contest::getAuth)
+                    .select(Contest::getStartTime)
+                    .select(Contest::getEndTime));
+            Date now = new Date();
+            if (now.before(contest.getStartTime())) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+            } else if (now.after(contest.getEndTime())) {
+                throw new APIException(ContestStatusEnum.CONTEST_END);
             }
-        } catch (JSONException e) {
-            log.atError().log("JSON解析异常:{}", e.getMessage());
-            return new ResultData<>(CommonStatusEnum.INTERNAL_SERVER_ERROR, "服务器内部错误");
+            if (!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
+                throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED);
+            }
         }
+        // 题目权限校验，隐藏题目不支持普通用户提交，OI模式和特判和交互正在开发中，不支持提交
+        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                .select(Problem::getAuth)
+                .select(Problem::getType)
+                .select(Problem::getJudgeMode)
+                .eq(Problem::getId, judgeDto.getPid()));
+        if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
+        }
+        // 正在开发中的功能不支持提交
+        if (problem.getType() == ProblemConstants.PROBLEM_TYPE_OI) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "OI模式正在开发中，暂不支持提交");
+        }
+        if(Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_SPJ) || Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_INTERACTIVE)){
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "特判和交互判题正在开发中，暂不支持提交");
+        }
+
         // 数据库查询用户信息和获取请求Request
-        UserInfo userInfo = userInfoEntityService.getById(uid);
+        UserInfo userInfo = userInfoEntityService.getBaseMapper().selectOne(new LambdaQueryWrapper<UserInfo>()
+                .select(UserInfo::getNickname)
+                .eq(UserInfo::getId, uid));
         // 构建Judge实体
         Judge judge = new Judge()
                 .setPId(judgeDto.getPid())
-                .setUId(Long.valueOf(uid))
+                .setUId(uid)
                 .setCid(judgeDto.getCid())
                 .setGid(judgeDto.getGid())
                 .setDisplayPid("P" + judgeDto.getPid())
@@ -109,8 +125,6 @@ public class JudgeServiceImpl implements JudgeService {
                 .setUpdateTime(new Date());
         // 保存到数据库
         judgeEntityService.save(judge);
-        // 临时选择第一个评测服务器
-        JudgeServer judgeServer = judgeServerEntityService.list().get(0);
         // 构建ToJudgeDTO
         ToJudgeDTO toJudgeDTO = new ToJudgeDTO()
                 .setJudge(judge)
@@ -119,8 +133,8 @@ public class JudgeServiceImpl implements JudgeService {
                 .setIsHasSubmitIdRemoteReJudge(false)
                 .setUsername(null)
                 .setPassword(null)
-                .setJudgeServerIp(judgeServer.getIp())
-                .setJudgeServerPort(judgeServer.getPort());
+                .setJudgeServerIp(null)
+                .setJudgeServerPort(null);
         // 发送评测任务
         judgeMQSender.sendJudgeRequest(toJudgeDTO);
         return null;
@@ -138,8 +152,34 @@ public class JudgeServiceImpl implements JudgeService {
         judgeJson.put("time", judge.getTime());
         judgeJson.put("memory", judge.getMemory());
         judgeJson.put("score", judge.getScore());
-        judgeJson.put("judger",judge.getJudger());
+        judgeJson.put("judger", judge.getJudger());
 
         return new ResultData<>(CommonStatusEnum.SUCCESS, "查询成功", judgeJson);
+    }
+
+    @Override
+    public Judge rejudge(List<Long> submitIds) {
+        List<Judge> judges = judgeEntityService.getBaseMapper().selectByIds(submitIds);
+        judges.removeIf(Objects::isNull);
+        if (judges.isEmpty()) {
+            throw new APIException(JudgeStatusEnum.JUDGE_NOT_FOUND);
+        }
+        List<Long> pidList= new ArrayList<>();
+        List<Long> uidList= new ArrayList<>();
+        List<Long> cidList= new ArrayList<>();
+        for (Judge judge : judges) {
+            judge.setStatus(Constants.Judge.STATUS_PENDING.getStatus());
+            judge.setScore(0);
+            judge.setTime(0);
+            judge.setMemory(0);
+            judge.setErrorMessage("");
+            judge.setJudger(null);
+            judge.setUpdateTime(new Date());
+            pidList.add(judge.getPId());
+            uidList.add(judge.getUId());
+            cidList.add(judge.getCid());
+        }
+        
+        return null;
     }
 }

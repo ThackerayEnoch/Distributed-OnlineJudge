@@ -4,13 +4,17 @@ import com.doj.common.entity.Judge;
 import com.doj.dto.ToJudgeDTO;
 import com.doj.service.JudgeMQReceiver;
 import com.doj.service.JudgeService;
+import com.rabbitmq.client.Channel;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitHandler;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.util.Objects;
 
 /**
@@ -33,15 +37,24 @@ public class JudgeMQReceiverImpl implements JudgeMQReceiver {
 
     @Override
     @RabbitHandler
-    public void judgeRequestConsumer(ToJudgeDTO judgeRequest) {
-        executeJudging(judgeRequest);
+    public void judgeRequestConsumer(ToJudgeDTO judgeRequest, Channel channel,
+                                     @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) throws IOException {
+        try {
+            executeJudging(judgeRequest);
+            // 处理成功后确认
+            channel.basicAck(deliveryTag, false);
+        } catch (Exception e) {
+            log.error("Judge task failed: {}", e.getMessage(), e);
+            // 失败后重新入队
+            channel.basicNack(deliveryTag, false, true);
+        }
     }
 
     @Override
     public void executeJudging(ToJudgeDTO judgeRequest) {
         if (!Objects.equals(judgeRequest.getToken(), judgeToken)) {
             log.atError().log("对不起！您使用的判题服务调用凭证不正确！访问受限！");
-            return ;
+            return;
         }
         Judge judge = judgeRequest.getJudge();
         if (judge == null || judge.getSubmitId() == null || judge.getUId() == null || judge.getDisplayPid() == null) {

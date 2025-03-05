@@ -1,19 +1,23 @@
 package com.doj.judge;
 
-import com.doj.common.entity.Judge;
-import com.doj.common.entity.Problem;
-import com.doj.common.entity.UserAcproblem;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.common.JudgeStatusConstants;
+import com.doj.common.entity.*;
 import com.doj.common.exception.SystemError;
 import com.doj.dao.ContestRecordEntityService;
-import com.doj.dao.UserAcproblemEntityService;
+import com.doj.dao.UserSolvedProblemEntityService;
 import com.doj.dto.TestJudgeReq;
 import com.doj.dto.TestJudgeRes;
 import com.doj.judge.entity.LanguageConfig;
+import com.doj.mapper.*;
 import com.doj.util.Constants;
 import jakarta.annotation.Resource;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.Date;
 import java.util.HashMap;
 
 /**
@@ -22,26 +26,28 @@ import java.util.HashMap;
  * @Description:
  */
 @Component
+@RequiredArgsConstructor
 public class JudgeContext {
 
-    @Autowired
-    private JudgeStrategy judgeStrategy;
-
-    @Autowired
-    private UserAcproblemEntityService userAcproblemEntityService;
-
-    @Autowired
-    private ContestRecordEntityService contestRecordEntityService;
+    private final JudgeStrategy judgeStrategy;
+    private final UserSolvedProblemEntityService userSolvedProblemEntityService;
+    private final ContestUserSolvedMapper contestUserSolvedMapper;
+    private final ContestSolvedProblemMapper contestSolvedProblemMapper;
+    private final ProblemStatisticsMapper problemStatisticsMapper;
 
     @Resource
     private LanguageConfigLoader languageConfigLoader;
+    @Autowired
+    private ContestMapper contestMapper;
+    @Autowired
+    private JudgeMapper judgeMapper;
 
     public Judge Judge(Problem problem, Judge judge) {
 
         // c和c++为一倍时间和空间，其它语言为2倍时间和空间
         LanguageConfig languageConfig = languageConfigLoader.getLanguageConfigByName(judge.getLanguage());
         if (languageConfig.getSrcName() == null
-                || (!languageConfig.getSrcName().endsWith(".c")
+            || (!languageConfig.getSrcName().endsWith(".c")
                 && !languageConfig.getSrcName().endsWith(".cpp"))) {
             problem.setTimeLimit(problem.getTimeLimit() * 2);
             problem.setMemoryLimit(problem.getMemoryLimit() * 2);
@@ -53,9 +59,9 @@ public class JudgeContext {
         finalJudgeRes.setSubmitId(judge.getSubmitId());
         // 如果是编译失败、提交错误或者系统错误就有错误提醒
         if (judgeResult.get("code") == Constants.Judge.STATUS_COMPILE_ERROR.getStatus() ||
-                judgeResult.get("code") == Constants.Judge.STATUS_SYSTEM_ERROR.getStatus() ||
-                judgeResult.get("code") == Constants.Judge.STATUS_RUNTIME_ERROR.getStatus() ||
-                judgeResult.get("code") == Constants.Judge.STATUS_SUBMITTED_FAILED.getStatus()) {
+            judgeResult.get("code") == Constants.Judge.STATUS_SYSTEM_ERROR.getStatus() ||
+            judgeResult.get("code") == Constants.Judge.STATUS_RUNTIME_ERROR.getStatus() ||
+            judgeResult.get("code") == Constants.Judge.STATUS_SUBMITTED_FAILED.getStatus()) {
             finalJudgeRes.setErrorMessage((String) judgeResult.getOrDefault("errMsg", ""));
         }
         // 设置最终结果状态码
@@ -79,7 +85,7 @@ public class JudgeContext {
         // c和c++为一倍时间和空间，其它语言为2倍时间和空间
         LanguageConfig languageConfig = languageConfigLoader.getLanguageConfigByName(testJudgeReq.getLanguage());
         if (languageConfig.getSrcName() == null
-                || (!languageConfig.getSrcName().endsWith(".c")
+            || (!languageConfig.getSrcName().endsWith(".c")
                 && !languageConfig.getSrcName().endsWith(".cpp"))) {
             testJudgeReq.setTimeLimit(testJudgeReq.getTimeLimit() * 2);
             testJudgeReq.setMemoryLimit(testJudgeReq.getMemoryLimit() * 2);
@@ -96,27 +102,129 @@ public class JudgeContext {
     }
 
 
-    public void updateOtherTable(Integer submitId,
+    public void updateOtherTable(Long submitId,
                                  Integer status,
-                                 Integer cid,
-                                 Integer uid,
-                                 Integer pid,
-                                 Integer gid,
+                                 Long cid,
+                                 Long uid,
+                                 Long pid,
+                                 Long gid,
                                  Integer score,
                                  Integer useTime) {
 
-        if (cid == 0) { // 非比赛提交
-            // 如果是AC,就更新user_acproblem表,
-            if (status.intValue() == Constants.Judge.STATUS_ACCEPTED.getStatus() && gid == null) {
-                userAcproblemEntityService.saveOrUpdate(new UserAcproblem()
-                        .setPid(pid)
-                        .setUid(uid)
-                        .setSubmitId(submitId)
+        if (cid == 0) {
+            // 非比赛提交
+            // 如果是AC,就更新user_solved_problem表,
+            if (status.intValue() == Constants.Judge.STATUS_ACCEPTED.getStatus()) {
+                userSolvedProblemEntityService.saveOrUpdate(UserSolvedProblem.builder()
+                        .problemId(pid)
+                        .userId(uid)
+                        .submitId(submitId)
+                        .isSolved(true)
+                        .score(score)
+                        .build()
                 );
             }
+            ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<ProblemStatistics>()
+                    .eq(ProblemStatistics::getProblemId, pid));
+            if (ObjectUtils.isEmpty(statistics)) {
+                statistics = ProblemStatistics.builder()
+                        .id(null)
+                        .problemId(pid)
+                        .submissionCount(0)
+                        .acCount(0)
+                        .waCount(0)
+                        .tleCount(0)
+                        .mleCount(0)
+                        .ceCount(0)
+                        .reCount(0)
+                        .otherCount(0)
+                        .oiAverageScore(0.00)
+                        .oiSubmissionCount(0)
+                        .version(0)
+                        .build();
+            }
+            statistics.setSubmissionCount(statistics.getSubmissionCount() + 1);
+            statistics.setUpdateTime(new Date());
+            switch (status) {
+                case JudgeStatusConstants.STATUS_ACCEPTED:
+                    statistics.setAcCount(statistics.getAcCount() + 1);
+                    break;
+                case JudgeStatusConstants.STATUS_WRONG_ANSWER:
+                    statistics.setWaCount(statistics.getWaCount() + 1);
+                    break;
+                case JudgeStatusConstants.STATUS_TIME_LIMIT_EXCEEDED:
+                    statistics.setTleCount(statistics.getTleCount() + 1);
+                    break;
+                case JudgeStatusConstants.STATUS_MEMORY_LIMIT_EXCEEDED:
+                    statistics.setMleCount(statistics.getMleCount() + 1);
+                    break;
+                case JudgeStatusConstants.STATUS_RUNTIME_ERROR:
+                    statistics.setReCount(statistics.getReCount() + 1);
+                    break;
+                case JudgeStatusConstants.STATUS_COMPILE_ERROR:
+                    statistics.setCeCount(statistics.getCeCount() + 1);
+                    break;
+                default:
+                    break;
+            }
+            problemStatisticsMapper.insertOrUpdate(statistics);
+        } else {
+            // 比赛提交
+            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                    .select(Contest::getStartTime)
+                    .eq(Contest::getId, cid));
+            Judge judge = judgeMapper.selectOne(new LambdaQueryWrapper<Judge>()
+                    .select(Judge::getCreateTime)
+                    .eq(Judge::getSubmitId, submitId));
+            ContestUserSolved userSolved = contestUserSolvedMapper.selectOne(new LambdaQueryWrapper<ContestUserSolved>()
+                    .eq(ContestUserSolved::getContestId, cid)
+                    .eq(ContestUserSolved::getProblemId, pid)
+                    .eq(ContestUserSolved::getUserId, uid));
+            ContestSolvedProblem contestSolved = contestSolvedProblemMapper.selectOne(new LambdaQueryWrapper<ContestSolvedProblem>()
+                    .eq(ContestSolvedProblem::getContestId, cid)
+                    .eq(ContestSolvedProblem::getProblemId, pid));
 
-        } else { //如果是比赛提交
-            contestRecordEntityService.updateContestRecord(score, status, Long.valueOf(submitId), useTime);
+            if (ObjectUtils.isEmpty(userSolved)) {
+                userSolved = ContestUserSolved.builder()
+                        .id(null)
+                        .contestId(cid)
+                        .problemId(pid)
+                        .userId(uid)
+                        .isSolved(false)
+                        .solvedTime(null)
+                        .tries(0)
+                        .penalty(0)
+                        .score(0)
+                        .build();
+            }
+            if (ObjectUtils.isEmpty(contestSolved)) {
+                contestSolved = ContestSolvedProblem.builder()
+                        .id(null)
+                        .contestId(cid)
+                        .problemId(pid)
+                        .solved(0)
+                        .total(0)
+                        .createTime(new Date())
+                        .updateTime(new Date())
+                        .build();
+            }
+            // 处理比赛用户提交统计
+            userSolved.setTries(userSolved.getTries() + 1);
+            if (status == JudgeStatusConstants.STATUS_ACCEPTED) {
+                userSolved.setIsSolved(true);
+                userSolved.setSolvedTime((int) ((judge.getCreateTime().getTime() - contest.getStartTime().getTime()) / 1000));
+                userSolved.setScore(score);
+            } else {
+                userSolved.setScore(Math.max(userSolved.getScore(), score));
+                userSolved.setPenalty(userSolved.getPenalty() + 1200);
+            }
+            contestUserSolvedMapper.insertOrUpdate(userSolved);
+            // 处理比赛题目提交统计
+            contestSolved.setTotal(contestSolved.getTotal() + 1);
+            if(status == JudgeStatusConstants.STATUS_ACCEPTED) {
+                contestSolved.setSolved(contestSolved.getSolved() + 1);
+            }
+            contestSolvedProblemMapper.insertOrUpdate(contestSolved);
         }
     }
 }

@@ -41,6 +41,8 @@ public class ContestUserSolved {
     */
     private Boolean isSolved;
 
+    private Long solvedSubmitId;
+
     /**
     * OI模式最高得分
     */

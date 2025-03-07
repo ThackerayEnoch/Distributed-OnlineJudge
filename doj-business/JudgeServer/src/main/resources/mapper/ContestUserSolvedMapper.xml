@@ -9,6 +9,7 @@
     <result column="problem_id" jdbcType="BIGINT" property="problemId" />
     <result column="user_id" jdbcType="BIGINT" property="userId" />
     <result column="is_solved" jdbcType="TINYINT" property="isSolved" />
+    <result column="solved_submit_id" jdbcType="BIGINT" property="solvedSubmitId"/>
     <result column="score" jdbcType="INTEGER" property="score" />
     <result column="solved_time" jdbcType="INTEGER" property="solvedTime" />
     <result column="tries" jdbcType="INTEGER" property="tries" />
@@ -16,6 +17,6 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, contest_id, problem_id, user_id, is_solved, score, solved_time, tries, penalty
+    id, contest_id, problem_id, user_id, is_solved,solved_submit_id, score, solved_time, tries, penalty
   </sql>
 </mapper>

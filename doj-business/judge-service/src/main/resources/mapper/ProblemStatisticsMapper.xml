@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.pojo.mapper.ProblemStatisticsMapper">
-  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.ProblemStatistics">
+<mapper namespace="com.doj.mapper.ProblemStatisticsMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ProblemStatistics">
     <!--@mbg.generated-->
     <!--@Table problem_statistics-->
-    <id column="id" jdbcType="INTEGER" property="id" />
+    <id column="id" jdbcType="BIGINT" property="id" />
     <result column="problem_id" jdbcType="BIGINT" property="problemId" />
     <result column="submission_count" jdbcType="INTEGER" property="submissionCount" />
     <result column="ac_count" jdbcType="INTEGER" property="acCount" />
@@ -24,4 +24,79 @@
     id, problem_id, submission_count, ac_count, wa_count, tle_count, mle_count, re_count, 
     ce_count, other_count, oi_submission_count, oi_average_score, version, update_time
   </sql>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    update problem_statistics
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="problem_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.problemId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="submission_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.submissionCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="ac_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.acCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="wa_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.waCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="tle_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.tleCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="mle_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.mleCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="re_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.reCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="ce_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.ceCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="other_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.otherCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="oi_submission_count = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.oiSubmissionCount,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="oi_average_score = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.oiAverageScore,jdbcType=FLOAT}
+        </foreach>
+      </trim>
+      <trim prefix="version = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.version,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="update_time = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+    </trim>
+    where id in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=BIGINT}
+    </foreach>
+  </update>
 </mapper>

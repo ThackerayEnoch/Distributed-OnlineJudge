@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.model.ResultData;
 import com.doj.pojo.domain.Judge;
+import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.service.JudgeService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,8 +46,8 @@ public class JudgeController {
      **/
     @PostMapping( "/judge/rejudge")
     @PreAuthorize("@Perm.hasPermissionPrefix('judge:rejudge')")
-    public Judge rejudge(@NotEmpty @RequestBody List<Long> submitIds) {
-        return judgeService.rejudge(submitIds);
+    public String rejudge(@Valid @RequestBody RejudgeDTO dto) {
+        return judgeService.rejudge(dto);
     }
 
     /**

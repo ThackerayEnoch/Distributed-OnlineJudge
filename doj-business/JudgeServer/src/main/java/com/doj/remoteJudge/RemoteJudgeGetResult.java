@@ -136,7 +136,7 @@ public class RemoteJudgeGetResult {
                                 remoteJudgeDTO.getPid(),
                                 remoteJudgeDTO.getGid(),
                                 score,
-                                finalJudgeRes.getTime());
+                                finalJudgeRes.getCreateTime());
 
                     } else {
                         judgeEntityService.updateById(finalJudgeRes);

@@ -108,7 +108,7 @@ public class JudgeServiceImpl implements JudgeService {
                     judge.getPId(),
                     judge.getGid(),
                     finalJudgeRes.getScore(),
-                    finalJudgeRes.getTime());
+                    finalJudgeRes.getCreateTime());
         }
     }
 

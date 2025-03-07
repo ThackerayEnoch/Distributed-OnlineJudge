@@ -7,7 +7,7 @@ package com.doj.constant;
  * @since 2025/2/11 13:45
  */
 public interface FileConstants {
-    String BASE_FOLDER_PATH = "/home/thackerayenoch/oj/judge/";
+    String BASE_FOLDER_PATH = "/home/ise/distributed-oj/judge/";
 
     String TESTCASE_FOLDER_PATH = BASE_FOLDER_PATH + "testcase/";
 

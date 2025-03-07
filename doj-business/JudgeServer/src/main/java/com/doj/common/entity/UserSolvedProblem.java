@@ -36,6 +36,8 @@ public class UserSolvedProblem implements Serializable {
     * 提交id
     */
     private Long submitId;
+
+    private Date solvedTime;
     /**
     * 是否解决
     */

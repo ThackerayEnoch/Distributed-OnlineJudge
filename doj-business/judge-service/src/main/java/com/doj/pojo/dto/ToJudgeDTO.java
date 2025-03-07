@@ -1,10 +1,10 @@
 package com.doj.pojo.dto;
 
 import com.doj.pojo.domain.Judge;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.*;
 import lombok.experimental.Accessors;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 /**
@@ -13,10 +13,12 @@ import java.io.Serializable;
  * @since 2025/1/12 18:40
  **/
 @Data
-@EqualsAndHashCode(callSuper = false)
-@Accessors(chain = true)
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ToJudgeDTO implements Serializable {
 
+    @Serial
     private static final long serialVersionUID = 999L;
 
     /**
@@ -63,7 +65,7 @@ public class ToJudgeDTO implements Serializable {
      * VJ判題辅助选择判题机序号使用
      */
     private Integer index;
-
+    private Boolean isRejudge;
     private Integer size;
 
 }

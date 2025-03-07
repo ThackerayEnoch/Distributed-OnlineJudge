@@ -128,7 +128,6 @@
             SELECT
                 cr.user_id,
                 cr.cpid,
-                cr.contest_id,
                 MIN(submit_time) AS first_accept_time,
                 MIN(time) AS use_time
             FROM contest_record AS cr
@@ -140,18 +139,16 @@
                 cr.user_id,
                 cr.nickname,
                 cr.cpid,
-                COUNT(*) AS submission_count,
-                cr.contest_id
+                COUNT(*) AS submission_count
             FROM contest_record AS cr
             LEFT JOIN FirstAccept AS fa
             ON cr.user_id = fa.user_id AND cr.cpid = fa.cpid
-            WHERE cr.submit_time &lt;= fa.first_accept_time AND cr.contest_id = #{homeworkId}
+            WHERE fa.first_accept_time IS NULL AND cr.contest_id = #{homeworkId} OR cr.submit_time &lt;= fa.first_accept_time AND cr.contest_id = #{homeworkId}
             GROUP BY cr.user_id, cr.nickname, cr.cpid
         )
         SELECT
             sc.user_id,
             sc.nickname,
-            sc.contest_id,
             COUNT(DISTINCT fa.cpid) AS totalAccept,
             <foreach collection="problemIds" item="problemId" separator=",">
                 MAX(CASE WHEN sc.cpid = #{problemId} THEN sc.submission_count ELSE 0 END) AS Problem#{problemId},
@@ -161,7 +158,7 @@
         FROM SubmissionCounts AS sc
         LEFT JOIN FirstAccept AS fa
         ON sc.user_id = fa.user_id AND sc.cpid = fa.cpid
-        GROUP BY sc.user_id, sc.nickname, sc.contest_id
+        GROUP BY sc.user_id, sc.nickname
         ORDER BY totalAccept DESC;
     </select>
 

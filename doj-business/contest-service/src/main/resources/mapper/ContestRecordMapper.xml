@@ -52,4 +52,142 @@
                RIGHT JOIN contest_record AS cr ON j.submit_id = cr.submit_id
       WHERE cr.contest_id = #{contestId}
   </select>
+  <select id="searchSubmissionStatusesByHomeworkId" resultType="com.doj.pojo.vo.SubmissionStatusVO">
+    SELECT
+    cr.submit_id,
+    cp.contest_id,
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    cr.user_id,
+    cr.nickname,
+    j.`status`,
+    j.`share`,
+    j.time,
+    j.memory,
+    j.length,
+    j.`language`,
+    j.judger,
+    j.oi_rank_score,
+    j.create_time
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN judge AS j ON j.submit_id = cr.submit_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId}
+    <if test="type">
+      AND cr.user_id = #{userId}
+    </if>
+    ORDER BY CAST(cp.display_id AS UNSIGNED)
+    LIMIT #{offset}, #{limit};
+  </select>
+
+  <select id="searchSubmissionStatusesCountByHomeworkId" resultType="java.lang.Integer">
+    SELECT COUNT(cr.submit_id) AS count
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN judge AS j ON j.submit_id = cr.submit_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId}
+    <if test="type">
+      AND cr.user_id = #{userId}
+    </if>;
+  </select>
+
+  <select id="searchSubmissionStatusesById" resultType="com.doj.pojo.vo.SubmissionStatusVO">
+    SELECT
+    cr.submit_id,
+    cp.contest_id,
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    cr.user_id,
+    cr.nickname,
+    j.`status`,
+    j.`share`,
+    j.time,
+    j.memory,
+    j.length,
+    j.`language`,
+    j.judger,
+    j.oi_rank_score,
+    j.create_time
+    FROM contest_problem AS cp
+    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN judge AS j ON j.submit_id = cr.submit_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cr.submit_id = #{submitId};
+  </select>
+  
+  <select id="getJudgeBySubmitId" resultType="com.doj.pojo.dto.StatusDetailJudgeDTO">
+     SELECT
+    j.submit_id AS id,
+    j.p_id AS pId,
+    j.status,
+    j.time,
+    j.memory,
+    j.length,
+    j.score,
+    p.title,
+    j.create_time,
+    u.nickname,
+    j.language,
+    j.code,
+    j.error_message
+  FROM
+    judge j
+  LEFT JOIN
+    problem p ON j.p_id = p.id
+  LEFT JOIN
+    user_info u ON j.u_id = u.id
+  WHERE
+    j.submit_id = #{submitId}
+  </select>
+
+  <select id="getJudgeCasesBySubmitId" resultType="com.doj.domain.JudgeCase">
+    SELECT * from judge_case where submit_id = #{submitId}
+  </select>
+
+    <select id="getRankByHomeworkId" resultType="java.util.Map">
+        WITH FirstAccept AS (
+            SELECT
+                cr.user_id,
+                cr.cpid,
+                MIN(submit_time) AS first_accept_time,
+                MIN(time) AS use_time
+            FROM contest_record AS cr
+            WHERE status = 1 AND cr.contest_id = #{homeworkId}
+            GROUP BY user_id, cpid
+        ),
+        SubmissionCounts AS (
+            SELECT
+                cr.user_id,
+                cr.nickname,
+                cr.cpid,
+                COUNT(*) AS submission_count
+            FROM contest_record AS cr
+            LEFT JOIN FirstAccept AS fa
+            ON cr.user_id = fa.user_id AND cr.cpid = fa.cpid
+            WHERE fa.first_accept_time IS NULL AND cr.contest_id = #{homeworkId} OR cr.submit_time &lt;= fa.first_accept_time AND cr.contest_id = #{homeworkId}
+            GROUP BY cr.user_id, cr.nickname, cr.cpid
+        )
+        SELECT
+            sc.user_id,
+            sc.nickname,
+            COUNT(DISTINCT fa.cpid) AS totalAccept,
+            <foreach collection="problemIds" item="problemId" separator=",">
+                MAX(CASE WHEN sc.cpid = #{problemId} THEN sc.submission_count ELSE 0 END) AS Problem#{problemId},
+                MAX(CASE WHEN sc.cpid = #{problemId} THEN fa.use_time ELSE NULL END) AS usetime#{problemId}                
+            </foreach>
+
+        FROM SubmissionCounts AS sc
+        LEFT JOIN FirstAccept AS fa
+        ON sc.user_id = fa.user_id AND sc.cpid = fa.cpid
+        GROUP BY sc.user_id, sc.nickname
+        ORDER BY totalAccept DESC;
+    </select>
+
+    <select id="getHomeworkProblemsCount" resultType="java.lang.Integer">
+      SELECT COUNT(DISTINCT cpid) FROM contest_record WHERE contest_id = #{homeworkId};
+    </select>
 </mapper>

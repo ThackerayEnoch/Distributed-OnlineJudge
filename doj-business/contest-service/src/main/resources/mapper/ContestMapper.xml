@@ -209,4 +209,10 @@
             AND c.title LIKE CONCAT('%',#{searchContent},'%')
         </if>
     </select>
+  <select id="searchAuthByHomeworkId" resultType="com.alibaba.fastjson2.JSONObject">
+    SELECT
+    cu.id
+    FROM contest_user AS cu
+    WHERE cu.contest_id = #{homeworkId} AND cu.user_id= #{userId}
+  </select>
 </mapper>

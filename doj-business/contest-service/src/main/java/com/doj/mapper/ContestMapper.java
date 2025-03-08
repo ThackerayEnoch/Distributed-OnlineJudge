@@ -3,10 +3,9 @@ package com.doj.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.doj.domain.Contest;
 import com.doj.pojo.bo.AdminHomeworksPageBO;
+import com.alibaba.fastjson2.JSONObject;
 import com.doj.pojo.dto.HomeworkDTO;
-import com.doj.pojo.vo.HomeworkProblemsStatusVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
-import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -33,4 +32,5 @@ public interface ContestMapper extends BaseMapper<Contest> {
     // AdminContest
     List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid, @Param("searchContent") String searchContent);
     Integer getAdminContestsCount(@Param("uid") Long uid,@Param("searchContent") String searchContent);
+    JSONObject searchAuthByHomeworkId(Long homeworkId, int userId);
 }

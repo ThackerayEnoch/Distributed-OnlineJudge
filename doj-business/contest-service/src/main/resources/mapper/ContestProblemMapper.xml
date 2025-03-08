@@ -62,4 +62,51 @@
                  LEFT JOIN problem as p ON cp.problem_id = p.id
         WHERE c.id = #{contestId}
     </select>
+=======
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestProblem">
+    <!--@mbg.generated-->
+    <!--@Table contest_problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="display_id" jdbcType="VARCHAR" property="displayId" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="display_title" jdbcType="VARCHAR" property="displayTitle" />
+    <result column="color" jdbcType="VARCHAR" property="color" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, display_id, contest_id, problem_id, display_title, color, create_time, update_time
+  </sql>
+
+    <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.PersonalHomeworkProblemsVO">
+    SELECT
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    SUM(CASE WHEN cr.status=1 THEN 1 ELSE 0 END) AS acceptCount,
+    COUNT(cp.display_id) AS submitCount
+    FROM contest_problem AS cp
+    LEFT JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{userId}
+    GROUP BY cp.display_id , cp.problem_id
+    ORDER BY CAST(cp.display_id AS UNSIGNED);
+  </select>
+
+  <select id="searchProblemsStatusByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsStatusVO">
+    SELECT
+    cp.display_id,
+    cp.problem_id,
+    problem.title,
+    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
+    COUNT(cp.display_id) AS totalSubmitCount
+    FROM contest_problem AS cp
+    LEFT JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
+    JOIN problem ON problem.id = cp.problem_id
+    WHERE cp.contest_id = #{homeworkId}
+    GROUP BY cp.display_id, cp.problem_id
+    ORDER BY CAST(cp.display_id AS UNSIGNED);
+  </select>
 </mapper>

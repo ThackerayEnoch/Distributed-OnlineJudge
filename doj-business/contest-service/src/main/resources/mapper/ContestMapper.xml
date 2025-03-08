@@ -140,33 +140,10 @@
     WHERE c.id = #{homeworkId}
   </select>
 
-  <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.PersonalHomeworkProblemsVO">
+  <select id="searchAuthByHomeworkId" resultType="com.alibaba.fastjson2.JSONObject">
     SELECT
-    cp.display_id,
-    cp.problem_id,
-    problem.title,
-    SUM(CASE WHEN cr.status=1 THEN 1 ELSE 0 END) AS acceptCount,
-    COUNT(cp.display_id) AS submitCount
-    FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
-    JOIN problem ON problem.id = cp.problem_id
-    WHERE cp.contest_id = #{homeworkId} AND cr.user_id = #{userId}
-    GROUP BY cp.display_id , cp.problem_id
-    ORDER BY CAST(cp.display_id AS UNSIGNED);
-  </select>
-
-  <select id="searchProblemsStatusByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsStatusVO">
-    SELECT
-    cp.display_id,
-    cp.problem_id,
-    problem.title,
-    SUM(CASE WHEN cr.status = 1 THEN 1 ELSE 0 END) AS totalAcceptCount,
-    COUNT(cp.display_id) AS totalSubmitCount
-    FROM contest_problem AS cp
-    JOIN contest_record AS cr ON cr.contest_id = cp.contest_id AND cr.problem_id = cp.problem_id
-    JOIN problem ON problem.id = cp.problem_id
-    WHERE cp.contest_id = #{homeworkId}
-    GROUP BY cp.display_id, cp.problem_id
-    ORDER BY CAST(cp.display_id AS UNSIGNED);
+    cu.id
+    FROM contest_user AS cu
+    WHERE cu.contest_id = #{homeworkId} AND cu.user_id= #{userId}
   </select>
 </mapper>

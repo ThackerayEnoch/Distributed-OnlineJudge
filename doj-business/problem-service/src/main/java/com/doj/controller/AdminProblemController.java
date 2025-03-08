@@ -2,12 +2,11 @@ package com.doj.controller;
 
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
+import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.dto.AdminProblemStatusDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -29,15 +28,15 @@ public class AdminProblemController {
     /**
      * Admin界面获取所有题目
      *
-     * @param offset DataTable分页的偏移量
+     * @param data 筛选数据
      * @return 题目列表
      * @author ThackerayEnoch
      * @since 2025/2/6 21:36
      **/
     @GetMapping("/admin/problems")
     @PreAuthorize("hasAuthority('problem:view:all')")
-    public List<AdminProblemsVO> getAdminProblems(@RequestParam @NotNull @Min(0) Integer offset) {
-        return adminProblemService.getAdminProblems(offset);
+    public List<AdminProblemsVO> getAdminProblems(@Valid @ModelAttribute AdminLoadProblemsDTO data) {
+        return adminProblemService.getAdminProblems(data);
     }
 
     /**
@@ -49,8 +48,8 @@ public class AdminProblemController {
      **/
     @GetMapping("/admin/problems/count")
     @PreAuthorize("hasAuthority('problem:view:all')")
-    public Integer getAdminProblemsCount() {
-        return adminProblemService.getAdminProblemsCount();
+    public Integer getAdminProblemsCount(@Valid @ModelAttribute AdminLoadProblemsDTO data) {
+        return adminProblemService.getAdminProblemsCount(data);
     }
 
     /**

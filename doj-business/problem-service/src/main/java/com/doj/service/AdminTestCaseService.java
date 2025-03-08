@@ -2,6 +2,7 @@ package com.doj.service;
 
 import com.doj.domain.ProblemCase;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
+import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import jakarta.validation.Valid;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,4 +24,6 @@ public interface AdminTestCaseService {
     String createTestcase(AdminCreateAndUpdateTestcaseDTO data);
 
     String deleteTestcase(String ids);
+
+    String renameTestcase(AdminTestcaseRenameDTO data);
 }

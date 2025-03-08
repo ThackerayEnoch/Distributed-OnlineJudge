@@ -1,6 +1,9 @@
 package com.doj.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,10 +11,12 @@ import java.io.Serializable;
 import java.util.Date;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class Contest implements Serializable {
     private static final long serialVersionUID = 1L;
+    @TableId(type = IdType.AUTO)
     private Long id;
     /**
     * 创建者id
@@ -25,6 +30,7 @@ public class Contest implements Serializable {
     * Acm赛制或者Rating
     */
     private Integer type;
+    private Integer contestType;
     /**
     * 比赛来源，原创为0，克隆赛为比赛id
     */
@@ -50,13 +56,9 @@ public class Contest implements Serializable {
     */
     private Date endTime;
     /**
-    * 比赛时长（s）
-    */
-    private Integer duration;
-    /**
     * 是否开启封榜
     */
-    private Byte sealRank;
+    private Boolean sealRank;
     /**
     *  	封榜起始时间，一直到比赛结束，不刷新榜单。
     */
@@ -68,39 +70,16 @@ public class Contest implements Serializable {
     /**
     * 是否可见
     */
-    private Byte visible;
-    /**
-    * 是否打开打印功能
-    */
-    private Byte openPrint;
-    /**
-    * 是否开启账号限制
-    */
-    private Byte openAccountLimit;
-    /**
-    * 账号限制规则
-    */
-    private String accountLimitRule;
-    /**
-    * 排行榜显示（username、nickname、realname）
-    */
-    private String rankShowName;
-    /**
-    * 打星用户列表
-    */
-    private String starAccount;
-    /**
-    * 是否开放赛外榜单
-    */
-    private Byte openRank;
+    private Boolean visible;
+    private Boolean duplicateCheck;
     /**
     * 比赛结束是否自动解除封榜,自动转换成真实榜单
     */
-    private Byte autoRealRank;
+    private Boolean autoRealRank;
     /**
     * 是否为班级内
     */
-    private Byte isGroup;
+    private Boolean isGroup;
     private Long groupId;
     private Date createTime;
     private Date updateTime;

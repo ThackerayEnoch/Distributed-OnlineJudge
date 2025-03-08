@@ -1,7 +1,10 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.pojo.vo.ProblemStatVO;
+import com.doj.pojo.vo.ProblemVO;
 import com.doj.service.ProblemService;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -19,31 +22,49 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProblemController {
     private final ProblemService problemService;
+
     /**
      * 获取所有题目
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:41
      **/
     @GetMapping("/problems")
-    List<JSONObject> getAllProblems(@RequestParam int currentPage) {
-        return problemService.getAllProblems(currentPage, 30);
+    List<JSONObject> getAllProblems(@RequestParam int currentPage, @RequestParam String content) {
+        return problemService.getAllProblems(currentPage, content, 30);
     }
+
     /**
      * 获取所有题目数量
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/problems/count")
-    JSONObject getProblemsCount() {
-        return problemService.getProblemsCount();
+    JSONObject getProblemsCount(@RequestParam String content) {
+        return problemService.getProblemsCount(content);
     }
+
     /**
      * 根据题目ID获取题目信息
+     *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/problem/{problemId}")
-    JSONObject getProblemById(@PathVariable("problemId") Long problemId) {
-        return problemService.getProblemById(problemId);
+    ProblemVO getProblemById(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
+        return problemService.getProblemById(problemId,contestId);
+    }
+
+    /**
+     * 获取Problem详情统计信息
+     * @param problemId 题目ID
+     * @param contestId 比赛ID
+     * @author ThackerayEnoch
+     * @since 2025/3/2 22:25
+     **/
+    @GetMapping("/problem/{problemId}/statistics")
+    ProblemStatVO getProblemStatistics(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
+        return problemService.getProblemStatistics(problemId,contestId);
     }
 }

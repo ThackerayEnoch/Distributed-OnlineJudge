@@ -94,7 +94,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 22:25
      **/
-    @PreAuthorize("hasAuthority('role:assign:teacher')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('role:assign:teacher')")
     @PostMapping("/role/user")
     public String addRoleUser(@RequestBody @Valid AddRoleUserDTO roleUser) {
         return roleService.addRoleUser(roleUser);

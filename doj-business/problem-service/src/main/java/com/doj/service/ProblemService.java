@@ -1,6 +1,9 @@
 package com.doj.service;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.pojo.vo.ProblemStatVO;
+import com.doj.pojo.vo.ProblemVO;
+import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
@@ -13,18 +16,20 @@ public interface ProblemService {
     /**
      * 获取所有题目
      */
-    List<JSONObject> getAllProblems(int currentPage, int pageSize);
+    List<JSONObject> getAllProblems(int currentPage,String content, int pageSize);
     /**
      * 获取所有题目数量
      *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:46
      **/
-    JSONObject getProblemsCount();
+    JSONObject getProblemsCount(String content);
     /**
      * 根据题目ID获取题目信息
      * @author ThackerayEnoch
      * @since 2025/1/12 18:46
      **/
-    JSONObject getProblemById(Long problemId);
+    ProblemVO getProblemById(Long problemId, Long contestId);
+
+    ProblemStatVO getProblemStatistics(Long problemId,Long contestId);
 }

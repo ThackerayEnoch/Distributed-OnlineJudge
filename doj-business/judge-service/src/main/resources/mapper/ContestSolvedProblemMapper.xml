@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.pojo.mapper.ContestSolvedProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.ContestSolvedProblem">
+    <!--@mbg.generated-->
+    <!--@Table contest_solved_problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="solved" jdbcType="INTEGER" property="solved" />
+    <result column="total" jdbcType="INTEGER" property="total" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, contest_id, problem_id, solved, total, create_time, update_time
+  </sql>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    update contest_solved_problem
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="contest_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.contestId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="problem_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.problemId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="solved = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.solved,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="total = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.total,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="create_time = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.createTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+      <trim prefix="update_time = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.updateTime,jdbcType=TIMESTAMP}
+        </foreach>
+      </trim>
+    </trim>
+    where id in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=BIGINT}
+    </foreach>
+  </update>
+</mapper>

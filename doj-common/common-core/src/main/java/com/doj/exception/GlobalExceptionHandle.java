@@ -1,7 +1,11 @@
 package com.doj.exception;
 
+import com.doj.domain.LogError;
 import com.doj.enums.impl.CommonStatusEnum;
+import com.doj.mapper.LogErrorMapper;
 import com.doj.model.ResultData;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,9 +26,16 @@ import java.util.stream.Collectors;
  * @author ThackerayEnoch
  * @since 2024/9/2 下午7:53
  */
+@Slf4j
 @ResponseBody
 @RestControllerAdvice
 public class GlobalExceptionHandle {
+    private final LogErrorMapper logErrorMapper;
+
+    public GlobalExceptionHandle(LogErrorMapper logErrorMapper) {
+        this.logErrorMapper = logErrorMapper;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ResultData<?> methodArgumentNotValidExceptionHandler(MethodArgumentNotValidException e) {
@@ -36,11 +48,13 @@ public class GlobalExceptionHandle {
         // 返回包含错误信息的ResultData对象
         return ResultData.badRequest(CommonStatusEnum.BAD_REQUEST, errorMessages);
     }
+
     @ExceptionHandler(AccessDeniedException.class)
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public ResultData<?> accessDeniedExceptionHandler(AccessDeniedException e) {
         return ResultData.forbidden(CommonStatusEnum.ACCESS_DENIED, e.getMessage());
     }
+
     @ExceptionHandler(AuthenticationException.class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public ResultData<?> authenticationExceptionHandler(AuthenticationException e) {
@@ -62,11 +76,19 @@ public class GlobalExceptionHandle {
      */
     @ExceptionHandler(Exception.class)
     @ResponseStatus(value = HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResultData<?> handleUnexpectedServer(Exception ex) {
-        ;
-        // GlobalMsgEnum.ERROR是我自己定义的枚举类
-//        log.error("系统异常：", ex);
-        return ResultData.internalServerError( ex.getMessage());
+    public ResultData<?> handleUnexpectedServer(Exception ex, HttpServletRequest request) {
+        LogError logEntity = LogError.builder()
+                .timestamp(new Date())
+                .errorLevel("ERROR")
+                .exceptionClass(ex.getClass().getName())
+                .errorMessage(ex.getMessage())
+                .requestUri(request.getRequestURI())
+                .httpMethod(request.getMethod())
+                .clientIp(request.getRemoteAddr())
+                .build();
+        logErrorMapper.insert(logEntity);
+        log.atError().log(ex.getMessage());
+        return ResultData.internalServerError(ex.getMessage());
     }
 
     /**
@@ -74,8 +96,18 @@ public class GlobalExceptionHandle {
      */
     @ExceptionHandler(Throwable.class)
     @ResponseStatus(value = HttpStatus.INTERNAL_SERVER_ERROR)
-    public ResultData<?> exception(Throwable ex) {
-//        log.error("系统异常：", ex);
-        return ResultData.internalServerError( ex.getMessage());
+    public ResultData<?> exception(Throwable ex, HttpServletRequest request) {
+        LogError logEntity = LogError.builder()
+                .timestamp(new Date())
+                .errorLevel("ERROR")
+                .exceptionClass(ex.getClass().getName())
+                .errorMessage(ex.getMessage())
+                .requestUri(request.getRequestURI())
+                .httpMethod(request.getMethod())
+                .clientIp(request.getRemoteAddr())
+                .build();
+        logErrorMapper.insert(logEntity);
+        log.atError().log(ex.getMessage());
+        return ResultData.internalServerError(ex.getMessage());
     }
 }

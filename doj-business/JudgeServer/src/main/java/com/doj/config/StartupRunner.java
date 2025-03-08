@@ -24,7 +24,7 @@ import java.util.HashMap;
 @Slf4j
 public class StartupRunner implements CommandLineRunner {
 
-    private static final int cpuNum = Runtime.getRuntime().availableProcessors();
+    private static final int CPU_NUM = Runtime.getRuntime().availableProcessors();
     @Value("${hoj-judge-server.max-task-num}")
     private Integer maxTaskNum;
     @Value("${hoj-judge-server.remote-judge.max-task-num}")
@@ -48,7 +48,7 @@ public class StartupRunner implements CommandLineRunner {
         log.info("Port of the current judge server:" + port);
 
         if (maxTaskNum == -1) {
-            maxTaskNum = cpuNum + 1;
+            maxTaskNum = CPU_NUM + 1;
         }
         if ("-1".equals(ip)) {
             ip = IpUtils.getLocalIpv4Address();
@@ -57,7 +57,7 @@ public class StartupRunner implements CommandLineRunner {
         judgeServerQueryWrapper.eq("ip", ip).eq("port", port);
         judgeServerEntityService.remove(judgeServerQueryWrapper);
         boolean isOk1 = judgeServerEntityService.save(new JudgeServer()
-                .setCpuCore(cpuNum)
+                .setCpuCore(CPU_NUM)
                 .setIp(ip)
                 .setPort(port)
                 .setUrl(ip + ":" + port)
@@ -67,10 +67,10 @@ public class StartupRunner implements CommandLineRunner {
         boolean isOk2 = true;
         if (openRemoteJudge) {
             if (maxRemoteTaskNum == -1) {
-                maxRemoteTaskNum = cpuNum * 2 + 1;
+                maxRemoteTaskNum = CPU_NUM * 2 + 1;
             }
             isOk2 = judgeServerEntityService.save(new JudgeServer()
-                    .setCpuCore(cpuNum)
+                    .setCpuCore(CPU_NUM)
                     .setIp(ip)
                     .setPort(port)
                     .setUrl(ip + ":" + port)
@@ -83,7 +83,7 @@ public class StartupRunner implements CommandLineRunner {
             log.error("初始化判题机信息到数据库失败，请重新启动试试！");
         } else {
             HashMap<String, Object> judgeServerInfo = judgeServerEntityService.getJudgeServerInfo();
-            log.info("HOJ-JudgeServer had successfully started! The judge config and sandbox config Info:" + judgeServerInfo);
+            log.info("HOJ-JudgeServer had successfully started! The judge config and sandbox config Info:{}", judgeServerInfo);
         }
 
     }

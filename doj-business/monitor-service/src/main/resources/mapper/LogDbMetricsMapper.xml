@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.LogDbMetricsMapper">
+    <resultMap id="BaseResultMap" type="com.doj.domain.LogDbMetrics">
+        <!--@mbg.generated-->
+        <!--@Table log_db_metrics-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="node_name" jdbcType="VARCHAR" property="nodeName"/>
+        <result column="role" jdbcType="INTEGER" property="role"/>
+        <result column="queries" jdbcType="BIGINT" property="queries"/>
+        <result column="latency" jdbcType="INTEGER" property="latency"/>
+        <result column="in_sync" jdbcType="TINYINT" property="inSync"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id, node_name, `role`, queries, latency, in_sync, create_time
+    </sql>
+
+    <insert id="logDatabaseMetrics" >
+        INSERT INTO log_db_metrics (node_name, role, queries, latency, in_sync, create_time)
+        SELECT @@hostname                        AS node_name,
+               1                                 AS role,
+               (SELECT VARIABLE_VALUE
+                FROM performance_schema.global_status
+                WHERE VARIABLE_NAME = 'Queries') AS queries,
+               NULL                              AS latency,
+               NULL                              AS in_sync,
+               NOW()                             AS create_time;
+    </insert>
+
+    <delete id="deleteDatabaseMetrics">
+        DELETE
+        FROM log_db_metrics
+        WHERE id NOT IN (SELECT id
+                         FROM (SELECT id
+                               FROM log_db_metrics
+                               ORDER BY create_time DESC
+                               LIMIT 20) AS temp);
+    </delete>
+</mapper>

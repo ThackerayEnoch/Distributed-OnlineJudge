@@ -1,0 +1,37 @@
+package com.doj.pojo.vo;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * 描述
+ *
+ * @author ThackerayEnoch
+ * @since 2025/2/16 20:24
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class AdminHomeworkVO {
+    private Long id;
+    private String title;
+    private String description;
+    private Integer auth;
+    private Integer type;
+    private String password;
+    private Boolean visible;
+    private Boolean duplicateCheck;
+    private Long groupId;
+    private Long startTime;
+    private Long endTime;
+    private List<Long> languages;
+    private List<String> users;
+    private String createTime;
+    private String updateTime;
+}

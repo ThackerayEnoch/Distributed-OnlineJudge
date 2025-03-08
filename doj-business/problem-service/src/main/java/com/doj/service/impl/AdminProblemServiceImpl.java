@@ -17,8 +17,10 @@ import com.doj.pojo.dao.ProblemLanguageEntityMapper;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminCreateProblemFileDTO;
 import com.doj.pojo.dto.AdminCreateProblemSampleDTO;
+import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
+import com.doj.util.AuthUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,8 +51,9 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
 
     @Override
-    public List<AdminProblemsVO> getAdminProblems(Integer offset) {
-        List<AdminProblemBO> result = problemMapper.getAdminProblems(offset, 10);
+    public List<AdminProblemsVO> getAdminProblems(AdminLoadProblemsDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
+        List<AdminProblemBO> result = problemMapper.getAdminProblems(data.getOffset(), 10,uid, data.getOwn(), data.getAuth(), data.getContent());
         return result.stream()
                 .map(adminProblemBO -> AdminProblemsVO.builder()
                         .id(adminProblemBO.getId())
@@ -67,8 +70,9 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     }
 
     @Override
-    public Integer getAdminProblemsCount() {
-        return problemMapper.getAdminProblemsCount();
+    public Integer getAdminProblemsCount(AdminLoadProblemsDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
+        return problemMapper.getAdminProblemsCount(uid, data.getOwn(), data.getAuth(), data.getContent());
     }
 
     @Override

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestLanguageMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestLanguage">
+    <!--@mbg.generated-->
+    <!--@Table contest_language-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="language_id" jdbcType="BIGINT" property="languageId" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, contest_id, language_id, create_time, update_time
+  </sql>
+</mapper>

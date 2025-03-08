@@ -23,9 +23,10 @@
         SELECT p.perm
         FROM perm p
                  JOIN role_perm rp ON p.id = rp.perm_id
-        WHERE rp.role_id = (SELECT ur.role_id
-                            FROM user_role ur
-                            WHERE ur.uid = #{userId})
+        WHERE rp.role_id = COALESCE(
+                (SELECT ur.role_id FROM user_role ur WHERE ur.uid = #{userId}),
+                5
+                           )
           AND p.perm IS NOT NULL;
     </select>
 

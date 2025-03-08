@@ -1,6 +1,9 @@
 package com.doj.config;
 
 import com.doj.dto.ToJudgeDTO;
+import org.springframework.amqp.rabbit.annotation.EnableRabbit;
+import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -12,23 +15,36 @@ import java.util.Map;
 /**
  * @author ThackerayEnoch
  */
+@EnableRabbit
 @Configuration
 public class RabbitMQConfig {
 
     @Bean
     public Jackson2JsonMessageConverter messageConverter() {
         Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter();
-         DefaultJackson2JavaTypeMapper typeMapper = new DefaultJackson2JavaTypeMapper();
+        DefaultJackson2JavaTypeMapper typeMapper = new DefaultJackson2JavaTypeMapper();
         // 配置类型映射
         Map<String, Class<?>> idClassMapping = new HashMap<>();
         idClassMapping.put("com.doj.pojo.dto.ToJudgeDTO", ToJudgeDTO.class);
         typeMapper.setIdClassMapping(idClassMapping);
 
         converter.setJavaTypeMapper(typeMapper);
-
-        typeMapper.setTrustedPackages("*"); // 信任所有包
+        // 信任所有包
+        typeMapper.setTrustedPackages("*");
         converter.setJavaTypeMapper(typeMapper);
         return converter;
+    }
+
+    @Bean
+    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(ConnectionFactory connectionFactory,Jackson2JsonMessageConverter messageConverter) {
+        SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
+        factory.setConnectionFactory(connectionFactory);
+        factory.setMessageConverter(messageConverter);
+        // 限制每个消费者最多处理2条未确认消息
+        factory.setPrefetchCount(2);
+        // 控制最大并发消费者数为CPU核心数的两倍
+        factory.setConcurrentConsumers(Runtime.getRuntime().availableProcessors() * 2);
+        return factory;
     }
 
 }

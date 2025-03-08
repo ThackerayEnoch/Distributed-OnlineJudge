@@ -28,11 +28,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        System.out.println("username: " + username);
         // 获取请求对象
         ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         HttpServletRequest request = requestAttributes.getRequest();
-        System.out.println(request.getRequestURI());
         // 从请求头中获取登录类型
         String loginType = request.getHeader(AuthConstants.LOGIN_TYPE);
         if (!StringUtils.hasText(loginType)) {

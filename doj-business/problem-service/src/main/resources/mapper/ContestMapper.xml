@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Contest">
+    <!--@mbg.generated-->
+    <!--@Table contest-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="uid" jdbcType="BIGINT" property="uid" />
+    <result column="title" jdbcType="CHAR" property="title" />
+    <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="contest_type" jdbcType="INTEGER" property="contestType" />
+    <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="auth" jdbcType="INTEGER" property="auth" />
+    <result column="password" jdbcType="CHAR" property="password" />
+    <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
+    <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
+    <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
+    <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="visible" jdbcType="TINYINT" property="visible" />
+    <result column="duplicate_check" jdbcType="TINYINT" property="duplicateCheck" />
+    <result column="open_case_result" jdbcType="TINYINT" property="openCaseResult"/>
+    <result column="code_share" jdbcType="TINYINT" property="codeShare"/>
+    <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
+    <result column="is_group" jdbcType="TINYINT" property="isGroup" />
+    <result column="group_id" jdbcType="BIGINT" property="groupId" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="old_id" jdbcType="INTEGER" property="oldId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `uid`, title, `type`, contest_type, `source`, description, auth, `password`, 
+    start_time, end_time, seal_rank, seal_rank_time, `status`, visible, duplicate_check, 
+    open_account_limit, auto_real_rank, is_group, group_id, create_time, update_time, open_case_result,code_share,
+    old_id
+  </sql>
+</mapper>

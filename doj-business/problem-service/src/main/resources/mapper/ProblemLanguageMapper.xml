@@ -15,4 +15,7 @@
     id, pid, lid, create_time, update_time
   </sql>
 
+  <select id="getProblemLanguageIdsByProblemId" resultType="java.lang.Integer">
+    select lid from problem_language where pid = #{problemId}
+    </select>
 </mapper>

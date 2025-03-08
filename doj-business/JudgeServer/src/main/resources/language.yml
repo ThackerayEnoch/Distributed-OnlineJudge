@@ -1,5 +1,5 @@
 ---
-language: C
+language: C 11
 src_path: main.c
 exe_path: main
 compile:
@@ -13,7 +13,7 @@ run:
   command: /w/{exe_path}
 
 ---
-language: C With O2
+language: C 11 With O2
 src_path: main.c
 exe_path: main
 compile:
@@ -27,7 +27,7 @@ run:
   command: /w/{exe_path}
 
 ---
-language: C++
+language: C++ 11
 src_path: main.cpp
 exe_path: main
 compile:
@@ -41,7 +41,7 @@ run:
   command: /w/{exe_path}
 
 ---
-language: C++ With O2
+language: C++ 11 With O2
 src_path: main.cpp
 exe_path: main
 compile:

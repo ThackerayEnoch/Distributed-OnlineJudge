@@ -14,4 +14,28 @@
     <!--@mbg.generated-->
     id, contest_id, user_id, create_time, update_time
   </sql>
+
+  <select id="getContestUsernames" resultType="java.lang.String">
+    SELECT u.username FROM user_info as u
+    LEFT JOIN contest_user as c ON c.user_id = u.id
+    WHERE c.contest_id = #{contestId}
+  </select>
+
+  <select id="getContestUserInfo" resultType="com.doj.pojo.bo.ContestUserInfoBO">
+    SELECT u.username,u.id FROM user_info as u
+    LEFT JOIN contest_user as c ON c.user_id = u.id
+    WHERE c.contest_id = #{contestId}
+  </select>
+
+  <select id="getContestUserInfos" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
+    SELECT u.nickname,u.id FROM user_info as u
+    LEFT JOIN contest_user as c ON c.user_id = u.id
+    WHERE c.contest_id = #{cid}
+  </select>
+
+  <select id="getContestUserInfosInRecords" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
+    SELECT DISTINCT u.nickname,u.id FROM user_info as u
+    LEFT JOIN contest_record as c ON c.user_id = u.id
+    WHERE c.contest_id = #{cid}
+    </select>
 </mapper>

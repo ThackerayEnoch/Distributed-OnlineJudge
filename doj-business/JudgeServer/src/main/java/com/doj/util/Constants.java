@@ -1,10 +1,12 @@
 package com.doj.util;
 
 
+import com.doj.common.JudgeStatusConstants;
+import com.doj.common.WorkingDirectoryConstants;
+
+
 /**
- * @Author: Himit_ZH
- * @Date: 2021/1/1 13:00
- * @Description: 常量枚举类
+ * @author ThackerayEnoch
  */
 public class Constants {
     /**
@@ -13,29 +15,29 @@ public class Constants {
      */
     public enum Judge {
         // 提交失败
-        STATUS_NOT_SUBMITTED(-10, "Not Submitted"),
-        STATUS_CANCELLED(-4, "Cancelled"),
-        STATUS_PRESENTATION_ERROR(-3, "Presentation Error"),
-        STATUS_COMPILE_ERROR(-2, "Compile Error"),
-        STATUS_WRONG_ANSWER(-1, "Wrong Answer"),
-        STATUS_ACCEPTED(0, "Accepted"),
-        STATUS_TIME_LIMIT_EXCEEDED(1, "Time Limit Exceeded"),
-        STATUS_MEMORY_LIMIT_EXCEEDED(2, "Memory Limit Exceeded"),
-        STATUS_RUNTIME_ERROR(3, "Runtime Error"),
-        STATUS_SYSTEM_ERROR(4, "System Error"),
-        STATUS_PENDING(5, "Pending"),
-        STATUS_COMPILING(6, "Compiling"),
+        STATUS_NOT_SUBMITTED(JudgeStatusConstants.STATUS_NOT_SUBMITTED, "Not Submitted"),
+        STATUS_CANCELLED(JudgeStatusConstants.STATUS_CANCELLED, "Cancelled"),
+        STATUS_PRESENTATION_ERROR(JudgeStatusConstants.STATUS_PRESENTATION_ERROR, "Presentation Error"),
+        STATUS_COMPILE_ERROR(JudgeStatusConstants.STATUS_COMPILE_ERROR, "Compile Error"),
+        STATUS_WRONG_ANSWER(JudgeStatusConstants.STATUS_WRONG_ANSWER, "Wrong Answer"),
+        STATUS_ACCEPTED(JudgeStatusConstants.STATUS_ACCEPTED, "Accepted"),
+        STATUS_TIME_LIMIT_EXCEEDED(JudgeStatusConstants.STATUS_TIME_LIMIT_EXCEEDED, "Time Limit Exceeded"),
+        STATUS_MEMORY_LIMIT_EXCEEDED(JudgeStatusConstants.STATUS_MEMORY_LIMIT_EXCEEDED, "Memory Limit Exceeded"),
+        STATUS_RUNTIME_ERROR(JudgeStatusConstants.STATUS_RUNTIME_ERROR, "Runtime Error"),
+        STATUS_SYSTEM_ERROR(JudgeStatusConstants.STATUS_SYSTEM_ERROR, "System Error"),
+        STATUS_PENDING(JudgeStatusConstants.STATUS_PENDING, "Pending"),
+        STATUS_COMPILING(JudgeStatusConstants.STATUS_COMPILING, "Compiling"),
         // 正在等待结果
-        STATUS_JUDGING(7, "Judging"),
-        STATUS_PARTIAL_ACCEPTED(8, "Partial Accepted"),
-        STATUS_SUBMITTING(9, "Submitting"),
-        STATUS_SUBMITTED_FAILED(10, "Submitted Failed"),
-        STATUS_NULL(15, "No Status");
+        STATUS_JUDGING(JudgeStatusConstants.STATUS_JUDGING, "Judging"),
+        STATUS_PARTIAL_ACCEPTED(JudgeStatusConstants.STATUS_PARTIAL_ACCEPTED, "Partial Accepted"),
+        STATUS_SUBMITTING(JudgeStatusConstants.STATUS_SUBMITTING, "Submitting"),
+        STATUS_SUBMITTED_FAILED(JudgeStatusConstants.STATUS_SUBMITTED_FAILED, "Submitted Failed"),
+        STATUS_NULL(JudgeStatusConstants.STATUS_NULL, "No Status");
 
         private final Integer status;
         private final String name;
 
-        private Judge(Integer status, String name) {
+         Judge(Integer status, String name) {
             this.status = status;
             this.name = name;
         }
@@ -158,13 +160,13 @@ public class Constants {
 
     public enum JudgeDir {
 
-        RUN_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/run"),
+        RUN_WORKPLACE_DIR(WorkingDirectoryConstants.BASE_DIR + "/run"),
 
-        TEST_CASE_DIR("/home/thackerayenoch/oj/judge/testcase"),
+        TEST_CASE_DIR(WorkingDirectoryConstants.BASE_DIR + "/testcase"),
 
-        SPJ_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/spj"),
+        SPJ_WORKPLACE_DIR(WorkingDirectoryConstants.BASE_DIR + "/spj"),
 
-        INTERACTIVE_WORKPLACE_DIR("/home/thackerayenoch/oj/judge/interactive"),
+        INTERACTIVE_WORKPLACE_DIR(WorkingDirectoryConstants.BASE_DIR + "/interactive"),
 
         TMPFS_DIR("/w");
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.GroupMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Group">
+    <!--@mbg.generated-->
+    <!--@Table `group`-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="name" jdbcType="CHAR" property="name" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
+    <result column="creator" jdbcType="BIGINT" property="creator" />
+    <result column="status" jdbcType="TINYINT" property="status" />
+    <result column="expired_time" jdbcType="TIMESTAMP" property="expiredTime" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `name`, description, creator, `status`, expired_time, create_time, update_time
+  </sql>
+
+  <select id="getGroup" resultType="com.doj.pojo.vo.AdminHomeworkGroupVO">
+      SELECT g.id, g.name, u.nickname as creator
+      FROM `group` as g
+               LEFT JOIN user_info as u ON g.creator = u.id
+      WHERE g.status = 1
+      <if test="type == 'own'">
+          AND g.creator = #{uid}
+      </if>
+  </select>
+</mapper>

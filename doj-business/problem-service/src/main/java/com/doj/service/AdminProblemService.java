@@ -2,6 +2,7 @@ package com.doj.service;
 
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
+import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import jakarta.validation.Valid;
 
@@ -17,12 +18,12 @@ public interface AdminProblemService {
      * @param offset DataTable分页的偏移量
      * @return 题目列表
      */
-    List<AdminProblemsVO> getAdminProblems(Integer offset);
+    List<AdminProblemsVO> getAdminProblems(AdminLoadProblemsDTO data);
     /**
      * Admin界面获取所有题目数量
      * @return 题目总数量
      */
-    Integer getAdminProblemsCount();
+    Integer getAdminProblemsCount(AdminLoadProblemsDTO data);
     /**
      * 更新题目状态
      * @param id 题目ID

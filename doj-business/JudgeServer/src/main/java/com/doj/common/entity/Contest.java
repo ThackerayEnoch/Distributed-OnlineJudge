@@ -14,11 +14,11 @@ import java.util.Date;
 @NoArgsConstructor
 public class Contest implements Serializable {
     private static final long serialVersionUID = 1L;
-    private Integer id;
+    private Long id;
     /**
     * 创建者id
     */
-    private Integer uid;
+    private Long uid;
     /**
     * 比赛创建者的昵称
     */
@@ -62,7 +62,7 @@ public class Contest implements Serializable {
     /**
     * 是否开启封榜
     */
-    private Byte sealRank;
+    private Boolean sealRank;
     /**
     *  	封榜起始时间，一直到比赛结束，不刷新榜单。
     */
@@ -74,15 +74,15 @@ public class Contest implements Serializable {
     /**
     * 是否可见
     */
-    private Byte visible;
+    private Boolean visible;
     /**
     * 是否打开打印功能
     */
-    private Byte openPrint;
+    private Boolean openPrint;
     /**
     * 是否开启账号限制
     */
-    private Byte openAccountLimit;
+    private Boolean openAccountLimit;
     /**
     * 账号限制规则
     */
@@ -98,11 +98,11 @@ public class Contest implements Serializable {
     /**
     * 是否开放赛外榜单
     */
-    private Byte openRank;
+    private Boolean openRank;
     /**
     * 比赛结束是否自动解除封榜,自动转换成真实榜单
     */
-    private Byte autoRealRank;
+    private Boolean autoRealRank;
         /**
      * 创建时间
      */

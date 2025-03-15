@@ -47,6 +47,9 @@
             <if test="contestId != null">
                 AND j.cid = #{contestId}
             </if>
+            <if test="contestId == null and !isAdmin">
+                AND j.cid = 0
+            </if>
             <if test="problemId != null">
                 AND j.p_id = #{problemId}
             </if>
@@ -72,7 +75,7 @@
             <if test="contestId != null">
                 AND j.cid = #{contestId}
             </if>
-            <if test="contestId == null">
+            <if test="contestId == null and !isAdmin">
                 AND j.cid = 0
             </if>
             <if test="problemId != null">

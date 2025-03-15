@@ -124,12 +124,16 @@ public class JudgeServiceImpl implements JudgeService {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                 .select(Contest::getStartTime)
                 .eq(Contest::getId, judge.getCid()));
+        ContestProblem contestProblem = contestProblemMapper.selectOne(new LambdaQueryWrapper<ContestProblem>()
+                .select(ContestProblem::getDisplayId)
+                .eq(ContestProblem::getContestId, judge.getCid())
+                .eq(ContestProblem::getProblemId, judge.getPId()));
         long time = DateUtil.between(contest.getStartTime(), judge.getCreateTime(), DateUnit.SECOND);
         ContestRecord contestRecord = ContestRecord.builder()
                 .contestId(judge.getCid())
                 .problemId(judge.getPId())
                 .userId(judge.getUId())
-                .cpid(judge.getCpid())
+                .cpid(contestProblem.getDisplayId())
                 .submitId(judge.getSubmitId())
                 .displayId(judge.getDisplayPid())
                 .nickname(judge.getNickname())

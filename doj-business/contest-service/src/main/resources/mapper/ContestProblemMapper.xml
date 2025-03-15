@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.pojo.mapper.ContestProblemMapper">
+<mapper namespace="com.doj.mapper.ContestProblemMapper">
     <resultMap id="BaseResultMap" type="com.doj.domain.ContestProblem">
         <!--@mbg.generated-->
         <!--@Table contest_problem-->
@@ -64,17 +64,18 @@
     </select>
     <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsVO">
         SELECT cp.display_id,
-               cp.problem_id,
-               IF(COUNT(cus.user_id) = 0, NULL, MAX(cus.is_solved)) AS is_solved, -- 保证无数据时返回 NULL
-               COALESCE(csp.total, 0)                               AS totalSubmit,
-               COALESCE(csp.solved, 0)                              AS totalSolved,
-               problem.title
+        cp.problem_id,
+        IF(COUNT(cus.user_id) = 0, NULL, IF(MAX(cus.status) = 1, 1, 0)) AS is_solved,-- 保证无数据时返回 NULL
+        COALESCE(csp.total, 0) AS totalSubmit,
+        COALESCE(csp.solved, 0) AS totalSolved,
+        problem.title
         FROM contest_problem AS cp
-                 LEFT JOIN problem ON problem.id = cp.problem_id
-                 LEFT JOIN contest_solved_problem AS csp
-                           ON csp.contest_id = cp.contest_id AND csp.problem_id = cp.problem_id
-                 LEFT JOIN contest_user_solved AS cus
-                           ON cus.contest_id = cp.contest_id AND cus.problem_id = cp.problem_id AND cus.user_id = #{userId}
+        LEFT JOIN problem ON problem.id = cp.problem_id
+        LEFT JOIN contest_solved_problem AS csp
+        ON csp.contest_id = cp.contest_id AND csp.problem_id = cp.problem_id
+        LEFT JOIN contest_record AS cus
+        ON cus.contest_id = cp.contest_id AND cus.problem_id = cp.problem_id AND
+        cus.user_id = #{userId}
         WHERE cp.contest_id = #{homeworkId}
         GROUP BY cp.display_id, cp.problem_id, problem.title
         ORDER BY CAST(cp.display_id AS UNSIGNED);

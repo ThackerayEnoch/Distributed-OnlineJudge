@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -38,6 +39,7 @@ public class AdminHomeworkController {
      * @since 2025/2/13 20:19
      **/
     @GetMapping("/admin/homeworks")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type, @RequestParam String searchContent) {
         return adminHomeworkService.getAdminHomeworks(offset, type,searchContent);
     }
@@ -51,6 +53,7 @@ public class AdminHomeworkController {
      * @since 2025/2/15 11:52
      **/
     @GetMapping("/admin/homeworks/count")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public Integer getAdminHomeworksCount(@NotEmpty @RequestParam String type,@RequestParam String searchContent) {
         return adminHomeworkService.getAdminHomeworksCount(type,searchContent);
     }
@@ -64,6 +67,7 @@ public class AdminHomeworkController {
      * @since 2025/2/15 11:52
      **/
     @PostMapping("/admin/homework/create/parse")
+    @PreAuthorize("hasAuthority('contest:create')")
     public List<AdminParseUsers> createHomeworkParseUsers(@RequestBody List<String> usernames) {
         return adminHomeworkService.createHomeworkParseUser(usernames);
     }
@@ -77,6 +81,7 @@ public class AdminHomeworkController {
      * @since 2025/2/15 11:55
      **/
     @GetMapping("/admin/homework/create/group")
+    @PreAuthorize("hasAuthority('contest:create')")
     public List<AdminHomeworkGroupVO> createHomeworkParseUsersGroup(@RequestParam String type) {
         return adminHomeworkService.createHomeworkParseUserGroup(type);
     }
@@ -90,6 +95,7 @@ public class AdminHomeworkController {
      * @since 2025/2/15 14:03
      **/
     @PostMapping("/admin/homework/create")
+    @PreAuthorize("hasAuthority('contest:create')")
     public String createHomework(@Valid @RequestBody CreateHomeworkDTO data) {
         return adminHomeworkService.createHomework(data);
     }
@@ -103,6 +109,7 @@ public class AdminHomeworkController {
      * @since 2025/2/16 20:42
      **/
     @GetMapping("/admin/homework")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public AdminHomeworkVO getAdminHomework(@RequestParam Long id) {
         return adminHomeworkService.getAdminHomework(id);
     }
@@ -116,6 +123,7 @@ public class AdminHomeworkController {
      * @since 2025/2/16 20:43
      **/
     @PutMapping("/admin/homework")
+    @PreAuthorize("hasAuthority('contest:update')")
     public String updateAdminHomework(@Valid @RequestBody CreateHomeworkDTO data) {
         return adminHomeworkService.updateAdminHomework(data);
     }
@@ -128,6 +136,7 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:02
      **/
     @GetMapping("/admin/homework/all-problems")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public List<AdminAllProblemVO> getAdminHomeworkProblems(@RequestParam Integer offset, @RequestParam String type, @RequestParam String content) {
         return adminHomeworkService.getAdminHomeworkAllProblems(offset, type, content);
     }
@@ -139,6 +148,7 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:03
      **/
     @GetMapping("/admin/homework/problems/count")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public Integer getAdminHomeworkProblemsCount(@RequestParam String type, @RequestParam String content) {
         return adminHomeworkService.getAdminHomeworkProblemsCount(type, content);
     }
@@ -150,47 +160,10 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:03
      **/
     @GetMapping("/admin/homework/problems")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public List<AdminProblemVO> getAdminHomeworkProblems(@RequestParam Long id) {
         return adminHomeworkService.getAdminHomeworkProblems(id);
     }
-
-    /**
-     * 添加作业题目
-     *
-     * @param data 选中题目数据
-     * @author ThackerayEnoch
-     * @since 2025/2/18 21:39
-     **/
-    @PostMapping("/admin/homework/problems")
-    public String addAdminHomeworkProblems(@Valid @RequestBody AdminAddContestProblems data) {
-        return adminHomeworkService.addAdminHomeworkProblems(data.getId(), data.getProblems());
-    }
-
-    /**
-     * 更新作业题目顺序
-     *
-     * @param data 顺序数据
-     * @author ThackerayEnoch
-     * @since 2025/2/18 21:40
-     **/
-    @PutMapping("/admin/homework/problems")
-    public String updateAdminHomeworkProblems(@Valid @RequestBody AdminUpdateContestProblemDTO data) {
-        return adminHomeworkService.updateAdminHomeworkProblems(data.getId(), data.getProblems());
-    }
-
-    /**
-     * 删除作业中的题目
-     *
-     * @param cid 作业id
-     * @param pid 题目id
-     * @author ThackerayEnoch
-     * @since 2025/2/18 21:40
-     **/
-    @DeleteMapping("/admin/homework/problems/{cid}/{pid}")
-    public String deleteAdminHomeworkProblems(@PathVariable Long cid, @PathVariable Long pid) {
-        return adminHomeworkService.deleteAdminHomeworkProblems(cid, pid);
-    }
-
     /**
      * 获取作业统计信息
      * @param cid 作业id
@@ -198,6 +171,7 @@ public class AdminHomeworkController {
      * @since 2025/2/26 13:52
      **/
     @GetMapping("/admin/homework/statistics")
+    @PreAuthorize("hasAuthority('contest:view:all')")
     public StatVO getHomeworkStatistics(@RequestParam Long cid) {
         return adminHomeworkService.getHomeworkStatistics(cid);
     }
@@ -208,6 +182,7 @@ public class AdminHomeworkController {
      * @since 2025/2/26 13:52
      **/
     @PutMapping("/admin/homework/status")
+    @PreAuthorize("hasAuthority('contest:update')")
     public String updateHomeworkStatus(@Valid @RequestBody AdminContestStatusUpdateDTO data) {
         return adminHomeworkService.updateHomeworkStatus(data);
     }

@@ -34,6 +34,7 @@ public class CreateHomeworkDTO {
     @NotNull(message = "必须选择是否开启查重")
     private Boolean duplicateCheck;
     private List<Long> languages;
+    private List<AdminProblemDisplay> problems;
     private Long groupId;
     private List<String> users;
     @NotNull(message = "作业开始时间不能为空")

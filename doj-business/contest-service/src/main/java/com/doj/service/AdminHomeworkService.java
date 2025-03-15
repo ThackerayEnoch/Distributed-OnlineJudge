@@ -34,11 +34,6 @@ public interface AdminHomeworkService {
 
     List<AdminProblemVO> getAdminHomeworkProblems(Long id);
 
-    String addAdminHomeworkProblems(Long id, List<Long> problemIds);
-
-    String updateAdminHomeworkProblems( Long id, List<AdminUpdateContestProblemEntityDTO> problems);
-
-    String deleteAdminHomeworkProblems(Long id, Long problemId);
 
     StatVO getHomeworkStatistics(Long cid);
 

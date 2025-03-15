@@ -19,7 +19,6 @@ public interface ContestProblemMapper extends BaseMapper<ContestProblem> {
     List<AdminAllProblemVO> getAdminHomeworkAllProblems(@Param("limit") Integer limit, @Param("offset") Integer offset, @Param("uid") Long uid, @Param("content") String content, @Param("type") String type);
 
     List<AdminProblemVO> getAdminHomeworkProblems(Long contestId);
-
     List<AdminContestProblemBO> getAdminContestProblems(Long contestId);
     List<HomeworkProblemsVO> searchProblemsByHomeworkId(@Param("homeworkId")Long homeworkId, @Param("userId") Long userId);
 }

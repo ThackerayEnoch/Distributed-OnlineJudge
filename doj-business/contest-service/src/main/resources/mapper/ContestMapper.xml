@@ -67,8 +67,8 @@
                             FROM contest_problem
                             GROUP BY contest_id) AS cp ON cp.contest_id = c.id
                  LEFT JOIN (SELECT contest_id, user_id, COUNT(DISTINCT problem_id) AS solved
-                            FROM contest_user_solved
-                            WHERE is_solved = 1
+                            FROM contest_record
+                            WHERE status = 1
                             GROUP BY contest_id, user_id) AS cus ON cus.contest_id = c.id AND cus.user_id = #{uid}
         WHERE c.visible = 1
         <if test="type == 'own'">

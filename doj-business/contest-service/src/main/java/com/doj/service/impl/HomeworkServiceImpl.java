@@ -1,19 +1,12 @@
 package com.doj.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.doj.constant.Constants;
-import com.doj.constant.JudgeConstants;
 import com.doj.domain.ContestProblem;
 import com.doj.domain.ContestRecord;
-import com.doj.domain.ContestUserSolved;
 import com.doj.domain.UserInfo;
 import com.doj.enums.impl.ContestStatusEnum;
-import com.doj.enums.impl.JudgeStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.ContestMapper;
 import com.doj.mapper.ContestProblemMapper;
-import com.doj.mapper.ContestRecordMapper;
-import com.doj.mapper.ContestUserSolvedMapper;
 import com.doj.pojo.dao.ContestCacheMapperService;
 import com.doj.pojo.vo.HomeworkProblemsVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
@@ -24,16 +17,13 @@ import com.doj.pojo.vo.Rank.RankVO;
 import com.doj.pojo.vo.Rank.UserProblemData;
 import com.doj.service.HomeworkService;
 import com.doj.util.AuthUtils;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.concurrent.*;
 import java.util.stream.Collectors;
 
 /**
@@ -48,7 +38,6 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 public class HomeworkServiceImpl implements HomeworkService {
 
-    private final ContestUserSolvedMapper contestUserSolvedMapper;
     private ContestMapper contestMapper;
     private ContestProblemMapper contestProblemMapper;
     private final ContestCacheMapperService contestCacheMapperService;
@@ -117,21 +106,21 @@ public class HomeworkServiceImpl implements HomeworkService {
                     .toList();
             contestRecords.removeIf(userSolved::contains);
             Map<Long, ProblemData> problemMap = new HashMap<>();
+            for (ContestProblem contestProblem : contestProblems) {
+                problemMap.put(contestProblem.getProblemId(), ProblemData.builder()
+                        .problemId(contestProblem.getProblemId())
+                        .displayId(contestProblem.getDisplayId())
+                        .isSolved(false)
+                        .tries(0)
+                        .solvedTime(0)
+                        .build());
+            }
             int solvedCount = 0;
             for (ContestRecord record : userSolved) {
                 if (record.getStatus() == 0) {
                     continue;
                 }
                 ProblemData problemData = problemMap.get(record.getProblemId());
-                if (ObjectUtils.isEmpty(problemData)) {
-                    problemData = ProblemData.builder()
-                            .problemId(record.getProblemId())
-                            .displayId(problemIdToDisplayId.get(record.getProblemId()))
-                            .isSolved(false)
-                            .tries(0)
-                            .solvedTime(0)
-                            .build();
-                }
                 if (problemData.getIsSolved()) {
                     continue;
                 }

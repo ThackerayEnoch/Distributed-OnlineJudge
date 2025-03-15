@@ -39,7 +39,9 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
         Pair<Boolean, APIException> pair = new Pair<>(true, null);
         if (!ObjectUtils.isEmpty(contestId)) {
-            Contest contest = contestMapper.selectById(contestId);
+            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
+                .eq(Contest::getId, contestId)
+                .select(Contest::getAuth));
             // 题目存在
             boolean problemExist = contestProblemMapper.exists(new LambdaQueryWrapper<>(ContestProblem.class)
                     .eq(ContestProblem::getContestId, contestId)
@@ -77,7 +79,9 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
 
     @Override
     public Pair<Boolean, APIException> contestTimeCheck(Long contestId) {
-        Contest contest = contestMapper.selectById(contestId);
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
+                .eq(Contest::getId, contestId)
+                .select(Contest::getStartTime));
         // contest非空
         if (ObjectUtils.isEmpty(contest)) {
             return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
@@ -92,7 +96,9 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     @Override
     @Cacheable(value = "contestAccessCheck", key = "#contestId + ':' + #userId")
     public Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId) {
-        Contest contest = contestMapper.selectById(contestId);
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
+                .eq(Contest::getId, contestId)
+                .select(Contest::getAuth));
         if(ObjectUtils.isEmpty(contest)) {
             return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
         }

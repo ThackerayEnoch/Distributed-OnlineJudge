@@ -31,7 +31,7 @@ public class PermController {
      * @return 权限项数组
      * @author ThackerayEnoch
      **/
-    @PreAuthorize("hasAuthority('perm:read')")
+    @PreAuthorize("hasAuthority('perm:view')")
     @GetMapping("/perms")
     public List<PermsVO> getPerms( @NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
         return permService.getPerms(type,parentId);
@@ -42,7 +42,7 @@ public class PermController {
      * @author ThackerayEnoch
      * @since 2025/2/1 17:10
      **/
-    @PreAuthorize("hasAuthority('perm:read')")
+    @PreAuthorize("hasAuthority('perm:view')")
     @GetMapping("/perm")
     public List<Perm>  getPerm(@NotNull @RequestParam String context,@NotBlank @RequestParam String type) {
         return permService.getPerm(context,type);
@@ -53,7 +53,7 @@ public class PermController {
      * @return 权限项数量
      * @author ThackerayEnoch
      */
-    @PreAuthorize("hasAuthority('perm:read')")
+    @PreAuthorize("hasAuthority('perm:view')")
     @GetMapping("/perms/count")
     public Integer getPermsCount(@NotBlank @RequestParam String type,@NotNull @RequestParam String parentId) {
         return permService.getPermsCount(type,parentId);

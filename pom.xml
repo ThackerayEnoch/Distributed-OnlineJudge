@@ -22,7 +22,6 @@
         <module>doj-common/common-core</module>
         <module>cloud-iaas/auth-server</module>
         <module>cloud-iaas/gateway-server</module>
-        <module>doj-business/demo-service</module>
     </modules>
     <!--版本号管理-->
     <properties>

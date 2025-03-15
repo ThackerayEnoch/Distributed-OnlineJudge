@@ -13,6 +13,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -71,31 +72,33 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
 
     @Override
     public List<ContestRecord> contestRecordCache(Long contestId) {
-        // 1️⃣ 生成 Redis 缓存 Key
+        // Redis 缓存 Key
         String cacheKey = CONTEST_RECORD_CACHE_PREFIX + contestId;
-        // 2️⃣ 从数据库获取最新提交的 ID 列表
+        // 从数据库获取最新提交的 ID 列表
         List<Long> realTimeIds = contestMapper.getRealTimeSubmitIds(contestId);
         if (realTimeIds.isEmpty()) {
             return Collections.emptyList();
         }
-        // 3️⃣ 获取 Redis 中已有的缓存记录 ID
+        // 获取 Redis 中已有的缓存记录 ID
         Set<Long> cachedIds = redisTemplate.opsForHash().keys(cacheKey)
                 .stream()
                 .map(o -> Long.parseLong((String) o))
                 .collect(Collectors.toSet());
-        // 4️⃣ 计算未缓存的 ID 列表
+        // 计算未缓存的 ID 列表
         List<Long> uncachedRecordIds = realTimeIds.stream()
                 .filter(id -> !cachedIds.contains(id))
                 .toList();
-        // 5️⃣ 查询数据库并存入 Redis（如果有未缓存的数据）
+        // 查询数据库并存入 Redis（如果有未缓存的数据）
         if (!uncachedRecordIds.isEmpty()) {
             List<ContestRecord> records = contestRecordMapper.selectByIds(uncachedRecordIds);
             // 转换成 Map<Long, ContestRecord> 存入 Redis，避免 Key 类型问题
             Map<String, ContestRecord> cacheMap = records.stream()
                     .collect(Collectors.toMap(record -> record.getId().toString(), r -> r));
             redisTemplate.opsForHash().putAll(cacheKey, cacheMap);
+            // 设置缓存时间为20分钟
+            redisTemplate.expire(cacheKey, 20, TimeUnit.MINUTES);
         }
-        // 6️⃣ 返回最终的缓存数据（确保是按 submitId 排序）
+        // 返回最终的缓存数据
         ObjectMapper objectMapper = new ObjectMapper();
 
         return redisTemplate.opsForHash().values(cacheKey)

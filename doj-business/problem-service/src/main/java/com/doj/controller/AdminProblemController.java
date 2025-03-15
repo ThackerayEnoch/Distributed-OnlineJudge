@@ -62,7 +62,7 @@ public class AdminProblemController {
      * @since 2025/2/7 13:08
      **/
     @PutMapping("/admin/problem/{id}/status")
-    @PreAuthorize("hasAuthority('problem:update:all')")
+    @PreAuthorize("hasAuthority('problem:update')")
     public String updateProblemStatus(@PathVariable Long id, @RequestBody AdminProblemStatusDTO status) {
         return adminProblemService.updateProblemStatus(id, status.getStatus());
     }
@@ -118,7 +118,7 @@ public class AdminProblemController {
      * @since 2025/2/10 12:24
      **/
     @PutMapping("/admin/problem/{id}")
-    @PreAuthorize("hasAuthority('problem:update:all')")
+    @PreAuthorize("hasAuthority('problem:update')")
     public String updateProblem(@PathVariable Long id, @RequestBody @Valid AdminCreateProblemDTO problem) {
         return adminProblemService.updateProblem(id, problem);
     }

@@ -6,6 +6,7 @@ import com.doj.pojo.vo.JudgeMonitorVO;
 import com.doj.pojo.vo.ServerInfoMetricsVO;
 import com.doj.service.MetricsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -28,6 +29,7 @@ public class MetricsController {
      * @since 2025/2/27 21:52
      **/
     @GetMapping("/dashboard/metrics/server")
+    @PreAuthorize("hasAuthority('metrics:view')")
     public ServerInfoMetricsVO getMetrics() {
        return metricsService.getMetrics();
     }
@@ -37,6 +39,7 @@ public class MetricsController {
      * @since 2025/3/1 13:08
      **/
     @GetMapping("/dashboard/metrics/judge")
+    @PreAuthorize("hasAuthority('metrics:view')")
     public JudgeMonitorVO getJudgeMonitor() {
         return metricsService.getJudgeMonitor();
     }
@@ -46,6 +49,7 @@ public class MetricsController {
      * @since 2025/3/1 14:53
      **/
     @GetMapping("/dashboard/errors")
+    @PreAuthorize("hasAuthority('metrics:view')")
     public List<ErrorVO> getErrors(){
         return metricsService.getErrors();
     }
@@ -55,6 +59,7 @@ public class MetricsController {
      * @since 2025/3/1 14:54
      **/
     @GetMapping("/dashboard/error")
+    @PreAuthorize("hasAuthority('metrics:view')")
     public LogError getErrorInfo(@RequestParam("id") Long id){
         return metricsService.getErrorInfo(id);
     }

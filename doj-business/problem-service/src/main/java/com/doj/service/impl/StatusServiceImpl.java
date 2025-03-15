@@ -2,6 +2,8 @@ package com.doj.service.impl;
 
 import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.domain.Contest;
 import com.doj.domain.JudgeCase;
 import com.doj.exception.APIException;
@@ -59,6 +61,7 @@ public class StatusServiceImpl implements StatusService {
         } else if (!Objects.equals(statusListDTO.getType(), "own")) {
             uid = null;
         }
+        boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
         // 解析status参数
         List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
                 .map(String::trim)
@@ -72,8 +75,22 @@ public class StatusServiceImpl implements StatusService {
                 })
                 .filter(Objects::nonNull)
                 .toList();
-        return judgeMapper.getStatusPage(statusListDTO.getCurrentPage(), pageSize, statusListDTO.getContestId(),
-                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList);
+        List<StatusVO> result = judgeMapper.getStatusPage(statusListDTO.getCurrentPage(), pageSize, statusListDTO.getContestId(),
+                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList,isAdmin);
+        if (ObjectUtils.isNotEmpty(statusListDTO.getContestId()) && statusListDTO.getContestId() >= 1) {
+            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                    .eq(Contest::getId, statusListDTO.getContestId())
+                    .select(Contest::getOpenCaseResult, Contest::getCodeShare));
+            for (StatusVO statusVO : result) {
+                statusVO.setShare(contest.getCodeShare());
+            }
+        }
+        result.forEach(statusVO -> {
+            if (AuthUtils.getLoginUserPerms().contains("judge:view:all")) {
+                statusVO.setShare(true);
+            }
+        });
+        return result;
     }
 
     /**
@@ -100,6 +117,7 @@ public class StatusServiceImpl implements StatusService {
         } else if (!Objects.equals(statusListDTO.getType(), "own")) {
             uid = null;
         }
+        boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
         // 解析status参数
         List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
                 .map(String::trim)
@@ -114,7 +132,7 @@ public class StatusServiceImpl implements StatusService {
                 .filter(Objects::nonNull)
                 .toList();
         return judgeMapper.getStatusCount(statusListDTO.getContestId(),
-                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList);
+                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList,isAdmin);
     }
 
     /**
@@ -129,7 +147,7 @@ public class StatusServiceImpl implements StatusService {
         Set<String> perms = AuthUtils.getLoginUserPerms();
         StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
-        if (ObjectUtils.isNotEmpty(judge.getCId())&&judge.getCId()!=0) {
+        if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() != 0) {
             Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(judge.getCId(), uid);
             if (!check.getKey()) {
                 throw check.getValue();

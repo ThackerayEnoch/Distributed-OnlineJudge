@@ -134,9 +134,9 @@ public class RemoteJudgeGetResult {
                                 remoteJudgeDTO.getCid(),
                                 Long.valueOf(remoteJudgeDTO.getUid()),
                                 remoteJudgeDTO.getPid(),
-                                remoteJudgeDTO.getGid(),
                                 score,
-                                finalJudgeRes.getCreateTime());
+                                time,
+                                false);
 
                     } else {
                         judgeEntityService.updateById(finalJudgeRes);
@@ -146,9 +146,8 @@ public class RemoteJudgeGetResult {
                                 remoteJudgeDTO.getCid(),
                                 Long.valueOf(remoteJudgeDTO.getUid()),
                                 remoteJudgeDTO.getPid(),
-                                remoteJudgeDTO.getGid(),
-                                null,
-                                null);
+                                null,null,
+                                false);
                     }
 
                     Future future = futureTaskMap.get(key);

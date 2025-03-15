@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.doj.mapper.ProblemStatisticsMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.ProblemStatistics">
+<mapper namespace="com.doj.pojo.mapper.ProblemStatisticsMapper">
+  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.ProblemStatistics">
     <!--@mbg.generated-->
     <!--@Table problem_statistics-->
     <id column="id" jdbcType="BIGINT" property="id" />
@@ -98,5 +98,18 @@
     <foreach close=")" collection="list" item="item" open="(" separator=", ">
       #{item.id,jdbcType=BIGINT}
     </foreach>
+  </update>
+
+  <update id="rejudgeUpdateProblemStatistics" parameterType="com.doj.pojo.dto.ProblemStatisticsDTO">
+      UPDATE problem_statistics
+      SET ac_count         = GREATEST(0, ac_count - COALESCE(#{dto.acCount}, 0)),
+          wa_count         = GREATEST(0, wa_count - COALESCE(#{dto.waCount}, 0)),
+          tle_count        = GREATEST(0, tle_count - COALESCE(#{dto.tleCount}, 0)),
+          mle_count        = GREATEST(0, mle_count - COALESCE(#{dto.mleCount}, 0)),
+          re_count         = GREATEST(0, re_count - COALESCE(#{dto.reCount}, 0)),
+          ce_count         = GREATEST(0, ce_count - COALESCE(#{dto.ceCount}, 0)),
+          submission_count = GREATEST(0, submission_count - COALESCE(#{dto.submissionCount}, 0)),
+          other_count      = GREATEST(0, other_count - COALESCE(#{dto.otherCount}, 0))
+      WHERE problem_id = #{dto.problemId};
   </update>
 </mapper>

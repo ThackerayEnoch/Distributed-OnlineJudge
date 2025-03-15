@@ -69,9 +69,8 @@ public class RemoteJudgeToSubmit {
                     remoteJudgeDTO.getCid(),
                     Long.valueOf(remoteJudgeDTO.getUid()),
                     remoteJudgeDTO.getPid(),
-                    remoteJudgeDTO.getGid(),
-                    null,
-                    null);
+                    null,null,
+                                false);
             return false;
         }
 

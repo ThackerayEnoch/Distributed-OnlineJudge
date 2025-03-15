@@ -1,5 +1,6 @@
 package com.doj.pojo.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -14,6 +15,7 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 public class SubmitJudgeDTO {
     @NotNull(message = "题目id不能为空")
+    @Min(value = 1000,message = "题目id不能小于0")
     private Long pid;
 
     @NotBlank(message = "代码语言选择不能为空")
@@ -23,6 +25,7 @@ public class SubmitJudgeDTO {
     private String code;
 
     @NotNull(message = "提交的比赛id所属不能为空，若并非比赛提交，请设置为0")
+    @Min(value = 0,message = "比赛id不能小于0")
     private Long cid;
 
     private Long tid;

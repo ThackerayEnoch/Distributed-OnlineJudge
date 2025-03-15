@@ -4,12 +4,12 @@
   <resultMap id="BaseResultMap" type="com.doj.pojo.domain.ContestRecord">
     <!--@mbg.generated-->
     <!--@Table contest_record-->
-    <id column="id" jdbcType="INTEGER" property="id" />
-    <result column="cid" jdbcType="INTEGER" property="cid" />
-    <result column="uid" jdbcType="INTEGER" property="uid" />
-    <result column="pid" jdbcType="INTEGER" property="pid" />
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
     <result column="cpid" jdbcType="INTEGER" property="cpid" />
-    <result column="submit_id" jdbcType="INTEGER" property="submitId" />
+    <result column="submit_id" jdbcType="BIGINT" property="submitId" />
     <result column="display_id" jdbcType="CHAR" property="displayId" />
     <result column="nickname" jdbcType="CHAR" property="nickname" />
     <result column="status" jdbcType="INTEGER" property="status" />
@@ -23,7 +23,7 @@
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, cid, `uid`, pid, cpid, submit_id, display_id, nickname, `status`, submit_time, 
+    id, contest_id,problem_id,user_id, cpid, submit_id, display_id, nickname, `status`, submit_time,
     `time`, score, use_time, `checked`, create_time, update_time
   </sql>
 </mapper>

@@ -6,6 +6,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
 
@@ -13,9 +14,10 @@ import java.util.Date;
 @AllArgsConstructor
 @NoArgsConstructor
 public class ContestRecord implements Serializable {
+    @Serial
     private static final long serialVersionUID = 1L;
     @TableId(type = IdType.AUTO)
-    private Integer id;
+    private Long id;
     /**
     * 比赛id
     */
@@ -39,7 +41,7 @@ public class ContestRecord implements Serializable {
     /**
     * 提交id，用于可重判
     */
-    private Integer submitId;
+    private Long submitId;
     /**
     * 比赛展示的id
     */
@@ -55,7 +57,7 @@ public class ContestRecord implements Serializable {
     /**
     * 提交时间，为提交时间减去比赛时间，时间戳
     */
-    private Date time;
+    private Integer time;
     /**
     * OI比赛得分
     */
@@ -67,7 +69,7 @@ public class ContestRecord implements Serializable {
     /**
     * AC是否已校验
     */
-    private Byte checked;
+    private Boolean checked;
     private Date createTime;
     private Date updateTime;
 }

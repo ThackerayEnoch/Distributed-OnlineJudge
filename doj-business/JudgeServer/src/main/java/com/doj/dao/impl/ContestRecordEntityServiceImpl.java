@@ -59,8 +59,8 @@ public class ContestRecordEntityServiceImpl extends ServiceImpl<ContestRecordMap
         }
 
         updateWrapper.set("use_time", useTime);
-
-        updateWrapper.eq("submit_id", submitId); // submit_id一定只有一个
+         // submit_id一定只有一个
+        updateWrapper.eq("submit_id", submitId);
         boolean isOk = update(null, updateWrapper);
         if (!isOk) {
             String log = String.format("[contest_record] update contest record failed, submit_id:%s, status:%s, score:%s, useTime:%s",

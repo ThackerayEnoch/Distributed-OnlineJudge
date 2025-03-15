@@ -2,17 +2,22 @@ package com.doj.pojo.vo;
 
 import lombok.Data;
 
+import java.io.Serial;
+import java.io.Serializable;
+import java.util.Date;
+
 @Data
-public class HomeworkSummaryVO {
+public class HomeworkSummaryVO implements Serializable {
+    @Serial
+    private static final long serialVersionUID = 1L;
     private Long id;
     private String nickname;
     private String title;
-    private Long type;
+    private Integer type;
     private String description;
     private Integer auth;
     private Integer total;
-    private Integer solved;
-    private String startTime;
-    private String endTime;
-    private String updateTime;
+    private Date startTime;
+    private Date endTime;
+    private Date updateTime;
 }

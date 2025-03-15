@@ -10,10 +10,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.util.List;
-
-import com.doj.pojo.vo.HomeworkProblemsStatusVO;
-import com.doj.pojo.vo.PersonalHomeworkProblemsVO;
+import com.doj.pojo.vo.HomeworkProblemsVO;
 
 @Mapper
 public interface ContestProblemMapper extends BaseMapper<ContestProblem> {
@@ -24,6 +21,5 @@ public interface ContestProblemMapper extends BaseMapper<ContestProblem> {
     List<AdminProblemVO> getAdminHomeworkProblems(Long contestId);
 
     List<AdminContestProblemBO> getAdminContestProblems(Long contestId);
-    List<PersonalHomeworkProblemsVO> searchProblemsByHomeworkId(Long homeworkId, int userId);
-    List<HomeworkProblemsStatusVO> searchProblemsStatusByHomeworkId(Long homeworkId);
+    List<HomeworkProblemsVO> searchProblemsByHomeworkId(@Param("homeworkId")Long homeworkId, @Param("userId") Long userId);
 }

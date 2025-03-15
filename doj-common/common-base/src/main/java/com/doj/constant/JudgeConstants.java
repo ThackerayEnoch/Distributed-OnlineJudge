@@ -1,5 +1,7 @@
 package com.doj.constant;
 
+import java.util.List;
+
 public interface JudgeConstants {
     int NOT_SUBMITTED = -10;
     int SUBMITTED_UNKNOWN_RESULT = -5;
@@ -20,5 +22,6 @@ public interface JudgeConstants {
     int SUBMITTED_FAILED = 10;
     int NULL = 15;
     int JUDGE_SERVER_SUBMIT_PREFIX = -1002;
+    static List<Integer> PENALTY_STATUS = List.of(WRONG_ANSWER, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED, RUNTIME_ERROR, PRESENTATION_ERROR);
 }
 

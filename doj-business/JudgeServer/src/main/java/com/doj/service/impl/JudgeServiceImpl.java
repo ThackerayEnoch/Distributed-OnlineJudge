@@ -59,15 +59,15 @@ public class JudgeServiceImpl implements JudgeService {
         boolean isUpdatedOk = judgeEntityService.update(judgeUpdateWrapper);
 
         // 没更新成功，则可能表示该评测被取消 或者 judge记录被删除了，则结束评测
-        if (!isUpdatedOk){
+        if (!isUpdatedOk) {
             judgeContext.updateOtherTable(judge.getSubmitId(),
                     Constants.Judge.STATUS_CANCELLED.getStatus(),
                     judge.getCid(),
                     judge.getUId(),
                     judge.getPId(),
-                    judge.getGid(),
+                    0,
                     null,
-                    null);
+                    false);
             return;
         }
 
@@ -106,9 +106,9 @@ public class JudgeServiceImpl implements JudgeService {
                     judge.getCid(),
                     judge.getUId(),
                     judge.getPId(),
-                    judge.getGid(),
                     finalJudgeRes.getScore(),
-                    finalJudgeRes.getCreateTime());
+                    finalJudgeRes.getTime(),
+                    judge.getIsRejudge());
         }
     }
 
@@ -128,15 +128,14 @@ public class JudgeServiceImpl implements JudgeService {
                 .ne("status", Constants.Judge.STATUS_CANCELLED.getStatus());
         boolean isUpdatedOk = judgeEntityService.update(judgeUpdateWrapper);
         // 没更新成功，则可能表示该评测被取消 或者 judge记录被删除了，则结束评测
-        if (!isUpdatedOk){
+        if (!isUpdatedOk) {
             judgeContext.updateOtherTable(judge.getSubmitId(),
                     Constants.Judge.STATUS_CANCELLED.getStatus(),
                     judge.getCid(),
                     judge.getUId(),
                     judge.getPId(),
-                    judge.getGid(),
-                    null,
-                    null);
+                    null, null,
+                    false);
             return;
         }
         remoteJudgeContext.judge(toJudgeDTO);

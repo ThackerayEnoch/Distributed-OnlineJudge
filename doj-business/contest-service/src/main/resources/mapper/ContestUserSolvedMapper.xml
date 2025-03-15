@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestUserSolvedMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestUserSolved">
+    <!--@mbg.generated-->
+    <!--@Table contest_user_solved-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="is_solved" jdbcType="BOOLEAN" property="isSolved" />
+    <result column="solved_submit_id" jdbcType="BIGINT" property="solvedSubmitId" />
+    <result column="solved_time" jdbcType="INTEGER" property="solvedTime" />
+    <result column="score" jdbcType="INTEGER" property="score" />
+    <result column="tries" jdbcType="INTEGER" property="tries" />
+    <result column="penalty" jdbcType="INTEGER" property="penalty" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, contest_id, problem_id, user_id, is_solved, solved_submit_id, solved_time, score, 
+    tries, penalty
+  </sql>
+  <update id="updateBatch" parameterType="java.util.List">
+    <!--@mbg.generated-->
+    update contest_user_solved
+    <trim prefix="set" suffixOverrides=",">
+      <trim prefix="contest_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.contestId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="problem_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.problemId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="user_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.userId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="is_solved = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.isSolved,jdbcType=BOOLEAN}
+        </foreach>
+      </trim>
+      <trim prefix="solved_submit_id = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.solvedSubmitId,jdbcType=BIGINT}
+        </foreach>
+      </trim>
+      <trim prefix="solved_time = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.solvedTime,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="score = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.score,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="tries = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.tries,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+      <trim prefix="penalty = case" suffix="end,">
+        <foreach collection="list" index="index" item="item">
+          when id = #{item.id,jdbcType=BIGINT} then #{item.penalty,jdbcType=INTEGER}
+        </foreach>
+      </trim>
+    </trim>
+    where id in
+    <foreach close=")" collection="list" item="item" open="(" separator=", ">
+      #{item.id,jdbcType=BIGINT}
+    </foreach>
+  </update>
+</mapper>

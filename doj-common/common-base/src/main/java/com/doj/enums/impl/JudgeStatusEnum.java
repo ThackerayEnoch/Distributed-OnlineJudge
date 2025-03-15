@@ -12,6 +12,8 @@ public enum JudgeStatusEnum implements BaseStatusEnum {
     TOKEN_EXPIRED(12002,"token已过期"),
     JUDGE_NOT_FOUND(12003,"判题记录不存在"),
     REJUDGE_TYPE_NOT_SUPPORT(12004,"重判类型不支持"),
+    PARAM_REQUIRED(12005,"必要参数不能为空"),
+    INVALID_PARAM(12006,"非法参数"),
     ;
     @EnumValue
     private final int code;

@@ -1,10 +1,13 @@
 package com.doj.service.impl;
 
+import cn.hutool.core.date.DateUnit;
+import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.doj.constant.*;
 import com.doj.dao.JudgeEntityService;
 import com.doj.dao.JudgeServerEntityService;
@@ -16,6 +19,7 @@ import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.model.ResultData;
 import com.doj.pojo.domain.*;
+import com.doj.pojo.dto.ProblemStatisticsDTO;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.pojo.dto.ToJudgeDTO;
@@ -24,6 +28,7 @@ import com.doj.service.JudgeMQSender;
 import com.doj.service.JudgeService;
 import com.doj.util.AuthUtils;
 import com.doj.utils.IpUtils;
+import com.doj.utils.JudgeAccessUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -49,57 +54,27 @@ import java.util.stream.Collectors;
 @Transactional
 public class JudgeServiceImpl implements JudgeService {
 
-    private static final Logger log = LoggerFactory.getLogger(JudgeServiceImpl.class);
     private final ContestMapper contestMapper;
     private final JudgeMQSender judgeMQSender;
-    private final ProblemMapper problemMapper;
+    private final JudgeAccessUtil judgeAccessUtil;
     private final JudgeEntityService judgeEntityService;
     private final UserInfoEntityService userInfoEntityService;
     private final ContestSolvedProblemMapper contestSolvedProblemMapper;
-    private final ContestUserSolvedMapper contestUserSolvedMapper;
+    private final RedisTemplate<String, ContestRecord> redisTemplate;
     private final UserSolvedProblemMapper userSolvedProblemMapper;
     private final ProblemStatisticsMapper problemStatisticsMapper;
+    private final ContestRecordMapper contestRecordMapper;
+    private final ContestProblemMapper contestProblemMapper;
     @Value("${judge.token}")
     private String judgeToken;
 
 
     @Override
-    public ResultData<Judge> submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request) {
+    public String submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request) {
+        // 合法性检查
+        judgeAccessUtil.validateSubmissionInfo(judgeDto);
+        // 获取用户ID
         Long uid = AuthUtils.getLoginUserId();
-        Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(uid)) {
-            throw new APIException(CommonStatusEnum.UNAUTHORIZED, "无效Token");
-        }
-        // 权限校验，即用户有没有权限提交竞赛题目
-        if (ObjectUtils.isNotEmpty(judgeDto.getCid()) && judgeDto.getCid() != 0) {
-            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                    .eq(Contest::getId, judgeDto.getCid())
-                    .select(Contest::getAuth, Contest::getStartTime, Contest::getEndTime));
-            Date now = new Date();
-            if (now.before(contest.getStartTime())) {
-                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
-            } else if (now.after(contest.getEndTime())) {
-                throw new APIException(ContestStatusEnum.CONTEST_END);
-            }
-            if (!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
-                throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED);
-            }
-        }
-        // 题目权限校验，隐藏题目不支持普通用户提交，OI模式和特判和交互正在开发中，不支持提交
-        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode)
-                .eq(Problem::getId, judgeDto.getPid()));
-        if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
-        }
-        // 正在开发中的功能不支持提交
-        if (problem.getType() == ProblemConstants.PROBLEM_TYPE_OI) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "OI模式正在开发中，暂不支持提交");
-        }
-        if (Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_SPJ) || Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_INTERACTIVE)) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "特判和交互判题正在开发中，暂不支持提交");
-        }
-
         // 数据库查询用户信息和获取请求Request
         UserInfo userInfo = userInfoEntityService.getBaseMapper().selectOne(new LambdaQueryWrapper<UserInfo>()
                 .select(UserInfo::getNickname)
@@ -114,6 +89,7 @@ public class JudgeServiceImpl implements JudgeService {
                 .setNickname(userInfo.getNickname())
                 .setStatus(Constants.Judge.STATUS_PENDING.getStatus())
                 .setShare(false)
+                .setIsRejudge(false)
                 .setTime(0)
                 .setMemory(0)
                 .setLength(judgeDto.getCode().getBytes(StandardCharsets.UTF_8).length)
@@ -124,8 +100,11 @@ public class JudgeServiceImpl implements JudgeService {
                 .setUpdateTime(new Date());
         // 保存到数据库
         judgeEntityService.save(judge);
+        if (judge.getCid() != 0) {
+            // 初始化比赛记录
+            initContestRecord(judge);
+        }
         // 构建ToJudgeDTO
-
         ToJudgeDTO toJudgeDTO = ToJudgeDTO.builder()
                 .judge(judge)
                 .token(judgeToken)
@@ -138,7 +117,29 @@ public class JudgeServiceImpl implements JudgeService {
                 .build();
         // 发送评测任务
         judgeMQSender.sendJudgeRequest(toJudgeDTO);
-        return null;
+        return "提交成功";
+    }
+
+    public void initContestRecord(Judge judge) {
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .select(Contest::getStartTime)
+                .eq(Contest::getId, judge.getCid()));
+        long time = DateUtil.between(contest.getStartTime(), judge.getCreateTime(), DateUnit.SECOND);
+        ContestRecord contestRecord = ContestRecord.builder()
+                .contestId(judge.getCid())
+                .problemId(judge.getPId())
+                .userId(judge.getUId())
+                .cpid(judge.getCpid())
+                .submitId(judge.getSubmitId())
+                .displayId(judge.getDisplayPid())
+                .nickname(judge.getNickname())
+                .status(judge.getStatus())
+                .submitTime(judge.getCreateTime())
+                .time((int) time)
+                .createTime(new Date())
+                .updateTime(new Date())
+                .build();
+        contestRecordMapper.insert(contestRecord);
     }
 
     @Override
@@ -173,7 +174,31 @@ public class JudgeServiceImpl implements JudgeService {
             throw new APIException(JudgeStatusEnum.JUDGE_NOT_FOUND);
         }
         List<ToJudgeDTO> toJudges = new ArrayList<>();
+        // Map to store the counts for each ProblemID
+        Map<Long, Map<String, Integer>> problemStatusCounts = new HashMap<>();
         for (Judge judge : judges) {
+            // 获取全局统计
+            Long problemId = judge.getPId();
+            Integer status = judge.getStatus();
+            problemStatusCounts.putIfAbsent(problemId, new HashMap<>());
+            Map<String, Integer> statusCounts = problemStatusCounts.get(problemId);
+            statusCounts.put("submissionCount", statusCounts.getOrDefault("submissionCount", 0) + 1);
+            switch (status) {
+                case JudgeConstants.ACCEPTED ->
+                        statusCounts.put("ac_count", statusCounts.getOrDefault("ac_count", 0) + 1);
+                case JudgeConstants.WRONG_ANSWER ->
+                        statusCounts.put("wa_count", statusCounts.getOrDefault("wa_count", 0) + 1);
+                case JudgeConstants.TIME_LIMIT_EXCEEDED ->
+                        statusCounts.put("tle_count", statusCounts.getOrDefault("tle_count", 0) + 1);
+                case JudgeConstants.MEMORY_LIMIT_EXCEEDED ->
+                        statusCounts.put("mle_count", statusCounts.getOrDefault("mle_count", 0) + 1);
+                case JudgeConstants.RUNTIME_ERROR ->
+                        statusCounts.put("re_count", statusCounts.getOrDefault("re_count", 0) + 1);
+                case JudgeConstants.COMPILE_ERROR ->
+                        statusCounts.put("ce_count", statusCounts.getOrDefault("ce_count", 0) + 1);
+                default -> statusCounts.put("other_count", statusCounts.getOrDefault("other_count", 0) + 1);
+            }
+            // 更新判题状态
             judge.setStatus(Constants.Judge.STATUS_PENDING.getStatus());
             judge.setScore(0);
             judge.setTime(0);
@@ -181,6 +206,7 @@ public class JudgeServiceImpl implements JudgeService {
             judge.setErrorMessage("");
             judge.setJudger(null);
             judge.setUpdateTime(new Date());
+            judge.setIsRejudge(true);
             ToJudgeDTO toJudgeDTO = ToJudgeDTO.builder()
                     .judge(judge)
                     .token(judgeToken)
@@ -190,11 +216,39 @@ public class JudgeServiceImpl implements JudgeService {
                     .password(null)
                     .judgeServerIp(null)
                     .judgeServerPort(null)
-                    .isRejudge(true)
                     .build();
             toJudges.add(toJudgeDTO);
         }
-        judgeEntityService.updateBatchById(judges, judges.size());
+        List<ProblemStatisticsDTO> statues = problemStatusCounts.entrySet().stream()
+                .map(entry -> {
+                    Long problemId = entry.getKey();
+                    Map<String, Integer> counts = entry.getValue();
+                    return new ProblemStatisticsDTO(
+                            problemId,
+                            counts.getOrDefault("ac_count", 0),
+                            counts.getOrDefault("wa_count", 0),
+                            counts.getOrDefault("tle_count", 0),
+                            counts.getOrDefault("mle_count", 0),
+                            counts.getOrDefault("re_count", 0),
+                            counts.getOrDefault("ce_count", 0),
+                            counts.getOrDefault("submissionCount", 0),
+                            counts.getOrDefault("other_count", 0)
+                    );
+                })
+                .toList();
+        for (ProblemStatisticsDTO statisticsDTO : statues) {
+            problemStatisticsMapper.rejudgeUpdateProblemStatistics(statisticsDTO);
+        }
+        List<Long> submitIds = judges.stream().map(Judge::getSubmitId).toList();
+        judgeEntityService.getBaseMapper().update(new LambdaUpdateWrapper<Judge>()
+                .set(Judge::getStatus, Constants.Judge.STATUS_PENDING.getStatus())
+                .set(Judge::getScore, 0)
+                .set(Judge::getTime, 0)
+                .set(Judge::getMemory, 0)
+                .set(Judge::getErrorMessage, "")
+                .set(Judge::getJudger, "")
+                .set(Judge::getUpdateTime, new Date())
+                .in(Judge::getSubmitId, submitIds));
         for (ToJudgeDTO toJudgeDTO : toJudges) {
             judgeMQSender.sendJudgeRequest(toJudgeDTO);
         }
@@ -206,17 +260,20 @@ public class JudgeServiceImpl implements JudgeService {
         if (ObjectUtils.isEmpty(dto.getContestId()) || dto.getContestId() == 0) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "比赛ID无效");
         }
-        Contest contest = contestMapper.selectById(dto.getContestId());
-        if (ObjectUtils.isEmpty(contest)) {
+        boolean exists = contestMapper.exists(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, dto.getContestId()));
+        if (!exists) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
+        // 清除redis缓存头为ContestRecord
+        String key = "contest:records:" + dto.getContestId();
+        redisTemplate.delete(key);
         List<Judge> judges = judgeEntityService.getBaseMapper().selectList(new LambdaQueryWrapper<Judge>()
-                .eq(Judge::getCid, dto.getContestId()));
+                .eq(Judge::getCid, dto.getContestId())
+                .orderByAsc(Judge::getSubmitId));
         // 清除作业题目记录和作业用户题目记录
         contestSolvedProblemMapper.delete(new LambdaQueryWrapper<ContestSolvedProblem>()
                 .eq(ContestSolvedProblem::getContestId, dto.getContestId()));
-        contestUserSolvedMapper.delete(new LambdaQueryWrapper<ContestUserSolved>()
-                .eq(ContestUserSolved::getContestId, dto.getContestId()));
         return judges;
     }
 
@@ -225,23 +282,25 @@ public class JudgeServiceImpl implements JudgeService {
         if (ObjectUtils.isEmpty(dto.getContestId()) || dto.getContestId() == 0) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "比赛ID无效");
         }
-        Contest contest = contestMapper.selectById(dto.getContestId());
-        if (ObjectUtils.isEmpty(contest)) {
+        boolean exists = contestMapper.exists(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, dto.getContestId()));
+        if (!exists) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
         if (ObjectUtils.isEmpty(dto.getProblemId())) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目ID不能为空");
         }
+        // 清除redis缓存头为ContestRecord
+        String key = "contest:records:" + dto.getContestId();
+        redisTemplate.delete(key);
         List<Judge> judges = judgeEntityService.getBaseMapper().selectList(new LambdaQueryWrapper<Judge>()
                 .eq(Judge::getCid, dto.getContestId())
-                .eq(Judge::getPId, dto.getProblemId()));
+                .eq(Judge::getPId, dto.getProblemId())
+                .orderByAsc(Judge::getSubmitId));
         // 清除作业题目记录和作业用户题目记录
         contestSolvedProblemMapper.delete(new LambdaQueryWrapper<ContestSolvedProblem>()
                 .eq(ContestSolvedProblem::getContestId, dto.getContestId())
                 .eq(ContestSolvedProblem::getProblemId, dto.getProblemId()));
-        contestUserSolvedMapper.delete(new LambdaQueryWrapper<ContestUserSolved>()
-                .eq(ContestUserSolved::getContestId, dto.getContestId())
-                .eq(ContestUserSolved::getProblemId, dto.getProblemId()));
         return judges;
     }
 
@@ -252,7 +311,8 @@ public class JudgeServiceImpl implements JudgeService {
         }
         List<Judge> judges = judgeEntityService.getBaseMapper().selectList(new LambdaQueryWrapper<Judge>()
                 .eq(Judge::getPId, dto.getProblemId())
-                .ne(Judge::getCid, 0));
+                .ne(Judge::getCid, 0)
+                .orderByAsc(Judge::getSubmitId));
         userSolvedProblemMapper.delete(new LambdaQueryWrapper<UserSolvedProblem>()
                 .eq(UserSolvedProblem::getProblemId, dto.getProblemId()));
         return judges;
@@ -263,87 +323,29 @@ public class JudgeServiceImpl implements JudgeService {
         if (ObjectUtils.isEmpty(dto.getSubmitId())) {
             throw new APIException(JudgeStatusEnum.JUDGE_NOT_FOUND, "评测记录不存在");
         }
-        // 由判题机进行比赛题目AC记录，比赛用户AC记录，以及用户AC记录的重建。
-        Judge judge = judgeEntityService.getBaseMapper().selectById(dto.getSubmitId());
+        Judge judge = judgeEntityService.getById(dto.getSubmitId());
+        if (ObjectUtils.isEmpty(judge)) {
+            throw new APIException(JudgeStatusEnum.JUDGE_NOT_FOUND, "评测记录不存在");
+        }
+        // 用户统计
+        userSolvedProblemMapper.delete(new LambdaQueryWrapper<UserSolvedProblem>()
+                .eq(UserSolvedProblem::getUserId, judge.getUId())
+                .eq(UserSolvedProblem::getProblemId, judge.getPId()));
         if (judge.getCid() != 0) {
-            Contest contest = contestMapper.selectById(judge.getCid());
-            if (ObjectUtils.isEmpty(contest)) {
-                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+            // 比赛统计
+            UpdateWrapper<ContestSolvedProblem> contestSolvedProblemUpdateWrapper = new UpdateWrapper<>();
+            contestSolvedProblemUpdateWrapper
+                    .eq("contest_id", judge.getCid())
+                    .eq("user_id", judge.getUId())
+                    .setSql("total = total - 1");
+            if (judge.getStatus() == JudgeConstants.ACCEPTED) {
+                contestSolvedProblemUpdateWrapper.setSql("solved = solved - 1");
             }
-            List<Judge> judges = judgeEntityService.getBaseMapper().selectList(new LambdaQueryWrapper<Judge>()
-                    .eq(Judge::getCid, judge.getCid())
-                    .eq(Judge::getPId, judge.getPId())
-                    .eq(Judge::getUId, judge.getUId())
-                    .orderByAsc(Judge::getSubmitId));
-            long total = 0;
-            boolean ac = false;
-            for (Judge j : judges) {
-                total++;
-                if (j.getSubmitId().equals(judge.getSubmitId())) {
-                    ac = true;
-                    break;
-                }
-            }
-            contestSolvedProblemMapper.update(new LambdaUpdateWrapper<ContestSolvedProblem>()
-                    .eq(ContestSolvedProblem::getContestId, judge.getCid())
-                    .eq(ContestSolvedProblem::getProblemId, judge.getPId())
-                    .setSql("total = total - " + total)
-                    .setSql("solved = solved - " + (ac ? 1 : 0)));
-            contestUserSolvedMapper.update(new LambdaUpdateWrapper<ContestUserSolved>()
-                    .eq(ContestUserSolved::getContestId, judge.getCid())
-                    .eq(ContestUserSolved::getProblemId, judge.getPId())
-                    .eq(ContestUserSolved::getUserId, judge.getUId())
-                    .set(ContestUserSolved::getSolvedTime, null)
-                    .set(ContestUserSolved::getIsSolved, false)
-                    .set(ContestUserSolved::getSolvedSubmitId, null)
-                    .set(ContestUserSolved::getTries, 0)
-                    .set(ContestUserSolved::getPenalty, 0)
-                    .set(ContestUserSolved::getScore, 0));
-        } else {
-            List<Judge> judges = judgeEntityService.getBaseMapper().selectList(new LambdaQueryWrapper<Judge>()
-                    .eq(Judge::getPId, judge.getPId())
-                    .eq(Judge::getUId, judge.getUId())
-                    .orderByAsc(Judge::getSubmitId));
-            long total = 0;
-            boolean ac = false;
-            long wa = 0;
-            long tle = 0;
-            long mle = 0;
-            long re = 0;
-            long ce = 0;
-            long other = 0;
-            for (Judge j : judges) {
-                total++;
-                if (j.getStatus() == JudgeConstants.ACCEPTED) {
-                    ac = true;
-                    break;
-                }
-                switch (j.getStatus()) {
-                    case JudgeConstants.WRONG_ANSWER -> wa++;
-                    case JudgeConstants.TIME_LIMIT_EXCEEDED -> tle++;
-                    case JudgeConstants.MEMORY_LIMIT_EXCEEDED -> mle++;
-                    case JudgeConstants.RUNTIME_ERROR -> re++;
-                    case JudgeConstants.COMPILE_ERROR -> ce++;
-                    default -> other++;
-                }
-            }
-            userSolvedProblemMapper.update(new LambdaUpdateWrapper<UserSolvedProblem>()
-                    .eq(UserSolvedProblem::getUserId, judge.getUId())
-                    .eq(UserSolvedProblem::getProblemId, judge.getPId())
-                    .set(UserSolvedProblem::getSolvedTime, null)
-                    .set(UserSolvedProblem::getIsSolved, false)
-                    .set(UserSolvedProblem::getSubmitId, null)
-                    .set(UserSolvedProblem::getScore, 0));
-            problemStatisticsMapper.update(new LambdaUpdateWrapper<ProblemStatistics>()
-                    .eq(ProblemStatistics::getProblemId, judge.getPId())
-                    .setSql("submission_count = submission_count - " + total)
-                    .setSql("ac_count = ac_count - " + (ac ? 1 : 0))
-                    .setSql("wa_count = wa_count - " + wa)
-                    .setSql("tle_count = tle_count - " + tle)
-                    .setSql("mle_count = mle_count - " + mle)
-                    .setSql("re_count = re_count - " + re)
-                    .setSql("ce_count = ce_count - " + ce)
-                    .setSql("other_count = other_count - " + other));
+            // 清除redis缓存头为ContestRecord
+            String hashKey = "contest:records:" + dto.getContestId();
+            String fieldKey = judge.getSubmitId().toString();
+            redisTemplate.opsForHash().delete(hashKey, fieldKey);
+            contestSolvedProblemMapper.update(contestSolvedProblemUpdateWrapper);
         }
         return judge;
     }

@@ -36,7 +36,7 @@ public class JudgeController {
      * @since 2025/1/12 18:34
      **/
     @PostMapping( "/judge/submit")
-    public ResultData<Judge> submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
+    public String submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         return judgeService.submitProblemJudge(judgeDto, request);
     }
     /**

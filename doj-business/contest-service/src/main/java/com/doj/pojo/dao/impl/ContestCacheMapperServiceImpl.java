@@ -1,0 +1,108 @@
+package com.doj.pojo.dao.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.doj.domain.*;
+import com.doj.mapper.*;
+import com.doj.pojo.dao.ContestCacheMapperService;
+import com.doj.pojo.vo.HomeworkSummaryVO;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * @author ThackerayEnoch
+ * @since 2025/3/8 21:59
+ */
+@Service
+@RequiredArgsConstructor
+public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Contest> implements ContestCacheMapperService {
+    private final ContestUserMapper contestUserMapper;
+    private final ContestProblemMapper contestProblemMapper;
+    private final ContestMapper contestMapper;
+    private final UserInfoMapper userInfoMapper;
+
+    private final RedisTemplate<String, ContestRecord> redisTemplate;
+
+    private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
+    private final ContestRecordMapper contestRecordMapper;
+
+    @Override
+    @Cacheable(value = "contestUserAccess", key = "#contestId+':'+#uid")
+    public Boolean contestUserAccessCheck(Long contestId, Long uid) {
+        return contestUserMapper.exists(new LambdaQueryWrapper<ContestUser>()
+                .eq(ContestUser::getContestId, contestId)
+                .eq(ContestUser::getUserId, uid));
+    }
+
+    @Override
+    @Cacheable(value = "contestInfo", key = "#contestId")
+    public HomeworkSummaryVO contestStaticInfoCache(Long contestId) {
+        return contestMapper.getHomeworkSummary(contestId);
+    }
+
+    @Override
+    @Cacheable(value = "contestProblem", key = "#contestId")
+    public List<ContestProblem> contestProblemCache(Long contestId) {
+        return contestProblemMapper.selectList(new LambdaQueryWrapper<ContestProblem>()
+                .eq(ContestProblem::getContestId, contestId)
+                .select(ContestProblem::getProblemId, ContestProblem::getDisplayId));
+    }
+
+    @Override
+    @Cacheable(value = "contestUserInfo", key = "#contestId")
+    public List<UserInfo> contestUserInfoCache(Long contestId) {
+        List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
+                .eq(ContestUser::getContestId, contestId)
+                .select(ContestUser::getUserId));
+        if (!contestUsers.isEmpty()) {
+            List<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).toList();
+            return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
+                    .in(UserInfo::getId, userIds)
+                    .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
+        }
+        return List.of();
+    }
+
+    @Override
+    public List<ContestRecord> contestRecordCache(Long contestId) {
+        // 1️⃣ 生成 Redis 缓存 Key
+        String cacheKey = CONTEST_RECORD_CACHE_PREFIX + contestId;
+        // 2️⃣ 从数据库获取最新提交的 ID 列表
+        List<Long> realTimeIds = contestMapper.getRealTimeSubmitIds(contestId);
+        if (realTimeIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        // 3️⃣ 获取 Redis 中已有的缓存记录 ID
+        Set<Long> cachedIds = redisTemplate.opsForHash().keys(cacheKey)
+                .stream()
+                .map(o -> Long.parseLong((String) o))
+                .collect(Collectors.toSet());
+        // 4️⃣ 计算未缓存的 ID 列表
+        List<Long> uncachedRecordIds = realTimeIds.stream()
+                .filter(id -> !cachedIds.contains(id))
+                .toList();
+        // 5️⃣ 查询数据库并存入 Redis（如果有未缓存的数据）
+        if (!uncachedRecordIds.isEmpty()) {
+            List<ContestRecord> records = contestRecordMapper.selectByIds(uncachedRecordIds);
+            // 转换成 Map<Long, ContestRecord> 存入 Redis，避免 Key 类型问题
+            Map<String, ContestRecord> cacheMap = records.stream()
+                    .collect(Collectors.toMap(record -> record.getId().toString(), r -> r));
+            redisTemplate.opsForHash().putAll(cacheKey, cacheMap);
+        }
+        // 6️⃣ 返回最终的缓存数据（确保是按 submitId 排序）
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        return redisTemplate.opsForHash().values(cacheKey)
+                .stream()
+                .map(obj -> objectMapper.convertValue(obj, ContestRecord.class))
+                .sorted(Comparator.comparing(ContestRecord::getSubmitId))
+                .toList();
+
+    }
+}

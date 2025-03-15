@@ -65,7 +65,6 @@ public class ToJudgeDTO implements Serializable {
      * VJ判題辅助选择判题机序号使用
      */
     private Integer index;
-    private Boolean isRejudge;
     private Integer size;
 
 }

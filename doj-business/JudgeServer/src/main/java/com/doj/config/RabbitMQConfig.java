@@ -41,9 +41,9 @@ public class RabbitMQConfig {
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(messageConverter);
         // 限制每个消费者最多处理2条未确认消息
-        factory.setPrefetchCount(2);
+        factory.setPrefetchCount(1);
         // 控制最大并发消费者数为CPU核心数的两倍
-        factory.setConcurrentConsumers(Runtime.getRuntime().availableProcessors() * 2);
+        factory.setConcurrentConsumers(24);
         return factory;
     }
 

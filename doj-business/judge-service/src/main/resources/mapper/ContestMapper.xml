@@ -4,37 +4,37 @@
   <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Contest">
     <!--@mbg.generated-->
     <!--@Table contest-->
-    <id column="id" jdbcType="INTEGER" property="id" />
-    <result column="uid" jdbcType="INTEGER" property="uid" />
-    <result column="author" jdbcType="CHAR" property="author" />
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="uid" jdbcType="BIGINT" property="uid" />
     <result column="title" jdbcType="CHAR" property="title" />
     <result column="type" jdbcType="INTEGER" property="type" />
+    <result column="contest_type" jdbcType="INTEGER" property="contestType" />
     <result column="source" jdbcType="INTEGER" property="source" />
+    <result column="description" jdbcType="LONGVARCHAR" property="description" />
     <result column="auth" jdbcType="INTEGER" property="auth" />
-    <result column="pwd" jdbcType="CHAR" property="pwd" />
+    <result column="password" jdbcType="CHAR" property="password" />
     <result column="start_time" jdbcType="TIMESTAMP" property="startTime" />
     <result column="end_time" jdbcType="TIMESTAMP" property="endTime" />
-    <result column="duration" jdbcType="INTEGER" property="duration" />
-    <result column="description" jdbcType="LONGVARCHAR" property="description" />
-    <result column="seal_rank" jdbcType="TINYINT" property="sealRank" />
+    <result column="seal_rank" jdbcType="BOOLEAN" property="sealRank" />
     <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime" />
     <result column="status" jdbcType="INTEGER" property="status" />
-    <result column="visible" jdbcType="TINYINT" property="visible" />
-    <result column="open_print" jdbcType="TINYINT" property="openPrint" />
-    <result column="open_account_limit" jdbcType="TINYINT" property="openAccountLimit" />
-    <result column="account_limit_rule" jdbcType="LONGVARCHAR" property="accountLimitRule" />
-    <result column="rank_show_name" jdbcType="LONGVARCHAR" property="rankShowName" />
-    <result column="star_account" jdbcType="LONGVARCHAR" property="starAccount" />
-    <result column="open_rank" jdbcType="TINYINT" property="openRank" />
-    <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank" />
+    <result column="visible" jdbcType="BOOLEAN" property="visible" />
+    <result column="duplicate_check" jdbcType="BOOLEAN" property="duplicateCheck" />
+    <result column="open_account_limit" jdbcType="BOOLEAN" property="openAccountLimit" />
+    <result column="auto_real_rank" jdbcType="BOOLEAN" property="autoRealRank" />
+    <result column="is_group" jdbcType="BOOLEAN" property="isGroup" />
+    <result column="open_case_result" jdbcType="BOOLEAN" property="openCaseResult" />
+    <result column="code_share" jdbcType="BOOLEAN" property="codeShare" />
+    <result column="group_id" jdbcType="BIGINT" property="groupId" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+    <result column="old_id" jdbcType="INTEGER" property="oldId" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, `uid`, author, title, `type`, `source`, auth, pwd, start_time, end_time, duration, 
-    description, seal_rank, seal_rank_time, `status`, visible, open_print, open_account_limit, 
-    account_limit_rule, rank_show_name, star_account, open_rank, auto_real_rank, create_time, 
-    update_time
+    id, `uid`, title, `type`, contest_type, `source`, description, auth, `password`, 
+    start_time, end_time, seal_rank, seal_rank_time, `status`, visible, duplicate_check, 
+    open_account_limit, auto_real_rank, is_group, open_case_result, code_share, group_id, 
+    create_time, update_time, old_id
   </sql>
 </mapper>

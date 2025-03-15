@@ -129,7 +129,7 @@ public class StatusServiceImpl implements StatusService {
         Set<String> perms = AuthUtils.getLoginUserPerms();
         StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
-        if (ObjectUtils.isNotEmpty(judge.getCId())) {
+        if (ObjectUtils.isNotEmpty(judge.getCId())&&judge.getCId()!=0) {
             Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(judge.getCId(), uid);
             if (!check.getKey()) {
                 throw check.getValue();

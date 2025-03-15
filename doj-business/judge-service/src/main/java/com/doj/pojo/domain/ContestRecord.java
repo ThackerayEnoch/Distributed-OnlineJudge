@@ -1,6 +1,9 @@
 package com.doj.pojo.domain;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -8,23 +11,25 @@ import java.io.Serializable;
 import java.util.Date;
 
 @Data
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class ContestRecord implements Serializable {
     private static final long serialVersionUID = 1L;
-    private Integer id;
+    @TableId(type = IdType.AUTO)
+    private Long id;
     /**
     * 比赛id
     */
-    private Integer cid;
+    private Long contestId;
     /**
     * 用户id
     */
-    private Integer uid;
+    private Long userId;
     /**
     * 题目id
     */
-    private Integer pid;
+    private Long problemId;
     /**
     * 比赛中题目id
     */
@@ -32,7 +37,7 @@ public class ContestRecord implements Serializable {
     /**
     * 提交id，用于可重判
     */
-    private Integer submitId;
+    private Long submitId;
     /**
     * 比赛展示的id
     */

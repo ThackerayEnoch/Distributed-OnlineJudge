@@ -4,223 +4,26 @@
   <resultMap id="BaseResultMap" type="com.doj.common.entity.ContestRecord">
     <!--@mbg.generated-->
     <!--@Table contest_record-->
-    <id column="id" jdbcType="INTEGER" property="id" />
-    <result column="cid" jdbcType="INTEGER" property="cid" />
-    <result column="uid" jdbcType="INTEGER" property="uid" />
-    <result column="pid" jdbcType="INTEGER" property="pid" />
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
     <result column="cpid" jdbcType="INTEGER" property="cpid" />
-    <result column="submit_id" jdbcType="INTEGER" property="submitId" />
-    <result column="display_id" jdbcType="CHAR" property="displayId" />
     <result column="nickname" jdbcType="CHAR" property="nickname" />
+    <result column="submit_id" jdbcType="BIGINT" property="submitId" />
+    <result column="display_id" jdbcType="CHAR" property="displayId" />
     <result column="status" jdbcType="INTEGER" property="status" />
     <result column="submit_time" jdbcType="TIMESTAMP" property="submitTime" />
     <result column="time" jdbcType="INTEGER" property="time" />
     <result column="score" jdbcType="INTEGER" property="score" />
     <result column="use_time" jdbcType="INTEGER" property="useTime" />
-    <result column="checked" jdbcType="TINYINT" property="checked" />
+    <result column="checked" jdbcType="BOOLEAN" property="checked" />
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, cid, `uid`, pid, cpid, submit_id, display_id, nickname, `status`, submit_time, 
-    `time`, score, use_time, `checked`, create_time, update_time
+    id, contest_id, user_id, problem_id, cpid, nickname, submit_id, display_id, `status`, 
+    submit_time, `time`, score, use_time, `checked`, create_time, update_time
   </sql>
-  <select id="selectByPrimaryKey" parameterType="java.lang.Integer" resultMap="BaseResultMap">
-    <!--@mbg.generated-->
-    select 
-    <include refid="Base_Column_List" />
-    from contest_record
-    where id = #{id,jdbcType=INTEGER}
-  </select>
-  <delete id="deleteByPrimaryKey" parameterType="java.lang.Integer">
-    <!--@mbg.generated-->
-    delete from contest_record
-    where id = #{id,jdbcType=INTEGER}
-  </delete>
-  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.ContestRecord" useGeneratedKeys="true">
-    <!--@mbg.generated-->
-    insert into contest_record (cid, `uid`, pid, 
-      cpid, submit_id, display_id, 
-      nickname, `status`, submit_time, 
-      `time`, score, use_time, 
-      `checked`, create_time, update_time
-      )
-    values (#{cid,jdbcType=INTEGER}, #{uid,jdbcType=INTEGER}, #{pid,jdbcType=INTEGER}, 
-      #{cpid,jdbcType=INTEGER}, #{submitId,jdbcType=INTEGER}, #{displayId,jdbcType=CHAR}, 
-      #{nickname,jdbcType=CHAR}, #{status,jdbcType=INTEGER}, #{submitTime,jdbcType=TIMESTAMP}, 
-      #{time,jdbcType=INTEGER}, #{score,jdbcType=INTEGER}, #{useTime,jdbcType=INTEGER}, 
-      #{checked,jdbcType=TINYINT}, #{createTime,jdbcType=TIMESTAMP}, #{updateTime,jdbcType=TIMESTAMP}
-      )
-  </insert>
-  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.doj.common.entity.ContestRecord" useGeneratedKeys="true">
-    <!--@mbg.generated-->
-    insert into contest_record
-    <trim prefix="(" suffix=")" suffixOverrides=",">
-      <if test="cid != null">
-        cid,
-      </if>
-      <if test="uid != null">
-        `uid`,
-      </if>
-      <if test="pid != null">
-        pid,
-      </if>
-      <if test="cpid != null">
-        cpid,
-      </if>
-      <if test="submitId != null">
-        submit_id,
-      </if>
-      <if test="displayId != null">
-        display_id,
-      </if>
-      <if test="nickname != null">
-        nickname,
-      </if>
-      <if test="status != null">
-        `status`,
-      </if>
-      <if test="submitTime != null">
-        submit_time,
-      </if>
-      <if test="time != null">
-        `time`,
-      </if>
-      <if test="score != null">
-        score,
-      </if>
-      <if test="useTime != null">
-        use_time,
-      </if>
-      <if test="checked != null">
-        `checked`,
-      </if>
-      <if test="createTime != null">
-        create_time,
-      </if>
-      <if test="updateTime != null">
-        update_time,
-      </if>
-    </trim>
-    <trim prefix="values (" suffix=")" suffixOverrides=",">
-      <if test="cid != null">
-        #{cid,jdbcType=INTEGER},
-      </if>
-      <if test="uid != null">
-        #{uid,jdbcType=INTEGER},
-      </if>
-      <if test="pid != null">
-        #{pid,jdbcType=INTEGER},
-      </if>
-      <if test="cpid != null">
-        #{cpid,jdbcType=INTEGER},
-      </if>
-      <if test="submitId != null">
-        #{submitId,jdbcType=INTEGER},
-      </if>
-      <if test="displayId != null">
-        #{displayId,jdbcType=CHAR},
-      </if>
-      <if test="nickname != null">
-        #{nickname,jdbcType=CHAR},
-      </if>
-      <if test="status != null">
-        #{status,jdbcType=INTEGER},
-      </if>
-      <if test="submitTime != null">
-        #{submitTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="time != null">
-        #{time,jdbcType=INTEGER},
-      </if>
-      <if test="score != null">
-        #{score,jdbcType=INTEGER},
-      </if>
-      <if test="useTime != null">
-        #{useTime,jdbcType=INTEGER},
-      </if>
-      <if test="checked != null">
-        #{checked,jdbcType=TINYINT},
-      </if>
-      <if test="createTime != null">
-        #{createTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateTime != null">
-        #{updateTime,jdbcType=TIMESTAMP},
-      </if>
-    </trim>
-  </insert>
-  <update id="updateByPrimaryKeySelective" parameterType="com.doj.common.entity.ContestRecord">
-    <!--@mbg.generated-->
-    update contest_record
-    <set>
-      <if test="cid != null">
-        cid = #{cid,jdbcType=INTEGER},
-      </if>
-      <if test="uid != null">
-        `uid` = #{uid,jdbcType=INTEGER},
-      </if>
-      <if test="pid != null">
-        pid = #{pid,jdbcType=INTEGER},
-      </if>
-      <if test="cpid != null">
-        cpid = #{cpid,jdbcType=INTEGER},
-      </if>
-      <if test="submitId != null">
-        submit_id = #{submitId,jdbcType=INTEGER},
-      </if>
-      <if test="displayId != null">
-        display_id = #{displayId,jdbcType=CHAR},
-      </if>
-      <if test="nickname != null">
-        nickname = #{nickname,jdbcType=CHAR},
-      </if>
-      <if test="status != null">
-        `status` = #{status,jdbcType=INTEGER},
-      </if>
-      <if test="submitTime != null">
-        submit_time = #{submitTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="time != null">
-        `time` = #{time,jdbcType=INTEGER},
-      </if>
-      <if test="score != null">
-        score = #{score,jdbcType=INTEGER},
-      </if>
-      <if test="useTime != null">
-        use_time = #{useTime,jdbcType=INTEGER},
-      </if>
-      <if test="checked != null">
-        `checked` = #{checked,jdbcType=TINYINT},
-      </if>
-      <if test="createTime != null">
-        create_time = #{createTime,jdbcType=TIMESTAMP},
-      </if>
-      <if test="updateTime != null">
-        update_time = #{updateTime,jdbcType=TIMESTAMP},
-      </if>
-    </set>
-    where id = #{id,jdbcType=INTEGER}
-  </update>
-  <update id="updateByPrimaryKey" parameterType="com.doj.common.entity.ContestRecord">
-    <!--@mbg.generated-->
-    update contest_record
-    set cid = #{cid,jdbcType=INTEGER},
-      `uid` = #{uid,jdbcType=INTEGER},
-      pid = #{pid,jdbcType=INTEGER},
-      cpid = #{cpid,jdbcType=INTEGER},
-      submit_id = #{submitId,jdbcType=INTEGER},
-      display_id = #{displayId,jdbcType=CHAR},
-      nickname = #{nickname,jdbcType=CHAR},
-      `status` = #{status,jdbcType=INTEGER},
-      submit_time = #{submitTime,jdbcType=TIMESTAMP},
-      `time` = #{time,jdbcType=INTEGER},
-      score = #{score,jdbcType=INTEGER},
-      use_time = #{useTime,jdbcType=INTEGER},
-      `checked` = #{checked,jdbcType=TINYINT},
-      create_time = #{createTime,jdbcType=TIMESTAMP},
-      update_time = #{updateTime,jdbcType=TIMESTAMP}
-    where id = #{id,jdbcType=INTEGER}
-  </update>
 </mapper>

@@ -119,8 +119,13 @@ public class JudgeContext {
         if (!isRejudge && ObjectUtils.isNotEmpty(userSolved) && userSolved.getIsSolved()) {
             return;
         }
+        if (isRejudge) {
+            userSolvedProblemEntityService.getBaseMapper().delete(new LambdaUpdateWrapper<UserSolvedProblem>()
+                    .eq(UserSolvedProblem::getProblemId, pid)
+                    .eq(UserSolvedProblem::getUserId, uid));
+        }
         if (status.intValue() == Constants.Judge.STATUS_ACCEPTED.getStatus()) {
-            userSolvedProblemEntityService.saveOrUpdate(UserSolvedProblem.builder()
+            userSolvedProblemEntityService.save(UserSolvedProblem.builder()
                     .problemId(pid)
                     .userId(uid)
                     .submitId(submitId)
@@ -129,11 +134,6 @@ public class JudgeContext {
                     .score(score)
                     .build()
             );
-        }
-        if (isRejudge && status != JudgeStatusConstants.STATUS_ACCEPTED) {
-            userSolvedProblemEntityService.getBaseMapper().delete(new LambdaUpdateWrapper<UserSolvedProblem>()
-                    .eq(UserSolvedProblem::getProblemId, pid)
-                    .eq(UserSolvedProblem::getUserId, uid));
         }
         ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<ProblemStatistics>()
                 .eq(ProblemStatistics::getProblemId, pid));
@@ -162,6 +162,37 @@ public class JudgeContext {
                 break;
         }
         problemStatisticsMapper.insertOrUpdate(statistics);
+
+    }
+
+    public void updateContestSolvedProblem(Long uid, Long contestId, Long problemId, Integer status) {
+        if (contestRecordEntityService.getBaseMapper().exists(new LambdaQueryWrapper<ContestRecord>()
+                .eq(ContestRecord::getContestId, contestId)
+                .eq(ContestRecord::getProblemId, problemId)
+                .eq(ContestRecord::getUserId, uid)
+                .eq(ContestRecord::getStatus, 1))) {
+            return;
+        }
+        ContestSolvedProblem contestSolvedProblem = contestSolvedProblemMapper.selectOne(new LambdaQueryWrapper<ContestSolvedProblem>()
+                .eq(ContestSolvedProblem::getContestId, contestId)
+                .eq(ContestSolvedProblem::getProblemId, problemId));
+        if (ObjectUtils.isEmpty(contestSolvedProblem)) {
+            contestSolvedProblem = ContestSolvedProblem.builder()
+                    .contestId(contestId)
+                    .problemId(problemId)
+                    .solved(0)
+                    .total(0)
+                    .updateTime(new Date())
+                    .createTime(new Date())
+                    .build();
+            contestSolvedProblemMapper.insert(contestSolvedProblem);
+        } else {
+            contestSolvedProblem.setTotal(contestSolvedProblem.getTotal() + 1);
+            if (status == JudgeStatusConstants.STATUS_ACCEPTED) {
+                contestSolvedProblem.setSolved(contestSolvedProblem.getSolved() + 1);
+            }
+            contestSolvedProblemMapper.updateById(contestSolvedProblem);
+        }
     }
 
     public void updateOtherTable(Long submitId,
@@ -174,6 +205,7 @@ public class JudgeContext {
                                  Boolean isRejudge) {
         updateUserSolvedProblemTable(submitId, status, uid, pid, score, isRejudge);
         if (cid != 0) {
+            updateContestSolvedProblem(uid, cid, pid, status);
             contestRecordEntityService.updateContestRecord(score, status, submitId, useTime);
         }
     }

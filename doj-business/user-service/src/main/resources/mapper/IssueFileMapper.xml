@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.IssueFileMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.IssueFile">
+    <!--@mbg.generated-->
+    <!--@Table issue_file-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="issue_id" jdbcType="BIGINT" property="issueId" />
+    <result column="attachment_id" jdbcType="BIGINT" property="attachmentId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, issue_id, attachment_id
+  </sql>
+</mapper>

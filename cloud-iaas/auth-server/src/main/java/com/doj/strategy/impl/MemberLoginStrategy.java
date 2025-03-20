@@ -13,7 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -46,7 +48,9 @@ public class MemberLoginStrategy implements LoginStrategy {
                     .email(user.getEmail())
                     .status(user.getStatus())
                     .build();
-            if (CollectionUtil.isNotEmpty(perms) && !perms.isEmpty()) {
+            if(ObjectUtils.isEmpty(perms)){
+                securityUser.setPerms(new HashSet<>());
+            }else{
                 securityUser.setPerms(perms);
             }
             return securityUser;

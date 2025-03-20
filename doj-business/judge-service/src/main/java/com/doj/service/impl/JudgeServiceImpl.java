@@ -253,6 +253,9 @@ public class JudgeServiceImpl implements JudgeService {
                 .set(Judge::getJudger, "")
                 .set(Judge::getUpdateTime, new Date())
                 .in(Judge::getSubmitId, submitIds));
+        contestRecordMapper.update(new LambdaUpdateWrapper<ContestRecord>()
+                .set(ContestRecord::getStatus, JudgeConstants.PENDING)
+                .in(ContestRecord::getSubmitId, submitIds));
         for (ToJudgeDTO toJudgeDTO : toJudges) {
             judgeMQSender.sendJudgeRequest(toJudgeDTO);
         }

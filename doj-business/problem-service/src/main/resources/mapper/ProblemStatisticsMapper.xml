@@ -45,10 +45,15 @@
     </select>
 
     <select id="getContestProblemStat" resultType="com.doj.pojo.bo.ProblemStatBO">
-        SELECT csp.total AS totalSubmission, csp.solved AS solvedCount,cus.is_solved,cus.score
-        FROM contest_solved_problem as csp
-        LEFT JOIN contest_user_solved AS cus ON csp.contest_id = cus.contest_id AND csp.problem_id = cus.problem_id AND cus.user_id =
-                                                                                                                        #{userId}
+        SELECT csp.total                  AS totalSubmission,
+               csp.solved                 AS solvedCount,
+               (SELECT IF(MAX(cr.status) = 1, 1, 0)
+                FROM contest_record AS cr
+                WHERE cr.contest_id = csp.contest_id
+                  AND cr.problem_id = csp.problem_id
+                  AND cr.`status` = 1
+                  AND cr.user_id = #{userId}) AS isSolved
+        FROM contest_solved_problem AS csp
         WHERE csp.contest_id = #{contestId}
           AND csp.problem_id = #{problemId}
     </select>

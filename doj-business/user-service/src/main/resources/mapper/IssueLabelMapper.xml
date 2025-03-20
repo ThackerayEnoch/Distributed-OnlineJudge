@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.IssueLabelMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.IssueLabel">
+    <!--@mbg.generated-->
+    <!--@Table issue_label-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="issue_id" jdbcType="BIGINT" property="issueId" />
+    <result column="label_id" jdbcType="BIGINT" property="labelId" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, issue_id, label_id
+  </sql>
+
+  <select id="getIssueLabels" resultType="java.lang.String">
+    SELECT l.name FROM issue_label AS il
+    LEFT JOIN labels AS l on il.label_id = l.id
+    WHERE il.issue_id = #{issueId}
+    </select>
+</mapper>

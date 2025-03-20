@@ -126,13 +126,6 @@ public class ProblemServiceImpl implements ProblemService {
                 throw pair.getValue();
             }
         }
-        Integer auth = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                        .eq(Problem::getId, problemId)
-                        .select(Problem::getAuth))
-                .getAuth();
-        if (!(auth == ProblemConstants.PROBLEM_AUTH_PUBLIC)) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
-        }
         ProblemStatVO problemStatVO = ProblemStatVO.builder()
                 .totalSubmission(0)
                 .solvedCount(0)

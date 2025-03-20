@@ -51,34 +51,36 @@
     </sql>
 
     <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.vo.HomeworksVO">
+        WITH cus AS (SELECT contest_id, COUNT(DISTINCT problem_id) AS solved
+                     FROM contest_record
+                     WHERE status = 1
+                       AND user_id = #{uid}
+                     GROUP BY contest_id),
+             cp AS (SELECT contest_id, COUNT(*) AS total
+                    FROM contest_problem
+                    GROUP BY contest_id)
         SELECT c.id,
                c.uid,
                u.nickname,
                c.title,
-               c.description,
                c.auth,
                c.start_time,
                c.end_time,
                cp.total,
                COALESCE(cus.solved, 0) AS solved
         FROM contest AS c
-                 LEFT JOIN user_info AS u ON c.uid = u.id
-                 LEFT JOIN (SELECT contest_id, COUNT(*) AS total
-                            FROM contest_problem
-                            GROUP BY contest_id) AS cp ON cp.contest_id = c.id
-                 LEFT JOIN (SELECT contest_id, user_id, COUNT(DISTINCT problem_id) AS solved
-                            FROM contest_record
-                            WHERE status = 1
-                            GROUP BY contest_id, user_id) AS cus ON cus.contest_id = c.id AND cus.user_id = #{uid}
-        WHERE c.visible = 1
+            LEFT JOIN user_info AS u ON c.uid = u.id
+            LEFT JOIN cp ON cp.contest_id = c.id
+            LEFT JOIN cus ON cus.contest_id = c.id
         <if test="type == 'own'">
-            AND EXISTS (SELECT 1
-                        FROM contest_user cu
-                        WHERE cu.contest_id = c.id
-                          AND cu.user_id = #{uid})
+            INNER JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
         </if>
+        <if test="type == 'all' or type == null">
+            LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
+        </if>
+        WHERE c.visible = 1
         <if test="content != null and content != ''">
-             AND c.title LIKE CONCAT('%', #{content}, '%')
+            AND c.title LIKE CONCAT('%', #{content}, '%')
         </if>
         ORDER BY c.id DESC
         LIMIT #{offset}, #{limit};

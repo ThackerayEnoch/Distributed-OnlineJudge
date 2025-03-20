@@ -92,12 +92,21 @@ public class HomeworkServiceImpl implements HomeworkService {
                         .build())
                 .toList();
         // 形成Map<Long,Integer>的题目ID和题目序号的映射
-        Map<Long, Integer> problemIdToDisplayId = contestProblems.stream()
-                .collect(Collectors.toMap(ContestProblem::getProblemId, ContestProblem::getDisplayId));
         // 获取用户信息(有缓存)
         List<UserInfo> userInfos = contestCacheMapperService.contestUserInfoCache(homeworkId);
         // 获取用户做题记录(实时+缓存)
         ArrayList<ContestRecord> contestRecords = new ArrayList<>(contestCacheMapperService.contestRecordCache(homeworkId));
+        // 计算每道题的首杀
+        Map<Long, ContestRecord> firstBloodMap = new HashMap<>();
+        for (ContestRecord record : contestRecords) {
+            if (record.getStatus() == 1) {
+                Long problemId = record.getProblemId();
+                ContestRecord existing = firstBloodMap.get(problemId);
+                if (existing == null || record.getTime() < existing.getTime()) {
+                    firstBloodMap.put(problemId, record);
+                }
+            }
+        }
         // 组装用户做题信息
         List<UserProblemData> userProblemData = new ArrayList<>();
         for (UserInfo userInfo : userInfos) {
@@ -112,12 +121,13 @@ public class HomeworkServiceImpl implements HomeworkService {
                         .displayId(contestProblem.getDisplayId())
                         .isSolved(false)
                         .tries(0)
+                        .isFirst(false)
                         .solvedTime(0)
                         .build());
             }
             int solvedCount = 0;
             for (ContestRecord record : userSolved) {
-                if (record.getStatus() == 0) {
+                if (record.getStatus() == 0 || record.getStatus() == 5) {
                     continue;
                 }
                 ProblemData problemData = problemMap.get(record.getProblemId());
@@ -129,6 +139,13 @@ public class HomeworkServiceImpl implements HomeworkService {
                     problemData.setTries(problemData.getTries() + 1);
                     problemData.setSolvedTime(record.getTime());
                     solvedCount++;
+
+                    // 检查是否为首杀
+                    ContestRecord firstBlood = firstBloodMap.get(record.getProblemId());
+                    if (firstBlood != null && firstBlood.getUserId().equals(userInfo.getId())
+                        && Objects.equals(firstBlood.getTime(), record.getTime())) {
+                        problemData.setIsFirst(true);
+                    }
                 } else {
                     problemData.setTries(problemData.getTries() + 1);
                 }

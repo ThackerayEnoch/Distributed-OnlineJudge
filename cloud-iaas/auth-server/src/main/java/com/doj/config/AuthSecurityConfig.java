@@ -12,6 +12,7 @@ import com.doj.model.ResultData;
 import com.doj.util.NetworkUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -120,10 +121,15 @@ public class AuthSecurityConfig {
                     .loginTime(new Date())
                     .build();
             loginLogMapper.insert(loginLog);
+            // 设置 HTTP Only Cookie
+            Cookie tokenCookie = new Cookie(AuthConstants.AUTHORIZATION, token);
+            tokenCookie.setHttpOnly(true);           // 设置为 HTTP Only
+            tokenCookie.setSecure(false);            // 本地开发设为 false，生产设为 true
+            tokenCookie.setPath("/");                // Cookie 有效路径
+            tokenCookie.setMaxAge(Math.toIntExact(AuthConstants.TOKEN_TIME)); // 与 Redis 过期时间一致
+            response.addCookie(tokenCookie);
             // 返回 Token
             JSONObject json = new JSONObject();
-            json.put("token", token);
-            json.put("expire", AuthConstants.TOKEN_TIME);
             json.put("roleId", principalJson.get("roleId"));
             json.put("username", principalJson.get("username"));
             json.put("nickname", principalJson.get("nickname"));

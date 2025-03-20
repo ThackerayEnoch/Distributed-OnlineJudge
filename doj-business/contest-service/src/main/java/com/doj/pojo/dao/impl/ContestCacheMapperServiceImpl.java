@@ -9,6 +9,7 @@ import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.BoundHashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -94,9 +95,10 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
             // 转换成 Map<Long, ContestRecord> 存入 Redis，避免 Key 类型问题
             Map<String, ContestRecord> cacheMap = records.stream()
                     .collect(Collectors.toMap(record -> record.getId().toString(), r -> r));
-            redisTemplate.opsForHash().putAll(cacheKey, cacheMap);
-            // 设置缓存时间为20分钟
-            redisTemplate.expire(cacheKey, 20, TimeUnit.MINUTES);
+            BoundHashOperations<String, String, ContestRecord> hashOps = redisTemplate.boundHashOps(cacheKey);
+            hashOps.putAll(cacheMap);
+            hashOps.expire(20, TimeUnit.MINUTES);
+
         }
         // 返回最终的缓存数据
         ObjectMapper objectMapper = new ObjectMapper();

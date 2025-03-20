@@ -5,6 +5,7 @@ import com.doj.model.ResultData;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageConverter;
@@ -35,7 +36,11 @@ public class ResponseAdvice implements ResponseBodyAdvice<Object> {
                                   Class<? extends HttpMessageConverter<?>> selectedConverterType,
                                   ServerHttpRequest request, ServerHttpResponse response) {
         // 如果返回的对象本身就是ResultData类型 则直接返回
-        if (body instanceof ResultData | body instanceof ResponseEntity) {
+        if (body instanceof ResultData || body instanceof ResponseEntity) {
+            return body;
+        }
+        // 如果是 Resource 类型，也直接返回，避免封装
+        if (body instanceof Resource) {
             return body;
         }
         // 修复返回类型是String导致的异常

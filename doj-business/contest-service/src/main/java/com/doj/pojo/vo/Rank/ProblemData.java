@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * Rank用户题目信息
+ *
  * @author ThackerayEnoch
  * @since 2025/3/9 18:40
  */
@@ -18,6 +19,7 @@ public class ProblemData {
     private Long problemId;
     private Integer displayId;
     private Boolean isSolved;
+    private Boolean isFirst;
     private Integer tries;
     private Integer solvedTime;
 }

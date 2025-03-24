@@ -15,5 +15,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class AdminProblemDisplay {
     private Long problemId;
+    private String title;
     private Integer displayId;
 }

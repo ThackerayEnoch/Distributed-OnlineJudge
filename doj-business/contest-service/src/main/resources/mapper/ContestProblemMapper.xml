@@ -80,4 +80,10 @@
         GROUP BY cp.display_id, cp.problem_id, problem.title
         ORDER BY CAST(cp.display_id AS UNSIGNED);
     </select>
+
+    <select id="selectProblems" resultType="com.doj.pojo.dto.AdminProblemDisplay">
+        SELECT cp.problem_id,cp.display_id,p.title FROM contest_problem AS cp
+        LEFT JOIN problem AS p ON cp.problem_id = p.id
+        WHERE cp.contest_id = #{contestId}
+    </select>
 </mapper>

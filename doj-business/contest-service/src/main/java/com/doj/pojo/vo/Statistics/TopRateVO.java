@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
+
 /**
  * @author ThackerayEnoch
  * @since 2025/2/19 16:31
@@ -13,7 +15,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class TopRateVO {
+public class TopRateVO implements Serializable {
     private Integer submitRate;
     private Integer passRate;
     private Integer avgRate;

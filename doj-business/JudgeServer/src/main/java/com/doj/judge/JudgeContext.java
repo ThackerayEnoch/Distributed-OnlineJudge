@@ -181,10 +181,13 @@ public class JudgeContext {
                     .contestId(contestId)
                     .problemId(problemId)
                     .solved(0)
-                    .total(0)
+                    .total(1)
                     .updateTime(new Date())
                     .createTime(new Date())
                     .build();
+            if (status == JudgeStatusConstants.STATUS_ACCEPTED) {
+                contestSolvedProblem.setSolved(contestSolvedProblem.getSolved() + 1);
+            }
             contestSolvedProblemMapper.insert(contestSolvedProblem);
         } else {
             contestSolvedProblem.setTotal(contestSolvedProblem.getTotal() + 1);

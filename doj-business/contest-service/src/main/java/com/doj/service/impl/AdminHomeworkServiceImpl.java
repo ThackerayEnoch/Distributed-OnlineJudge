@@ -54,7 +54,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         Long uid = null;
         if ("own".equals(type)) {
             uid = AuthUtils.getLoginUserId();
-            ;
         }
         List<AdminHomeworksPageBO> result = contestMapper.getAdminContests(offset, 20, uid, searchContent);
         List<AdminHomeworksVO> homeworks = new ArrayList<>();
@@ -199,19 +198,11 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
         }
         List<ContestLanguage> languages = contestLanguageMapperService.getBaseMapper().selectList(new LambdaQueryWrapper<>(ContestLanguage.class).eq(ContestLanguage::getContestId, id));
-        List<ContestProblem> problems = contestProblemMapper.selectList(new LambdaQueryWrapper<>(ContestProblem.class).eq(ContestProblem::getContestId, id));
+        List<AdminProblemDisplay> problems = contestProblemMapper.selectProblems(id);
         List<String> usernames = contestUserMapper.getContestUsernames(id);
         List<Long> languageIds = new ArrayList<>();
-        List<AdminProblemDisplay> problemDisplays = new ArrayList<>();
         for (ContestLanguage language : languages) {
             languageIds.add(language.getLanguageId());
-        }
-        for (ContestProblem problem : problems) {
-            AdminProblemDisplay problemDisplay = AdminProblemDisplay.builder()
-                    .problemId(problem.getProblemId())
-                    .displayId(problem.getDisplayId())
-                    .build();
-            problemDisplays.add(problemDisplay);
         }
         return AdminHomeworkVO.builder()
                 .id(contest.getId())
@@ -223,7 +214,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .visible(contest.getVisible())
                 .duplicateCheck(contest.getDuplicateCheck())
                 .languages(languageIds)
-                .problems(problemDisplays)
+                .problems(problems)
                 .groupId(contest.getGroupId())
                 .users(usernames)
                 .startTime(contest.getStartTime().getTime())

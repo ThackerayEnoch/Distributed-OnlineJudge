@@ -111,7 +111,7 @@
         FROM contest as c
                  LEFT JOIN user_info as u ON c.uid = u.id
         WHERE c.contest_type = 0
-        <if test="uid != -1">
+        <if test="uid != null and uid != -1">
             AND c.uid = #{uid}
         </if>
         <if test="searchContent != null and searchContent != ''">
@@ -125,7 +125,7 @@
         SELECT COUNT(*)
         FROM contest as c
         WHERE c.contest_type = 0
-        <if test="uid != -1">
+        <if test="uid != null and uid != -1">
             AND c.uid = #{uid}
         </if>
         <if test="searchContent != null and searchContent != ''">

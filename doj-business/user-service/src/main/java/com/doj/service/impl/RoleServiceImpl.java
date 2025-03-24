@@ -188,6 +188,8 @@ public class RoleServiceImpl implements RoleService {
                 .updateTime(new Date())
                 .build();
         try {
+            userRoleMapper.delete(new LambdaQueryWrapper<UserRole>()
+                    .eq(UserRole::getUid, uid));
             userRoleMapper.insert(userRole);
         } catch (DuplicateKeyException e) {
             throw new APIException(PermStatusEnum.ROLE_USER_ALREADY_EXIST);

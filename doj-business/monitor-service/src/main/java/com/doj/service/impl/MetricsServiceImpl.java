@@ -4,7 +4,9 @@ import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.doj.domain.Judge;
 import com.doj.domain.LogDbMetrics;
 import com.doj.domain.LogError;
 import com.doj.mapper.JudgeMapper;
@@ -14,6 +16,7 @@ import com.doj.mapper.UserInfoMapper;
 import com.doj.pojo.bo.JudgeLanguageMetricsBO;
 import com.doj.pojo.vo.*;
 import com.doj.service.MetricsService;
+import com.doj.service.RabbitMQService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
@@ -22,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import com.alibaba.fastjson2.JSON;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -47,6 +52,7 @@ public class MetricsServiceImpl implements MetricsService {
     private final UserInfoMapper userInfoMapper;
     private final StringRedisTemplate redisTemplate;
     private final LogErrorMapper logErrorMapper;
+    private final RabbitMQService rabbitMQService;
 
 
     @Override
@@ -136,7 +142,7 @@ public class MetricsServiceImpl implements MetricsService {
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
         String todayStr = sdf.format(todayMidnight);
         String tomorrowStr = sdf.format(tomorrowMidnight);
-        JudgeLanguageMetricsBO res = judgeMapper.getJudgeMetrics("2024-03-11 00:00:00", "2024-03-12 00:00:00");
+        JudgeLanguageMetricsBO res = judgeMapper.getJudgeMetrics(todayStr, tomorrowStr);
         Integer totalUser = userInfoMapper.getAllUserCount();
         JudgeMonitorVO vo = JudgeMonitorVO.builder()
                 .submitCount(res.getTotal())
@@ -157,7 +163,8 @@ public class MetricsServiceImpl implements MetricsService {
     public List<ErrorVO> getErrors() {
         QueryWrapper<LogError> queryWrapper = new QueryWrapper<>();
         queryWrapper.select("timestamp", "error_level", "error_message")
-                    .last("LIMIT 50");
+                .orderByDesc("id")
+                .last("LIMIT 50");
         List<LogError> res = logErrorMapper.selectList(queryWrapper);
         return res.stream()
                 .map(error -> ErrorVO.builder()
@@ -171,6 +178,22 @@ public class MetricsServiceImpl implements MetricsService {
     @Override
     public LogError getErrorInfo(Long id) {
         return logErrorMapper.selectById(id);
+    }
+
+    @Override
+    public JudgeTaskVO getJudgeTaskInfo() {
+        int length = rabbitMQService.getQueueMessageCount("JudgeTaskQueue");
+        // 获取当天零点时间
+        LocalDateTime todayStart = LocalDate.now().atStartOfDay();
+        Date startOfDay = java.sql.Timestamp.valueOf(todayStart);
+        Long judgedCount = judgeMapper.selectCount(new LambdaQueryWrapper<Judge>()
+                .ge(Judge::getCreateTime, startOfDay));
+        return JudgeTaskVO.builder()
+                .queueLength(length)
+                .judgeCount(judgedCount.intValue())
+                .onlineJudgerCount(1)
+                .judgerTotalCount(1)
+                .build();
     }
 
     public int countUniqueOnlineUsers() {

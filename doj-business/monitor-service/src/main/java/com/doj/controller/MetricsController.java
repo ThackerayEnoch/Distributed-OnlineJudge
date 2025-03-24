@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.doj.domain.LogError;
 import com.doj.pojo.vo.ErrorVO;
 import com.doj.pojo.vo.JudgeMonitorVO;
+import com.doj.pojo.vo.JudgeTaskVO;
 import com.doj.pojo.vo.ServerInfoMetricsVO;
 import com.doj.service.MetricsService;
 import lombok.RequiredArgsConstructor;
@@ -62,5 +63,15 @@ public class MetricsController {
     @PreAuthorize("hasAuthority('metrics:view')")
     public LogError getErrorInfo(@RequestParam("id") Long id){
         return metricsService.getErrorInfo(id);
+    }
+    /**
+     * 获取判题队列信息
+     * @author ThackerayEnoch
+     * @since 2025/3/24 14:21
+     **/
+    @GetMapping("/dashboard/judgeTask")
+    @PreAuthorize("hasAuthority('metrics:view')")
+    public JudgeTaskVO getJudgeTaskInfo(){
+        return metricsService.getJudgeTaskInfo();
     }
 }

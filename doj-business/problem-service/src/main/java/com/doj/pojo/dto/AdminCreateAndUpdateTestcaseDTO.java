@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 创建和更新测试点DTO
@@ -12,7 +13,7 @@ import lombok.Data;
  */
 @Data
 @Builder
-@NotEmpty
+@NoArgsConstructor
 @AllArgsConstructor
 public class AdminCreateAndUpdateTestcaseDTO {
     private Long pid;

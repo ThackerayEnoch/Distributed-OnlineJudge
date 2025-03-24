@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
+
 /**
  * @author ThackerayEnoch
  * @since 2025/2/19 16:31
@@ -13,7 +15,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProblemVO {
+public class ProblemVO implements Serializable {
     private Long id;
     private Integer displayId;
     private String title;

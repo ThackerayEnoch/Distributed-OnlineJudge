@@ -9,7 +9,7 @@ import java.io.File;
  * @since 2025/2/11 13:45
  */
 public interface FileConstants {
-    String BASE_FOLDER_PATH = "C:\\Users\\ThackerayEnoch\\Desktop\\images\\";
+    String BASE_FOLDER_PATH = "/home/ise/distributed-oj/";
 
     String TESTCASE_FOLDER_PATH = BASE_FOLDER_PATH + "judge" + File.separator + "testcase" + File.separator;
 

@@ -35,7 +35,7 @@ public class ContestRecordEntityServiceImpl extends ServiceImpl<ContestRecordMap
     @Resource
     private ApplicationContext applicationContext;
 
-    @Retryable(value = Exception.class,
+    @Retryable(retryFor = Exception.class,
             maxAttempts = 5,
             backoff = @Backoff(delay = 500, multiplier = 1.4))
     public void updateContestRecordWithRetry(Integer score, Integer status, Long submitId, Integer useTime) {

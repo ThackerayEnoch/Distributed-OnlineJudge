@@ -11,6 +11,10 @@ import java.util.List;
  * @author ThackerayEnoch
  */
 public interface IssuesMapper extends BaseMapper<Issues> {
-    List<IssuesVO> getAllIssues(@Param("offset") Integer offset, @Param("priority") Integer priority,
-                                @Param("status") Integer status, @Param("visibleAll") Boolean visibleAll);
+    List<IssuesVO> getAllIssues(@Param("offset") int offset, @Param("priority") int priority,
+                                @Param("status") int[] status, @Param("visibleAll") boolean visibleAll,
+                                @Param("type") int type);
+
+    Integer getIssueCount(@Param("priority") int priority, @Param("status") int[] status,
+                         @Param("accessAll") boolean accessAll, @Param("type") int type);
 }

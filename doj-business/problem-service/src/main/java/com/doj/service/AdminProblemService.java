@@ -5,6 +5,7 @@ import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import jakarta.validation.Valid;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -65,4 +66,6 @@ public interface AdminProblemService {
      * @since 2025/2/10 13:57
      **/
     List<Long> getProblemLanguages(Long id);
+
+    List<String> uploadImages(MultipartFile[] files);
 }

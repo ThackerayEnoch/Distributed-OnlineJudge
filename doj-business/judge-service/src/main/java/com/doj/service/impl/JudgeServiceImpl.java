@@ -2,15 +2,12 @@ package com.doj.service.impl;
 
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
-import com.alibaba.fastjson2.JSON;
-import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.doj.constant.*;
 import com.doj.dao.JudgeEntityService;
-import com.doj.dao.JudgeServerEntityService;
 import com.doj.dao.UserInfoEntityService;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
@@ -24,6 +21,8 @@ import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.pojo.dto.ToJudgeDTO;
 import com.doj.pojo.mapper.*;
+import com.doj.pojo.vo.ContestProblemVO;
+import com.doj.pojo.vo.ContestVO;
 import com.doj.service.JudgeMQSender;
 import com.doj.service.JudgeService;
 import com.doj.util.AuthUtils;
@@ -32,8 +31,6 @@ import com.doj.utils.JudgeAccessUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -41,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * 判题服务接口实现类
@@ -65,6 +61,7 @@ public class JudgeServiceImpl implements JudgeService {
     private final ProblemStatisticsMapper problemStatisticsMapper;
     private final ContestRecordMapper contestRecordMapper;
     private final ContestProblemMapper contestProblemMapper;
+    private final JudgeCaseMapper judgeCaseMapper;
     @Value("${judge.token}")
     private String judgeToken;
 
@@ -256,6 +253,8 @@ public class JudgeServiceImpl implements JudgeService {
         contestRecordMapper.update(new LambdaUpdateWrapper<ContestRecord>()
                 .set(ContestRecord::getStatus, JudgeConstants.PENDING)
                 .in(ContestRecord::getSubmitId, submitIds));
+        judgeCaseMapper.delete(new LambdaQueryWrapper<JudgeCase>()
+                .in(JudgeCase::getSubmitId, submitIds));
         for (ToJudgeDTO toJudgeDTO : toJudges) {
             judgeMQSender.sendJudgeRequest(toJudgeDTO);
         }
@@ -343,7 +342,7 @@ public class JudgeServiceImpl implements JudgeService {
             UpdateWrapper<ContestSolvedProblem> contestSolvedProblemUpdateWrapper = new UpdateWrapper<>();
             contestSolvedProblemUpdateWrapper
                     .eq("contest_id", judge.getCid())
-                    .eq("user_id", judge.getUId())
+                    .eq("problem_id", judge.getPId())
                     .setSql("total = total - 1");
             if (judge.getStatus() == JudgeConstants.ACCEPTED) {
                 contestSolvedProblemUpdateWrapper.setSql("solved = solved - 1");
@@ -355,5 +354,15 @@ public class JudgeServiceImpl implements JudgeService {
             contestSolvedProblemMapper.update(contestSolvedProblemUpdateWrapper);
         }
         return judge;
+    }
+
+    @Override
+    public List<ContestVO> getContestList(String content) {
+        return contestMapper.searchContest(content);
+    }
+
+    @Override
+    public List<ContestProblemVO> getContestProblemList(Long contestId) {
+        return contestProblemMapper.getContestProblem(contestId);
     }
 }

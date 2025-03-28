@@ -79,6 +79,6 @@ public class ProblemAndStatisticsVO {
     /**
      * 用户是否已做
      */
-    private boolean hasDo;
+    private Boolean hasDo;
 
 }

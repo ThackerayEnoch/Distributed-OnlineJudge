@@ -42,17 +42,51 @@
                  INNER JOIN issue_label il ON i.id = il.issue_id
                  LEFT JOIN labels l ON il.label_id = l.id
         <trim prefix="WHERE" prefixOverrides="AND |OR ">
-            <if test="status != -1">
-                AND i.status = #{status}
-            </if>
             <if test="priority != -1">
                 AND i.priority = #{priority}
             </if>
             <if test="!visibleAll">
                 AND i.visible = true
             </if>
+            <if test="type != null and type != -1">
+                AND EXISTS (SELECT 1
+                            FROM issue_label il2
+                            WHERE il2.issue_id = i.id
+                              AND il2.label_id = #{type})
+            </if>
+            <if test="status != null and status.length > 0">
+                AND i.status IN
+                <foreach collection="status" item="s" open="(" separator="," close=")">
+                    #{s}
+                </foreach>
+            </if>
         </trim>
         GROUP BY i.id
-        LIMIT 20 OFFSET #{offset}
+        LIMIT 10 OFFSET #{offset}
+    </select>
+
+    <select id="getIssueCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT i.id)
+        FROM issues i
+        <trim prefix="WHERE" prefixOverrides="AND |OR ">
+            <if test="priority != -1">
+                AND i.priority = #{priority}
+            </if>
+            <if test="!accessAll">
+                AND i.visible = true
+            </if>
+            <if test="type != null and type != -1">
+                AND EXISTS (SELECT 1
+                            FROM issue_label il2
+                            WHERE il2.issue_id = i.id
+                              AND il2.label_id = #{type})
+            </if>
+            <if test="status != null and status.length > 0">
+                AND i.status IN
+                <foreach collection="status" item="s" open="(" separator="," close=")">
+                    #{s}
+                </foreach>
+            </if>
+        </trim>
     </select>
 </mapper>

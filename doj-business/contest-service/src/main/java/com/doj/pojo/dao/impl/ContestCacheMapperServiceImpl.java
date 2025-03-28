@@ -2,16 +2,21 @@ package com.doj.pojo.dao.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
+import com.doj.enums.impl.ContestStatusEnum;
+import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.dao.ContestCacheMapperService;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.BoundHashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +27,7 @@ import java.util.stream.Collectors;
  * @since 2025/3/8 21:59
  */
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Contest> implements ContestCacheMapperService {
     private final ContestUserMapper contestUserMapper;
@@ -33,11 +39,24 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
     private final ContestRecordMapper contestRecordMapper;
+    private final GroupUserMapper groupUserMapper;
 
     @Override
     @Cacheable(value = "contestUserAccess", key = "#contestId+':'+#uid")
     public Boolean contestUserAccessCheck(Long contestId, Long uid) {
-        return contestUserMapper.exists(new LambdaQueryWrapper<ContestUser>()
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, contestId)
+                .select(Contest::getGroupId, Contest::getId));
+        if (ObjectUtils.isEmpty(contest)) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+        }
+        boolean isGroupAccess = false;
+        if (ObjectUtils.isEmpty(contest.getGroupId())) {
+            isGroupAccess = groupUserMapper.exists(new LambdaQueryWrapper<GroupUser>()
+                    .eq(GroupUser::getGroupId, contest.getGroupId())
+                    .eq(GroupUser::getUserId, uid));
+        }
+        return isGroupAccess || contestUserMapper.exists(new LambdaQueryWrapper<ContestUser>()
                 .eq(ContestUser::getContestId, contestId)
                 .eq(ContestUser::getUserId, uid));
     }
@@ -62,8 +81,19 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
                 .eq(ContestUser::getContestId, contestId)
                 .select(ContestUser::getUserId));
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, contestId)
+                .select(Contest::getGroupId, Contest::getId));
+        List<Long> groupUserIds = List.of();
+        if (ObjectUtils.isNotEmpty(contest.getGroupId())) {
+            List<GroupUser> groupUsers = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
+                    .eq(GroupUser::getGroupId, contest.getGroupId())
+                    .select(GroupUser::getUserId));
+            groupUserIds = groupUsers.stream().map(GroupUser::getUserId).toList();
+        }
         if (!contestUsers.isEmpty()) {
-            List<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).toList();
+            Set<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
+            userIds.addAll(groupUserIds);
             return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
                     .in(UserInfo::getId, userIds)
                     .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
@@ -91,7 +121,9 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                 .toList();
         // 查询数据库并存入 Redis（如果有未缓存的数据）
         if (!uncachedRecordIds.isEmpty()) {
-            List<ContestRecord> records = contestRecordMapper.selectByIds(uncachedRecordIds);
+            List<ContestRecord> records = contestRecordMapper.selectList(new LambdaQueryWrapper<ContestRecord>()
+                    .in(ContestRecord::getId, uncachedRecordIds)
+                    .ne(ContestRecord::getStatus, JudgeConstants.PENDING));
             // 转换成 Map<Long, ContestRecord> 存入 Redis，避免 Key 类型问题
             Map<String, ContestRecord> cacheMap = records.stream()
                     .collect(Collectors.toMap(record -> record.getId().toString(), r -> r));
@@ -109,5 +141,10 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                 .sorted(Comparator.comparing(ContestRecord::getSubmitId))
                 .toList();
 
+    }
+
+    @Override
+    public void clearContestUserCache(Long contestId, Long uid) {
+        redisTemplate.delete("contestUserAccess::" + contestId + ":" + uid);
     }
 }

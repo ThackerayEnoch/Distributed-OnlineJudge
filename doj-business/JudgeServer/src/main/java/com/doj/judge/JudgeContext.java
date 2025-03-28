@@ -16,7 +16,10 @@ import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Date;
 import java.util.HashMap;
@@ -35,16 +38,13 @@ public class JudgeContext {
     private final JudgeStrategy judgeStrategy;
     private final UserSolvedProblemEntityService userSolvedProblemEntityService;
     private final ContestRecordEntityService contestRecordEntityService;
-    private final ContestUserSolvedMapper contestUserSolvedMapper;
     private final ContestSolvedProblemMapper contestSolvedProblemMapper;
     private final ProblemStatisticsMapper problemStatisticsMapper;
 
     @Resource
     private LanguageConfigLoader languageConfigLoader;
     @Autowired
-    private ContestMapper contestMapper;
-    @Autowired
-    private JudgeMapper judgeMapper;
+    private UserSolvedProblemMapper userSolvedProblemMapper;
 
     public Judge Judge(Problem problem, Judge judge) {
 
@@ -105,66 +105,48 @@ public class JudgeContext {
         return Compiler.compileInteractive(code, pid, interactiveLanguage, extraFiles);
     }
 
-    public void updateUserSolvedProblemTable(Long submitId,
-                                             Integer status,
-                                             Long uid,
-                                             Long pid,
-                                             Integer score,
-                                             Boolean isRejudge) {
-        // 如果是AC,就更新user_solved_problem表,
-        UserSolvedProblem userSolved = userSolvedProblemEntityService.getBaseMapper().selectOne(new LambdaQueryWrapper<UserSolvedProblem>()
-                .eq(UserSolvedProblem::getProblemId, pid)
-                .eq(UserSolvedProblem::getUserId, uid));
+    @Retryable(retryFor = Exception.class,
+            maxAttempts = 5,
+            backoff = @Backoff(delay = 500, multiplier = 1.4))
+    @Transactional
+    public void updateUserSolvedProblemTable(Long submitId, Integer status, Long uid, Long pid, Integer score, Boolean isRejudge) {
+        // 1. 处理 UserSolvedProblem 表
+        UserSolvedProblem userSolved = userSolvedProblemEntityService.getBaseMapper().selectOne(
+                new LambdaQueryWrapper<UserSolvedProblem>()
+                        .eq(UserSolvedProblem::getProblemId, pid)
+                        .eq(UserSolvedProblem::getUserId, uid));
+
         // 仅处理未AC过的提交
         if (!isRejudge && ObjectUtils.isNotEmpty(userSolved) && userSolved.getIsSolved()) {
             return;
         }
-        if (isRejudge) {
-            userSolvedProblemEntityService.getBaseMapper().delete(new LambdaUpdateWrapper<UserSolvedProblem>()
-                    .eq(UserSolvedProblem::getProblemId, pid)
-                    .eq(UserSolvedProblem::getUserId, uid));
-        }
-        if (status.intValue() == Constants.Judge.STATUS_ACCEPTED.getStatus()) {
-            userSolvedProblemEntityService.save(UserSolvedProblem.builder()
-                    .problemId(pid)
-                    .userId(uid)
-                    .submitId(submitId)
-                    .solvedTime(new Date())
-                    .isSolved(true)
-                    .score(score)
-                    .build()
-            );
-        }
-        ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<ProblemStatistics>()
-                .eq(ProblemStatistics::getProblemId, pid));
-        statistics.setSubmissionCount(statistics.getSubmissionCount() + 1);
-        statistics.setUpdateTime(new Date());
-        switch (status) {
-            case JudgeStatusConstants.STATUS_ACCEPTED:
-                statistics.setAcCount(statistics.getAcCount() + 1);
-                break;
-            case JudgeStatusConstants.STATUS_WRONG_ANSWER:
-                statistics.setWaCount(statistics.getWaCount() + 1);
-                break;
-            case JudgeStatusConstants.STATUS_TIME_LIMIT_EXCEEDED:
-                statistics.setTleCount(statistics.getTleCount() + 1);
-                break;
-            case JudgeStatusConstants.STATUS_MEMORY_LIMIT_EXCEEDED:
-                statistics.setMleCount(statistics.getMleCount() + 1);
-                break;
-            case JudgeStatusConstants.STATUS_RUNTIME_ERROR:
-                statistics.setReCount(statistics.getReCount() + 1);
-                break;
-            case JudgeStatusConstants.STATUS_COMPILE_ERROR:
-                statistics.setCeCount(statistics.getCeCount() + 1);
-                break;
-            default:
-                break;
-        }
-        problemStatisticsMapper.insertOrUpdate(statistics);
 
+        Date now = new Date();
+        if (isRejudge) {
+            // 重判时，仅更新与当前 submitId 相关的记录
+             userSolvedProblemEntityService.getBaseMapper().update(null,
+                    new LambdaUpdateWrapper<UserSolvedProblem>()
+                            .eq(UserSolvedProblem::getSubmitId, submitId)
+                            .set(UserSolvedProblem::getIsSolved, false)
+                            .set(UserSolvedProblem::getUpdateTime, now));
+        }
+
+        // 使用 INSERT ... ON DUPLICATE KEY UPDATE 处理 UserSolvedProblem
+        if (ObjectUtils.isEmpty(userSolved)) {
+            userSolvedProblemMapper.insertOrUpdateUserSolved(uid, pid, submitId,
+                    Objects.equals(status, Constants.Judge.STATUS_ACCEPTED.getStatus()), now);
+        } else if (Objects.equals(status, Constants.Judge.STATUS_ACCEPTED.getStatus())) {
+            userSolvedProblemMapper.insertOrUpdateUserSolved(uid, pid, submitId, true, now);
+        }
+
+        // 2. 处理 ProblemStatistics 表
+        problemStatisticsMapper.incrementStatistics(pid, status, now);
     }
 
+    @Retryable(retryFor = Exception.class,
+            maxAttempts = 5,
+            backoff = @Backoff(delay = 500, multiplier = 1.4))
+    @Transactional
     public void updateContestSolvedProblem(Long uid, Long contestId, Long problemId, Integer status) {
         if (contestRecordEntityService.getBaseMapper().exists(new LambdaQueryWrapper<ContestRecord>()
                 .eq(ContestRecord::getContestId, contestId)
@@ -173,29 +155,9 @@ public class JudgeContext {
                 .eq(ContestRecord::getStatus, 1))) {
             return;
         }
-        ContestSolvedProblem contestSolvedProblem = contestSolvedProblemMapper.selectOne(new LambdaQueryWrapper<ContestSolvedProblem>()
-                .eq(ContestSolvedProblem::getContestId, contestId)
-                .eq(ContestSolvedProblem::getProblemId, problemId));
-        if (ObjectUtils.isEmpty(contestSolvedProblem)) {
-            contestSolvedProblem = ContestSolvedProblem.builder()
-                    .contestId(contestId)
-                    .problemId(problemId)
-                    .solved(0)
-                    .total(1)
-                    .updateTime(new Date())
-                    .createTime(new Date())
-                    .build();
-            if (status == JudgeStatusConstants.STATUS_ACCEPTED) {
-                contestSolvedProblem.setSolved(contestSolvedProblem.getSolved() + 1);
-            }
-            contestSolvedProblemMapper.insert(contestSolvedProblem);
-        } else {
-            contestSolvedProblem.setTotal(contestSolvedProblem.getTotal() + 1);
-            if (status == JudgeStatusConstants.STATUS_ACCEPTED) {
-                contestSolvedProblem.setSolved(contestSolvedProblem.getSolved() + 1);
-            }
-            contestSolvedProblemMapper.updateById(contestSolvedProblem);
-        }
+        int solved = status == JudgeStatusConstants.STATUS_ACCEPTED ? 1 : 0;
+        // 使用 INSERT ... ON DUPLICATE KEY UPDATE
+        contestSolvedProblemMapper.insertOrUpdate(contestId, problemId, solved, 1, new Date(), new Date());
     }
 
     public void updateOtherTable(Long submitId,

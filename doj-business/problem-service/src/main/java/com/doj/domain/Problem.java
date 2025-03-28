@@ -157,7 +157,7 @@ public class Problem {
     /**
      * 最新修改题目的用户(uid)
      */
-    private Integer modifiedUser;
+    private Long modifiedUser;
 
     /**
      *
@@ -187,7 +187,7 @@ public class Problem {
     /**
      * 题目创建人的uid
      */
-    private Integer createdUser;
+    private Long createdUser;
 
     /**
      * 创建时间

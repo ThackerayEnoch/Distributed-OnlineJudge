@@ -17,7 +17,7 @@ import java.util.List;
 @Mapper
 public interface ProblemMapper extends BaseMapper<Problem> {
     // Problem Module
-    List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset,@Param("content") String content, @Param("limit") int limit);
+    List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset,@Param("content") String content, @Param("limit") int limit,@Param("userId") long userId);
 
     int getProblemsCount(@Param("content") String content);
 

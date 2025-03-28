@@ -1,11 +1,14 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import org.springframework.core.io.Resource;
+import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemStatVO;
 import com.doj.pojo.vo.ProblemVO;
 import com.doj.service.ProblemService;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -30,7 +33,7 @@ public class ProblemController {
      * @since 2025/1/12 18:41
      **/
     @GetMapping("/problems")
-    List<JSONObject> getAllProblems(@RequestParam int currentPage, @RequestParam String content) {
+    List<ProblemAndStatisticsVO> getAllProblems(@RequestParam int currentPage, @RequestParam String content) {
         return problemService.getAllProblems(currentPage, content, 30);
     }
 
@@ -66,5 +69,15 @@ public class ProblemController {
     @GetMapping("/problem/{problemId}/statistics")
     ProblemStatVO getProblemStatistics(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
         return problemService.getProblemStatistics(problemId,contestId);
+    }
+    /**
+     * 获取题目图片
+     * @param fileName 文件名
+     * @author ThackerayEnoch
+     * @since 2025/3/27 18:17
+     **/
+    @GetMapping("/problem/upload/{filename}")
+    ResponseEntity<Resource> loadFile(@PathVariable("filename") String fileName) {
+        return problemService.loadFile(fileName);
     }
 }

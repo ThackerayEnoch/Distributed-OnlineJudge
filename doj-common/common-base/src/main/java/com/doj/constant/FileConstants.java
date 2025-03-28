@@ -15,5 +15,7 @@ public interface FileConstants {
 
     String PROBLEM_TESTCASE_FOLDER_PREFIX = "problem_";
 
-    String ISSUE_FILE_BASE_PATH = BASE_FOLDER_PATH + "issue" + File.separator + "file" + File.separator;
+    String ISSUE_FILE_BASE_PATH = "issue" + File.separator + "file";
+    String PROBLEM_FILE_BASE_PATH = "upload" + File.separator + "problem";
+    String CONTEST_FILE_BASE_PATH = "upload" + File.separator + "contest";
 }

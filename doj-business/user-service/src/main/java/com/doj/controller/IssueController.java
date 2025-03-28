@@ -41,8 +41,8 @@ public class IssueController {
      * @since 2025/3/18 10:14
      **/
     @GetMapping("/issues")
-    public List<IssuesVO> getAllIssues(@RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer status) {
-        return issueService.getAllIssues(offset, priority, status);
+    public List<IssuesVO> getAllIssues(@RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer[] status,@RequestParam Integer type) {
+        return issueService.getAllIssues(offset, priority, status,type);
     }
 
     /**
@@ -54,8 +54,8 @@ public class IssueController {
      * @since 2025/3/18 14:48
      **/
     @GetMapping("/issues/count")
-    public Integer getIssuesCount(@RequestParam Integer priority, @RequestParam Integer status) {
-        return issueService.getIssuesCount(priority, status);
+    public Integer getIssuesCount(@RequestParam Integer priority, @RequestParam Integer[] status,@RequestParam Integer type) {
+        return issueService.getIssuesCount(priority, status,type);
     }
 
     /**

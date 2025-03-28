@@ -5,6 +5,8 @@ import com.doj.model.ResultData;
 import com.doj.pojo.domain.Judge;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
+import com.doj.pojo.vo.ContestProblemVO;
+import com.doj.pojo.vo.ContestVO;
 import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
@@ -25,4 +27,8 @@ public interface JudgeService {
     List<Judge> contestProblemRejudge(RejudgeDTO dto);
     List<Judge> problemRejudge(RejudgeDTO dto);
     Judge submitIdRejudge(RejudgeDTO dto);
+
+    List<ContestVO> getContestList(String content);
+
+    List<ContestProblemVO> getContestProblemList(Long contestId);
 }

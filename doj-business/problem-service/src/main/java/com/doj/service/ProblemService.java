@@ -1,9 +1,11 @@
 package com.doj.service;
 
 import com.alibaba.fastjson2.JSONObject;
+import org.springframework.core.io.Resource;
+import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemStatVO;
 import com.doj.pojo.vo.ProblemVO;
-import jakarta.validation.constraints.NotNull;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -16,7 +18,7 @@ public interface ProblemService {
     /**
      * 获取所有题目
      */
-    List<JSONObject> getAllProblems(int currentPage,String content, int pageSize);
+    List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize);
     /**
      * 获取所有题目数量
      *
@@ -32,4 +34,6 @@ public interface ProblemService {
     ProblemVO getProblemById(Long problemId, Long contestId);
 
     ProblemStatVO getProblemStatistics(Long problemId,Long contestId);
+
+    ResponseEntity<Resource> loadFile(String fileName);
 }

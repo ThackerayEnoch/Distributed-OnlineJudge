@@ -51,14 +51,6 @@
     </sql>
 
     <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.vo.HomeworksVO">
-        WITH cus AS (SELECT contest_id, COUNT(DISTINCT problem_id) AS solved
-                     FROM contest_record
-                     WHERE status = 1
-                       AND user_id = #{uid}
-                     GROUP BY contest_id),
-             cp AS (SELECT contest_id, COUNT(*) AS total
-                    FROM contest_problem
-                    GROUP BY contest_id)
         SELECT c.id,
                c.uid,
                u.nickname,
@@ -66,19 +58,22 @@
                c.auth,
                c.start_time,
                c.end_time,
-               cp.total,
-               COALESCE(cus.solved, 0) AS solved
+               (SELECT COUNT(*)
+                FROM contest_problem cp
+                WHERE cp.contest_id = c.id)             AS total,
+               COALESCE((SELECT COUNT(DISTINCT problem_id)
+                         FROM contest_record cr
+                         WHERE cr.contest_id = c.id
+                           AND cr.status = 1
+                           AND cr.user_id = #{uid}), 0) AS solved
         FROM contest AS c
-            LEFT JOIN user_info AS u ON c.uid = u.id
-            LEFT JOIN cp ON cp.contest_id = c.id
-            LEFT JOIN cus ON cus.contest_id = c.id
-        <if test="type == 'own'">
-            INNER JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
-        </if>
-        <if test="type == 'all' or type == null">
-            LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
-        </if>
+                 LEFT JOIN user_info AS u ON c.uid = u.id
+                 LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
+                 LEFT JOIN group_user AS gu ON gu.group_id = c.group_id AND gu.user_id = #{uid}
         WHERE c.visible = 1
+        <if test="type == 'own'">
+            AND (cu.user_id IS NOT NULL OR gu.user_id IS NOT NULL)
+        </if>
         <if test="content != null and content != ''">
             AND c.title LIKE CONCAT('%', #{content}, '%')
         </if>
@@ -146,6 +141,7 @@
                c.type,
                c.description,
                c.auth,
+                c.visible,
                c.start_time,
                c.end_time,
                c.update_time,

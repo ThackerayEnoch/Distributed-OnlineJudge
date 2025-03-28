@@ -64,26 +64,32 @@
     </select>
     <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsVO">
         SELECT cp.display_id,
-        cp.problem_id,
-        IF(COUNT(cus.user_id) = 0, NULL, IF(MAX(cus.status) = 1, 1, 0)) AS is_solved,-- 保证无数据时返回 NULL
-        COALESCE(csp.total, 0) AS totalSubmit,
-        COALESCE(csp.solved, 0) AS totalSolved,
-        problem.title
+               cp.problem_id,
+               CASE
+                   WHEN COUNT(cus.user_id) = 0 THEN NULL
+                   WHEN MAX(cus.status) = 1 THEN 1
+                   ELSE 0
+                   END                 AS is_solved, -- 确保无数据返回 NULL，存在 AC 记录则返回 1，否则 0-- 保证无数据时返回 NULL
+               COALESCE(csp.total, 0)  AS totalSubmit,
+               COALESCE(csp.solved, 0) AS totalSolved,
+               problem.title
         FROM contest_problem AS cp
-        LEFT JOIN problem ON problem.id = cp.problem_id
-        LEFT JOIN contest_solved_problem AS csp
-        ON csp.contest_id = cp.contest_id AND csp.problem_id = cp.problem_id
-        LEFT JOIN contest_record AS cus
-        ON cus.contest_id = cp.contest_id AND cus.problem_id = cp.problem_id AND
-        cus.user_id = #{userId}
+                 LEFT JOIN problem ON problem.id = cp.problem_id
+                 LEFT JOIN contest_solved_problem AS csp
+                           ON csp.contest_id = cp.contest_id AND csp.problem_id = cp.problem_id
+                 LEFT JOIN contest_record AS cus
+                           ON cus.contest_id = cp.contest_id AND cus.problem_id = cp.problem_id AND
+                              cus.user_id = #{userId}
         WHERE cp.contest_id = #{homeworkId}
         GROUP BY cp.display_id, cp.problem_id, problem.title
         ORDER BY CAST(cp.display_id AS UNSIGNED);
     </select>
 
     <select id="selectProblems" resultType="com.doj.pojo.dto.AdminProblemDisplay">
-        SELECT cp.problem_id,cp.display_id,p.title FROM contest_problem AS cp
-        LEFT JOIN problem AS p ON cp.problem_id = p.id
+        SELECT cp.problem_id, cp.display_id, p.title
+        FROM contest_problem AS cp
+                 LEFT JOIN problem AS p ON cp.problem_id = p.id
         WHERE cp.contest_id = #{contestId}
     </select>
+
 </mapper>

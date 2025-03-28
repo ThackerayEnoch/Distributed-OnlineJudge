@@ -16,6 +16,7 @@ public class HomeworkSummaryVO implements Serializable {
     private Integer type;
     private String description;
     private Integer auth;
+    private Boolean visible;
     private Integer total;
     private Date startTime;
     private Date endTime;

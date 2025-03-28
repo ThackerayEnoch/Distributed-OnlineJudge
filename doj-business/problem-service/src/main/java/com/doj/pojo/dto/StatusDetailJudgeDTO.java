@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class StatusDetailJudgeDTO {
     private Long id;
+    private Long uId;
     private Long pId;
     private Long cId;
     private Boolean codeShare;

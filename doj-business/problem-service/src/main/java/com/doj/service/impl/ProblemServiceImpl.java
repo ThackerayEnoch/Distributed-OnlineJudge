@@ -2,10 +2,13 @@ package com.doj.service.impl;
 
 import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.Service.FileService;
+import com.doj.constant.FileConstants;
+import com.doj.model.ImageData;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import com.doj.constant.ProblemConstants;
-import com.doj.domain.Problem;
-import com.doj.domain.ProblemStatistics;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
@@ -16,9 +19,12 @@ import com.doj.pojo.vo.ProblemStatVO;
 import com.doj.pojo.vo.ProblemVO;
 import com.doj.service.ProblemService;
 import com.doj.util.AuthUtils;
+import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +41,7 @@ import java.util.*;
 @RequiredArgsConstructor
 @Transactional
 public class ProblemServiceImpl implements ProblemService {
+    private final FileService fileService;
     private final ProblemMapper problemMapper;
     private final ProblemCacheService problemCacheService;
     private final ProblemStatisticsMapper problemStatisticsMapper;
@@ -45,28 +52,9 @@ public class ProblemServiceImpl implements ProblemService {
      * @return 所有题目
      */
     @Override
-    public List<JSONObject> getAllProblems(int currentPage, String content, int pageSize) {
-        List<ProblemAndStatisticsVO> result = problemMapper.getProblemsPage(currentPage, content, pageSize);
-        List<JSONObject> problems = new ArrayList<>();
-        for (ProblemAndStatisticsVO problem : result) {
-            JSONObject problemJson = new JSONObject();
-            problemJson.put("id", problem.getId());
-            problemJson.put("displayId", problem.getDisplayId());
-            problemJson.put("title", problem.getTitle());
-            problemJson.put("difficulty", problem.getDifficulty());
-            problemJson.put("submissionCount", problem.getSubmissionCount());
-            problemJson.put("acCount", problem.getAcCount());
-            problemJson.put("waCount", problem.getWaCount());
-            problemJson.put("tleCount", problem.getTleCount());
-            problemJson.put("mleCount", problem.getMleCount());
-            problemJson.put("reCount", problem.getReCount());
-            problemJson.put("ceCount", problem.getCeCount());
-            problemJson.put("oiSubmissionCount", problem.getOiSubmissionCount());
-            problemJson.put("oiAverageScore", problem.getOiAverageScore());
-            problemJson.put("hasDo", problem.isHasDo());
-            problems.add(problemJson);
-        }
-        return problems;
+    public List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize) {
+        Long uid = AuthUtils.getLoginUserId();
+        return problemMapper.getProblemsPage(currentPage, content, pageSize,uid);
     }
 
     /**
@@ -92,18 +80,19 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public ProblemVO getProblemById(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
-        if (ObjectUtils.isNotEmpty(contestId)) {
+        Set<String> perms = AuthUtils.getLoginUserPerms();
+        Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
+        if (!pair2.getKey()) {
+            throw pair2.getValue();
+        }
+        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")) {
             Pair<Boolean, APIException> pair = problemCacheService.contestTimeCheck(contestId);
             if (!pair.getKey()) {
                 throw pair.getValue();
             }
-            Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
-            if (!pair2.getKey()) {
-                throw pair2.getValue();
-            }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
-        if (!(result.getAuth() == ProblemConstants.PROBLEM_AUTH_PUBLIC)) {
+        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
         }
         List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
@@ -120,9 +109,14 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public ProblemStatVO getProblemStatistics(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
-        if (ObjectUtils.isNotEmpty(contestId)) {
-            Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
-            if (!pair.getKey()) {
+        Set<String> perms = AuthUtils.getLoginUserPerms();
+        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
+        if (!pair.getKey()) {
+            throw pair.getValue();
+        }
+        if (ObjectUtils.isNotEmpty(contestId)&& !perms.contains("contest:view:all")) {
+            Pair<Boolean, APIException> pair2 = problemCacheService.contestTimeCheck(contestId);
+            if (!pair2.getKey()) {
                 throw pair.getValue();
             }
         }
@@ -146,5 +140,14 @@ public class ProblemServiceImpl implements ProblemService {
         }
 
         return problemStatVO;
+    }
+
+    @Override
+    public ResponseEntity<Resource> loadFile(String fileName) {
+        ImageData imageData = fileService.getCachedImageData(FileConstants.PROBLEM_FILE_BASE_PATH,fileName);
+        ByteArrayResource resource = new ByteArrayResource(imageData.getContent());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(FileUtils.getImageContentType(fileName)))
+                .body(resource);
     }
 }

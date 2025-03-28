@@ -1,9 +1,14 @@
 package com.doj.service;
 
+import com.doj.pojo.dto.JoinHomeworkDTO;
+import com.doj.pojo.vo.BlockContestInfoVO;
 import com.doj.pojo.vo.HomeworkProblemsVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
 import com.doj.pojo.vo.Rank.RankVO;
+import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -24,4 +29,10 @@ public interface HomeworkService {
     List<HomeworkProblemsVO> searchProblemsByHomeworkId(Long homeworkId);
 
     RankVO searchRankByHomeworkId(Long homeworkId);
+
+    String joinHomework(JoinHomeworkDTO dto);
+
+    BlockContestInfoVO getBlockContestInfo(Long id);
+
+    ResponseEntity<Resource> loadImages(String filename);
 }

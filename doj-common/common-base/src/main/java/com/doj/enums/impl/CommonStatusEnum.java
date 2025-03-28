@@ -19,7 +19,11 @@ public enum CommonStatusEnum implements BaseStatusEnum {
     UNAUTHORIZED(10008, "访问令牌不合法"),
     ACCESS_DENIED(10009, "没有权限访问该资源"),
     NOT_FOUND(10010, "资源不存在"),
-    METHOD_NOT_ALLOWED(10011, "请求方法不支持"),;
+    METHOD_NOT_ALLOWED(10011, "请求方法不支持"),
+    FILE_NOT_EMPTY(10012, "文件列表不能为空"),
+    FILE_FORMAT_ERROR(10013, "文件格式错误"),
+    FILE_SAVE_ERROR(10014, "文件保存失败"),
+    FILE_NOT_FOUND(10015,"文件不存在" );;
 
     @EnumValue
     private final int code;

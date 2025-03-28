@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -186,5 +187,15 @@ public class AdminHomeworkController {
     public String updateHomeworkStatus(@Valid @RequestBody AdminContestStatusUpdateDTO data) {
         return adminHomeworkService.updateHomeworkStatus(data);
     }
-
+    /**
+     * 添加图片
+     * @param files 图片文件
+     * @author ThackerayEnoch
+     * @since 2025/3/27 18:29
+     **/
+    @PostMapping("/admin/homework/upload")
+    @PreAuthorize("hasAuthority('contest:create')")
+    public List<String> uploadImages(@RequestPart("files") MultipartFile[] files){
+        return adminHomeworkService.uploadImages(files);
+    }
 }

@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.ContestConstants;
+import com.doj.constant.FileConstants;
 import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
@@ -18,13 +19,16 @@ import com.doj.pojo.vo.*;
 import com.doj.pojo.vo.Statistics.*;
 import com.doj.service.AdminHomeworkService;
 import com.doj.util.AuthUtils;
+import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -47,7 +51,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestProblemMapper contestProblemMapper;
     private final ContestProblemMapperService contestProblemMapperService;
     private final ContestRecordMapper contestRecordMapper;
-    private final ProblemMapper problemMapper;
+    private final GroupUserMapper groupUserMapper;
 
     @Override
     public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type, String searchContent) {
@@ -78,7 +82,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         Long uid = null;
         if ("own".equals(type)) {
             uid = AuthUtils.getLoginUserId();
-            ;
         }
         return contestMapper.getAdminContestsCount(uid, searchContent);
     }
@@ -365,7 +368,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             if (!updateProblems.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestProblemMapperService.updateBatchById(updateProblems)));
             }
-            if(!addProblemList.isEmpty()){
+            if (!addProblemList.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestProblemMapperService.saveBatch(addProblemList)));
             }
             if (!deleteLanguages.isEmpty()) {
@@ -449,6 +452,12 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         Map<Long, Integer> problemSubmitCount = new HashMap<>();
         if (contest.getAuth().equals(ContestConstants.CONTEST_AUTH_PUBLIC)) {
             users = contestUserMapper.getContestUserInfosInRecords(cid);
+            statVO.setTotalUser(users.size());
+        }
+        if (ObjectUtils.isNotEmpty(contest.getGroupId())) {
+            List<GroupUser> groupUsers = groupUserMapper.selectList(new LambdaQueryWrapper<>(GroupUser.class).eq(GroupUser::getGroupId, contest.getGroupId()));
+            Set<Long> groupUserIds = groupUsers.stream().map(GroupUser::getUserId).collect(Collectors.toSet());
+            users = users.stream().filter(user -> groupUserIds.contains(user.getId())).toList();
             statVO.setTotalUser(users.size());
         }
         statVO.setAuth(contest.getAuth());
@@ -572,5 +581,13 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .build();
         contestMapper.updateById(contest);
         return "更新成功";
+    }
+
+    @Override
+    public List<String> uploadImages(MultipartFile[] files) {
+        List<String> names = FileUtils.uploadFiles(FileConstants.CONTEST_FILE_BASE_PATH, files);
+        return names.stream()
+                .map(path -> "/api/c/homework/upload/" + path)
+                .toList();
     }
 }

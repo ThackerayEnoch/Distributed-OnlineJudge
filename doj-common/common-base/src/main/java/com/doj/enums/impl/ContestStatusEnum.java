@@ -20,7 +20,11 @@ public enum ContestStatusEnum implements BaseStatusEnum {
     CONTEST_ACCESS_DENIED(15006, "无权访问作业"),
     CONTEST_NOT_START(15007, "作业未开始"),
     CONTEST_END(15008, "作业已结束"),
-    TYPE_NOT_SUPPORT(15009, "类型不支持");
+    TYPE_NOT_SUPPORT(15009, "类型不支持"),
+    USER_ALREADY_EXIST(15010, "用户已加入"),
+    PRIVATE_CONTEST(15011,"私有比赛不可加入" ),
+    PASSWORD_ERROR(15012,"比赛密码错误" ),
+    CONTEST_PROBLEM_USED(15013,"题目已用于未结束的比赛，不可访问");
     @EnumValue
     private final int code;
     private final String name;

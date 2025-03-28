@@ -64,14 +64,14 @@
     <select id="getJudgeMetrics" resultType="com.doj.pojo.bo.JudgeLanguageMetricsBO">
         SELECT COUNT(*)                                                                      AS total,
                SUM(IF(status = 0, 1, 0))                                                     AS ac,
-               SUM(IF(language IN ('C', 'C 11', 'C 11 With O2'), 1, 0))                      AS c,
+               SUM(IF(language IN ('C', 'C With O2'), 1, 0))                      AS c,
                SUM(IF(language IN
-                      ('C++', 'C++ 11', 'C++ 11 With O2', 'C++ 17', 'C++ 17 With O2', 'C++ 20', 'C++ 20 With O2'), 1,
+                      ('C++', 'C++ With O2', 'C++ 17', 'C++ 17 With O2', 'C++ 20', 'C++ 20 With O2'), 1,
                       0))                                                                    AS cpp,
                SUM(IF(language IN ('Python', 'Python3', 'Python2', 'PyPy2', 'PyPy3'), 1, 0)) AS python,
                SUM(IF(language = 'Java', 1, 0))                                              AS java,
                SUM(IF(language NOT IN
-                      ('Python', 'C++', 'C', 'C 11', 'C 11 With O2', 'C++ 11', 'C++ 11 With O2', 'C++ 17',
+                      ('Python', 'C', 'C With O2', 'C++', 'C++ With O2', 'C++ 17',
                        'C++ 17 With O2', 'C++ 20', 'C++ 20 With O2', 'Python3', 'Python2', 'PyPy2', 'PyPy3',
                        'Java'), 1, 0))                                                       AS other
         FROM judge

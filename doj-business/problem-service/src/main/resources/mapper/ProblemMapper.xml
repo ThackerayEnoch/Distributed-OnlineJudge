@@ -82,7 +82,7 @@
         create_time,
         update_time
     </sql>
-    <select id="getProblemsPage" parameterType="int" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">
+    <select id="getProblemsPage" parameterType="map" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">
         SELECT p.id,
                p.display_id,
                p.title,
@@ -96,11 +96,20 @@
                ps.ce_count,
                ps.other_count,
                ps.oi_submission_count,
-               ps.oi_average_score
+               ps.oi_average_score,
+               CASE
+                   WHEN EXISTS (SELECT 1
+                                FROM user_solved_problem usp
+                                WHERE usp.problem_id = p.id
+                                  AND usp.user_id = #{userId}
+                                  AND usp.is_solved = 1) THEN 1
+                   WHEN EXISTS (SELECT 1
+                                FROM user_solved_problem usp
+                                WHERE usp.problem_id = p.id
+                                  AND usp.user_id = #{userId}) THEN 0
+                   END AS hasDo
         FROM problem p
-                 LEFT JOIN
-             problem_statistics ps
-             ON p.id = ps.problem_id
+                 LEFT JOIN problem_statistics ps ON p.id = ps.problem_id
         WHERE p.auth = 1
         <if test="content != null and content != ''">
             AND p.title LIKE CONCAT('%', #{content}, '%')
@@ -108,11 +117,12 @@
         LIMIT #{offset}, #{limit}
     </select>
 
+
     <select id="getProblemsCount" resultType="int">
         SELECT COUNT(id)
         FROM problem
         WHERE auth = 1
-        <if test="content!=null and content!=''">
+        <if test="content != null and content != ''">
             AND title LIKE CONCAT('%', #{content}, '%')
         </if>;
     </select>

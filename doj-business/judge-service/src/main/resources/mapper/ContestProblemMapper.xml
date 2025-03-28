@@ -15,4 +15,18 @@
     <!--@mbg.generated-->
     id, display_id, contest_id, problem_id, create_time, update_time
   </sql>
+
+  <select id="getContestProblem" resultType="com.doj.pojo.vo.ContestProblemVO">
+      SELECT p.id, p.title, cp.display_id
+      FROM contest_problem AS cp
+               LEFT JOIN problem AS p ON cp.problem_id = p.id
+      WHERE contest_id = #{contestId}
+  </select>
+    <select id="isUsed" resultType="boolean">
+        SELECT IF(EXISTS (SELECT 1
+                          FROM contest_problem AS cp
+                                   INNER JOIN contest AS c ON c.id = cp.contest_id
+                          WHERE cp.problem_id = #{problemId}
+                            AND c.end_time > NOW()), true, false)
+    </select>
 </mapper>

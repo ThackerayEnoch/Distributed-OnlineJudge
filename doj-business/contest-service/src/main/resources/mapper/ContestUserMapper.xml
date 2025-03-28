@@ -1,41 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.ContestUserMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.ContestUser">
-    <!--@mbg.generated-->
-    <!--@Table contest_user-->
-    <id column="id" jdbcType="BIGINT" property="id" />
-    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
-    <result column="user_id" jdbcType="BIGINT" property="userId" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    id, contest_id, user_id, create_time, update_time
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.domain.ContestUser">
+        <!--@mbg.generated-->
+        <!--@Table contest_user-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="contest_id" jdbcType="BIGINT" property="contestId"/>
+        <result column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id, contest_id, user_id, create_time, update_time
+    </sql>
 
-  <select id="getContestUsernames" resultType="java.lang.String">
-    SELECT u.username FROM user_info as u
-    LEFT JOIN contest_user as c ON c.user_id = u.id
-    WHERE c.contest_id = #{contestId}
-  </select>
+    <select id="getContestUsernames" resultType="java.lang.String">
+        SELECT u.username
+        FROM user_info as u
+                 LEFT JOIN contest_user as c ON c.user_id = u.id
+        WHERE c.contest_id = #{contestId}
+    </select>
 
-  <select id="getContestUserInfo" resultType="com.doj.pojo.bo.ContestUserInfoBO">
-    SELECT u.username,u.id FROM user_info as u
-    LEFT JOIN contest_user as c ON c.user_id = u.id
-    WHERE c.contest_id = #{contestId}
-  </select>
+    <select id="getContestUserInfo" resultType="com.doj.pojo.bo.ContestUserInfoBO">
+        SELECT u.username, u.id
+        FROM user_info as u
+                 LEFT JOIN contest_user as c ON c.user_id = u.id
+        WHERE c.contest_id = #{contestId}
+    </select>
 
-  <select id="getContestUserInfos" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
-    SELECT u.nickname,u.id FROM user_info as u
-    LEFT JOIN contest_user as c ON c.user_id = u.id
-    WHERE c.contest_id = #{cid}
-  </select>
+    <select id="getContestUserInfos" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
+        SELECT DISTINCT u.nickname, u.id
+        FROM user_info AS u
+                 LEFT JOIN contest_user AS c ON c.user_id = u.id AND c.contest_id = #{cid}
+                 LEFT JOIN contest AS c2 ON c2.id = #{cid}
+                 LEFT JOIN group_user AS g ON g.user_id = u.id AND g.group_id = c2.group_id
+        WHERE c.user_id IS NOT NULL
+           OR g.user_id IS NOT NULL
+    </select>
 
-  <select id="getContestUserInfosInRecords" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
-    SELECT DISTINCT u.nickname,u.id FROM user_info as u
-    LEFT JOIN contest_record as c ON c.user_id = u.id
-    WHERE c.contest_id = #{cid}
+
+    <select id="getContestUserInfosInRecords" resultType="com.doj.pojo.bo.AdminContestUserInfoBO">
+        SELECT DISTINCT u.nickname, u.id
+        FROM user_info as u
+                 LEFT JOIN contest_record as c ON c.user_id = u.id
+        WHERE c.contest_id = #{cid}
     </select>
 </mapper>

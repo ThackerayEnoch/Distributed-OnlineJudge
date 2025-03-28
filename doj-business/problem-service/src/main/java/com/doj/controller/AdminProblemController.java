@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -97,6 +98,7 @@ public class AdminProblemController {
 
     /**
      * 获取题目语言列表
+     *
      * @param id 题目ID
      * @return 语言列表
      * @author ThackerayEnoch
@@ -121,5 +123,18 @@ public class AdminProblemController {
     @PreAuthorize("hasAuthority('problem:update')")
     public String updateProblem(@PathVariable Long id, @RequestBody @Valid AdminCreateProblemDTO problem) {
         return adminProblemService.updateProblem(id, problem);
+    }
+
+    /**
+     * 上传图片
+     *
+     * @param files 文件数组
+     * @author ThackerayEnoch
+     * @since 2025/3/27 18:20
+     **/
+    @PostMapping("/admin/problem/upload")
+    @PreAuthorize("hasAuthority('problem:create')")
+    public List<String> uploadImages(@RequestPart("files") MultipartFile[] files) {
+        return adminProblemService.uploadImages(files);
     }
 }

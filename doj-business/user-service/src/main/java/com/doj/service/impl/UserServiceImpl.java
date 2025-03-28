@@ -1,0 +1,123 @@
+package com.doj.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.PermConstans;
+import com.doj.domain.Role;
+import com.doj.domain.UserInfo;
+import com.doj.domain.UserRole;
+import com.doj.domain.UserSolvedProblem;
+import com.doj.enums.impl.UserStatusEnum;
+import com.doj.exception.APIException;
+import com.doj.mapper.UserInfoMapper;
+import com.doj.mapper.UserRoleMapper;
+import com.doj.mapper.UserSolvedProblemMapper;
+import com.doj.pojo.dto.UserInfoUpdateDTO;
+import com.doj.pojo.dto.UserPasswordUpdateDTO;
+import com.doj.pojo.vo.UserInfoVO;
+import com.doj.service.UserService;
+import com.doj.util.AuthUtils;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.annotation.Bean;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * 描述
+ *
+ * @author ThackerayEnoch
+ * @since 2025/3/24 23:01
+ */
+@Slf4j
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class UserServiceImpl implements UserService {
+    private final UserInfoMapper userInfoMapper;
+    private final UserRoleMapper userRoleMapper;
+    private final RedisTemplate<String, Object> redisTemplate;
+    private final UserSolvedProblemMapper userSolvedProblemMapper;
+
+    @Override
+    @Cacheable(value = "user", key = "#id")
+    public UserInfoVO getUserInfo(Long id) {
+        UserInfo user = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, id)
+                .select(UserInfo::getNickname, UserInfo::getCourse, UserInfo::getEmail));
+        if (ObjectUtils.isEmpty(user)) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
+        UserRole role = userRoleMapper.selectOne(new LambdaQueryWrapper<UserRole>()
+                .eq(UserRole::getUid, id));
+        String tag = "";
+        if (ObjectUtils.isNotEmpty(role)) {
+            if (Objects.equals(role.getRoleId(), PermConstans.ROLE_TEACHER)) {
+                tag = "Teacher";
+            } else if (Objects.equals(role.getRoleId(), PermConstans.ROLE_ADMIN)) {
+                tag = "Admin";
+            } else if (Objects.equals(role.getRoleId(), PermConstans.ROLE_SYSADMIN)) {
+                tag = "SysAdmin";
+            }
+        }
+        List<UserSolvedProblem> solvedProblems = userSolvedProblemMapper.selectList(new LambdaQueryWrapper<UserSolvedProblem>()
+                .eq(UserSolvedProblem::getUserId, id));
+        int totalSubmitCount = solvedProblems.size();
+        int solvedCount = 0;
+        for (UserSolvedProblem solvedProblem : solvedProblems) {
+            if (solvedProblem.getIsSolved()) {
+                solvedCount++;
+            }
+        }
+        return UserInfoVO.builder()
+                .nickname(user.getNickname())
+                .course(user.getCourse())
+                .email(user.getEmail())
+                .tag(tag)
+                .totalSubmitCount(totalSubmitCount)
+                .solvedCount(solvedCount)
+                .rank(0)
+                .build();
+    }
+
+    @Override
+    public String updateUserInfo(UserInfoUpdateDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
+        UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, uid)
+                .select(UserInfo::getNickname, UserInfo::getPassword));
+        if (!data.getNickname().equals(userInfo.getNickname()) && !AuthUtils.getLoginUserPerms().contains("user:update:nickname")) {
+            throw new APIException(UserStatusEnum.UPDATE_ACCESS_DENIED, "您没有权限更新昵称");
+        }
+        userInfo.setId(uid);
+        userInfo.setNickname(data.getNickname());
+        userInfo.setEmail(data.getEmail());
+        userInfoMapper.updateById(userInfo);
+        String key = "user::" + uid;
+        redisTemplate.delete(key);
+        return "更新成功";
+    }
+
+    @Override
+    public String updatePassword(UserPasswordUpdateDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
+        UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, uid)
+                .select(UserInfo::getPassword));
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        if (!passwordEncoder.matches(data.getOldPassword(), userInfo.getPassword())) {
+            throw new APIException(UserStatusEnum.PASSWORD_ERROR, "原密码错误");
+        }
+        userInfo.setPassword(passwordEncoder.encode(data.getNewPassword()));
+        userInfo.setId(uid);
+        userInfoMapper.updateById(userInfo);
+        return "更新成功";
+    }
+}

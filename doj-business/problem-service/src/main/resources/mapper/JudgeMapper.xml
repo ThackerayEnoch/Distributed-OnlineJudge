@@ -96,6 +96,7 @@
     <select id="getJudgeBySubmitId" resultType="com.doj.pojo.dto.StatusDetailJudgeDTO">
         SELECT j.submit_id AS id,
                j.p_id      AS pId,
+               j.u_id      AS uId,
                j.status,
                j.time,
                j.memory,

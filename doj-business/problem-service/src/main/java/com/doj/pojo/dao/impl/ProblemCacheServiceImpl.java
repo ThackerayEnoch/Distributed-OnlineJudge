@@ -33,15 +33,21 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ContestUserMapper contestUserMapper;
     private final ProblemLanguageMapper problemLanguageMapper;
     private final ContestLanguageMapper contestLanguageMapper;
+    private final GroupUserMapper groupUserMapper;
 
     @Override
     @Cacheable(value = "userAccessCheck", key = "#contestId + ':' + #problemId + ':' + #userId")
     public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
+        Set<String> perms = AuthUtils.getLoginUserPerms();
         Pair<Boolean, APIException> pair = new Pair<>(true, null);
         if (!ObjectUtils.isEmpty(contestId)) {
+            // 比赛非可见
             Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                .eq(Contest::getId, contestId)
-                .select(Contest::getAuth));
+                    .eq(Contest::getId, contestId)
+                    .select(Contest::getVisible));
+            if (ObjectUtils.isEmpty(contest) || !contest.getVisible()) {
+                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
+            }
             // 题目存在
             boolean problemExist = contestProblemMapper.exists(new LambdaQueryWrapper<>(ContestProblem.class)
                     .eq(ContestProblem::getContestId, contestId)
@@ -50,14 +56,17 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_PROBLEM_NOT_EXIST));
             }
             // 用户有权访问
-            if (!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC)) {
-                Set<String> perms = AuthUtils.getLoginUserPerms();
-                boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
-                        .eq(ContestUser::getContestId, contestId)
-                        .eq(ContestUser::getUserId, userId));
-                if (!userExist && !perms.contains("contest:view:all")) {
-                    return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
-                }
+            boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
+                    .eq(ContestUser::getContestId, contestId)
+                    .eq(ContestUser::getUserId, userId));
+            boolean groupExist = groupUserMapper.exist(contestId, userId);
+            if (!userExist && !groupExist && !perms.contains("contest:view:all")) {
+                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
+            }
+        } else {
+            // 题目被即将开始的或进行中比赛使用
+            if (contestProblemMapper.isUsed(problemId) && !perms.contains("contest:view:all")) {
+                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED));
             }
         }
         return pair;
@@ -67,7 +76,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     @Cacheable(value = "getLanguages", key = "#problemId+ ':' + #contestId")
     public List<Integer> getLanguages(Long problemId, Long contestId) {
         List<Integer> contestLanguages = new ArrayList<>();
-        if(ObjectUtils.isNotEmpty(contestId)) {
+        if (ObjectUtils.isNotEmpty(contestId)) {
             contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
         }
         List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
@@ -99,10 +108,10 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                 .eq(Contest::getId, contestId)
                 .select(Contest::getAuth));
-        if(ObjectUtils.isEmpty(contest)) {
+        if (ObjectUtils.isEmpty(contest)) {
             return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
         }
-        if(!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC)) {
+        if (!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC)) {
             Set<String> perms = AuthUtils.getLoginUserPerms();
             boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
                     .eq(ContestUser::getContestId, contestId)

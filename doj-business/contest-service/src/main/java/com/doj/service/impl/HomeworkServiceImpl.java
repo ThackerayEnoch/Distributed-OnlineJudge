@@ -1,13 +1,22 @@
 package com.doj.service.impl;
 
-import com.doj.domain.ContestProblem;
-import com.doj.domain.ContestRecord;
-import com.doj.domain.UserInfo;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.Service.FileService;
+import com.doj.constant.AuthConstants;
+import com.doj.constant.ContestConstants;
+import com.doj.constant.FileConstants;
+import com.doj.constant.JudgeConstants;
+import com.doj.domain.*;
+import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.ContestMapper;
 import com.doj.mapper.ContestProblemMapper;
+import com.doj.mapper.ContestUserMapper;
+import com.doj.model.ImageData;
 import com.doj.pojo.dao.ContestCacheMapperService;
+import com.doj.pojo.dto.JoinHomeworkDTO;
+import com.doj.pojo.vo.BlockContestInfoVO;
 import com.doj.pojo.vo.HomeworkProblemsVO;
 import com.doj.pojo.vo.HomeworkSummaryVO;
 import com.doj.pojo.vo.HomeworksVO;
@@ -17,12 +26,20 @@ import com.doj.pojo.vo.Rank.RankVO;
 import com.doj.pojo.vo.Rank.UserProblemData;
 import com.doj.service.HomeworkService;
 import com.doj.util.AuthUtils;
+import com.doj.util.FileUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,7 +54,8 @@ import java.util.stream.Collectors;
 @Transactional
 @AllArgsConstructor
 public class HomeworkServiceImpl implements HomeworkService {
-
+    private final FileService fileService;
+    private final ContestUserMapper contestUserMapper;
     private ContestMapper contestMapper;
     private ContestProblemMapper contestProblemMapper;
     private final ContestCacheMapperService contestCacheMapperService;
@@ -45,12 +63,8 @@ public class HomeworkServiceImpl implements HomeworkService {
     @Override
     public List<HomeworksVO> getHomeworks(int currentPage, String type, String content) {
         Long uid = AuthUtils.getLoginUserId();
-        Set<String> perms = AuthUtils.getLoginUserPerms();
         if (!"all".equals(type) && !"own".equals(type)) {
             throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
-        }
-        if ("all".equals(type) && !perms.contains("contest:view:all")) {
-            return List.of();
         }
         return contestMapper.getHomeworks(currentPage, 20, type, uid, content);
     }
@@ -58,12 +72,8 @@ public class HomeworkServiceImpl implements HomeworkService {
     @Override
     public Integer getHomeworksCount(String type, String content) {
         Long uid = AuthUtils.getLoginUserId();
-        Set<String> perms = AuthUtils.getLoginUserPerms();
         if (!"all".equals(type) && !"own".equals(type)) {
             throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
-        }
-        if ("all".equals(type) && !perms.contains("contest:view:all")) {
-            return 0;
         }
         return contestMapper.getHomeworksCount(type, uid, content);
     }
@@ -174,6 +184,66 @@ public class HomeworkServiceImpl implements HomeworkService {
                 .build();
     }
 
+    @Override
+    public String joinHomework(JoinHomeworkDTO dto) {
+        Long uid = AuthUtils.getLoginUserId();
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, dto.getContestId())
+                .select(Contest::getAuth, Contest::getPassword));
+        if (ObjectUtils.isEmpty(contest)) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+        }
+        if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PROTECTED)) {
+            if (ObjectUtils.isEmpty(dto.getPassword())) {
+                throw new APIException(CommonStatusEnum.BAD_REQUEST, "密码不可为空");
+            }
+            if (!contest.getPassword().equals(dto.getPassword())) {
+                throw new APIException(ContestStatusEnum.PASSWORD_ERROR);
+            }
+        } else if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PRIVATE)) {
+            throw new APIException(ContestStatusEnum.PRIVATE_CONTEST);
+        }
+        try {
+            ContestUser contestUser = ContestUser.builder()
+                    .contestId(dto.getContestId())
+                    .userId(uid)
+                    .createTime(new Date())
+                    .updateTime(new Date())
+                    .build();
+            contestUserMapper.insert(contestUser);
+        } catch (DuplicateKeyException e) {
+            throw new APIException(ContestStatusEnum.USER_ALREADY_EXIST);
+        }
+        // 清除Redis指定缓存
+        contestCacheMapperService.clearContestUserCache(dto.getContestId(), uid);
+
+        return "加入成功";
+    }
+
+    @Override
+    public BlockContestInfoVO getBlockContestInfo(Long id) {
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, id)
+                .select(Contest::getAuth, Contest::getTitle));
+        if (ObjectUtils.isEmpty(contest)) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+        }
+        return BlockContestInfoVO.builder()
+                .title(contest.getTitle())
+                .auth(contest.getAuth())
+                .build();
+    }
+
+    @Override
+    public ResponseEntity<Resource> loadImages(String filename) {
+        ImageData imageData = fileService.getCachedImageData(FileConstants.CONTEST_FILE_BASE_PATH, filename);
+        ByteArrayResource resource = new ByteArrayResource(imageData.getContent());
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(FileUtils.getImageContentType(filename)))
+                .body(resource);
+    }
+
+
     HomeworkSummaryVO accessCheck(Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
         Set<String> perms = AuthUtils.getLoginUserPerms();
@@ -181,12 +251,17 @@ public class HomeworkServiceImpl implements HomeworkService {
         if (ObjectUtils.isEmpty(homeworkSummaryVO)) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
-        Date now = new Date();
-        if (now.before(homeworkSummaryVO.getStartTime())) {
-            throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+        if (!homeworkSummaryVO.getVisible() && !perms.contains("contest:view:all")) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
         if (!contestCacheMapperService.contestUserAccessCheck(contestId, uid) && !perms.contains("contest:view:all")) {
             throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "你没有权限访问该作业");
+        }
+        if (!perms.contains("contest:view:all")) {
+            Date now = new Date();
+            if (now.before(homeworkSummaryVO.getStartTime())) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+            }
         }
         return homeworkSummaryVO;
     }

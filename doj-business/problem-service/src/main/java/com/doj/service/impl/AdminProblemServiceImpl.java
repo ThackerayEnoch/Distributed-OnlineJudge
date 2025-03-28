@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.Constants;
+import com.doj.constant.FileConstants;
 import com.doj.domain.Problem;
 import com.doj.domain.ProblemLanguage;
 import com.doj.enums.impl.AuthStatusEnum;
@@ -21,15 +22,19 @@ import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
 import com.doj.util.AuthUtils;
+import com.doj.util.FileUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -41,19 +46,18 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class AdminProblemServiceImpl implements AdminProblemService {
 
     private final ProblemLanguageEntityMapper problemLanguageEntityMapper;
     private final ProblemMapper problemMapper;
-    private final RedisTemplate<String, String> redisTemplate;
-    private final HttpServletRequest request;
 
 
     @Override
     public List<AdminProblemsVO> getAdminProblems(AdminLoadProblemsDTO data) {
         Long uid = AuthUtils.getLoginUserId();
-        List<AdminProblemBO> result = problemMapper.getAdminProblems(data.getOffset(), 10,uid, data.getOwn(), data.getAuth(), data.getContent());
+        List<AdminProblemBO> result = problemMapper.getAdminProblems(data.getOffset(), 10, uid, data.getOwn(), data.getAuth(), data.getContent());
         return result.stream()
                 .map(adminProblemBO -> AdminProblemsVO.builder()
                         .id(adminProblemBO.getId())
@@ -101,12 +105,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             }
         }
         // 获取用户信息
-        String token = request.getHeader(AuthConstants.AUTHORIZATION);
-        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
-        if (ObjectUtils.isEmpty(userJson)) {
-            throw new APIException(AuthStatusEnum.TOKEN_EXPIRED);
-        }
-        JSONObject userInfo = JSONObject.parseObject(userJson);
+        Long uid = AuthUtils.getLoginUserId();
 
         // 构建Problem对象
         Problem newProblem = Problem.builder()
@@ -130,8 +129,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .isRemoveEndBlank(problem.getRemoveBlank())
                 .caseVersion("1.0.0")
                 .isUploadCase(false)
-                .createdUser((Integer) userInfo.get("uid"))
-                .modifiedUser((Integer) userInfo.get("uid"))
+                .createdUser(uid)
+                .modifiedUser(uid)
                 .createTime(new Date())
                 .updateTime(new Date())
                 .build();
@@ -262,14 +261,10 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         }
 
         // 获取用户信息
-        String token = request.getHeader(AuthConstants.AUTHORIZATION);
-        String userJson = redisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
-        if (ObjectUtils.isEmpty(userJson)) {
-            throw new APIException(AuthStatusEnum.TOKEN_EXPIRED);
-        }
-        JSONObject userInfo = JSONObject.parseObject(userJson);
+        Long uid = AuthUtils.getLoginUserId();
 
         // 更新题目信息
+        existingProblem.setDisplayId(problem.getDisplayId());
         existingProblem.setTitle(problem.getTitle());
         existingProblem.setJudgeMode(problem.getJudgeMode() == 0 ? "default" : problem.getJudgeMode() == 1 ? "spj" : "interactive");
         existingProblem.setType(problem.getProblemType());
@@ -285,7 +280,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         existingProblem.setCodeShare(problem.getShare());
         existingProblem.setOpenCaseResult(problem.getJudgeCaseStatus());
         existingProblem.setIsRemoveEndBlank(problem.getRemoveBlank());
-        existingProblem.setModifiedUser((Integer) userInfo.get("uid"));
+        existingProblem.setModifiedUser(uid);
         existingProblem.setUpdateTime(new Date());
 
         // 处理输入输出样例
@@ -349,6 +344,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         // 更新数据库中的题目信息
         try {
             problemMapper.updateById(existingProblem);
+        } catch (DuplicateKeyException e) {
+            throw new APIException(ProblemEnum.PROBLEM_ALREADY_EXIST, "展示ID已存在");
         } catch (Exception e) {
             log.atError().log(e.toString());
             throw new APIException(ProblemEnum.PROBLEM_UPDATE_FAILED);
@@ -418,6 +415,14 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             result.add(language.getLid());
         }
         return result;
+    }
+
+    @Override
+    public List<String> uploadImages( MultipartFile[] files) {
+        List<String> paths = FileUtils.uploadFiles(FileConstants.PROBLEM_FILE_BASE_PATH, files);
+        return paths.stream()
+                .map(path -> "/api/p/problem/upload/" + path)
+                .toList();
     }
 
 }

@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -38,4 +39,6 @@ public interface AdminHomeworkService {
     StatVO getHomeworkStatistics(Long cid);
 
     String updateHomeworkStatus(AdminContestStatusUpdateDTO data);
+
+    List<String> uploadImages(MultipartFile[] files);
 }

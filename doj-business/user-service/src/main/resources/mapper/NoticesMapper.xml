@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.NoticesMapper">
+    <resultMap id="BaseResultMap" type="com.doj.domain.Notices">
+        <!--@mbg.generated-->
+        <!--@Table notices-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="content" jdbcType="LONGVARCHAR" property="content"/>
+        <result column="author_id" jdbcType="BIGINT" property="authorId"/>
+        <result column="update_user_id" jdbcType="BIGINT" property="updateUserId"/>
+        <result column="visible" jdbcType="BOOLEAN" property="visible"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id,
+        title,
+        content,
+        author_id,
+        update_user_id,
+        visible,
+        create_time,
+        update_time
+    </sql>
+
+    <select id="getNoticeById" resultType="com.doj.pojo.vo.NoticeVO">
+        SELECT n.id, n.title, n.content, n.create_time, u.nickname AS author, n.author_id
+        FROM notices AS n
+                 INNER JOIN user_info AS u ON n.author_id = u.id
+        WHERE n.id = #{id}
+          AND n.visible = 1
+    </select>
+
+    <select id="getAllNotices" resultType="com.doj.pojo.vo.NoticesVO">
+        SELECT n.id, n.title, n.create_time, u.nickname AS author
+        FROM notices AS n
+                 INNER JOIN user_info AS u ON n.author_id = u.id
+        WHERE n.visible = 1
+        ORDER BY n.create_time DESC
+        LIMIT 0,#{limit}
+    </select>
+
+    <select id="getAdminNoticeById" resultType="com.doj.pojo.vo.AdminNoticesVO">
+        SELECT n.id, n.title, n.content, n.create_time, n.update_time, u.nickname AS author, u2.nickname AS lastUpdater
+        FROM notices AS n
+                 INNER JOIN user_info AS u ON n.author_id = u.id
+                 LEFT JOIN user_info AS u2 ON n.update_user_id = u2.id
+        WHERE n.id = #{id}
+    </select>
+
+    <select id="getAdminNotices" resultType="com.doj.pojo.vo.AdminNoticesVO">
+        SELECT n.id, n.title, n.create_time, n.update_time, u.nickname AS author, u2.nickname AS lastUpdater
+        FROM notices AS n
+                 INNER JOIN user_info AS u ON n.author_id = u.id
+                 LEFT JOIN user_info AS u2 ON n.update_user_id = u2.id
+        ORDER BY n.create_time DESC
+    </select>
+</mapper>

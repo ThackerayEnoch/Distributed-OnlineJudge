@@ -1,8 +1,8 @@
 package com.doj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.doj.domain.CommentVO;
 import com.doj.domain.Comments;
+import com.doj.pojo.vo.CommentVO;
 
 import java.util.List;
 

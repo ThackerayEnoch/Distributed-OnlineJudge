@@ -3,17 +3,16 @@ package com.doj.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.PermConstans;
-import com.doj.domain.Role;
 import com.doj.domain.UserInfo;
 import com.doj.domain.UserRole;
 import com.doj.enums.impl.UserStatusEnum;
 import com.doj.exception.APIException;
-import com.doj.mapper.RoleMapper;
 import com.doj.mapper.UserInfoMapper;
 import com.doj.mapper.UserRoleMapper;
 import com.doj.pojo.dao.UserInfoServiceMapper;
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
+import com.doj.pojo.dto.EnableUser;
 import com.doj.pojo.vo.AdminUserInfoVO;
 import com.doj.service.AdminUserService;
 import com.doj.util.AuthUtils;
@@ -26,7 +25,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -93,6 +91,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .realname(data.getNickname())
                 .password(passwordEncoder.encode(data.getPassword()))
                 .status(false)
+                .isLoggedIn(false)
                 .email(data.getEmail())
                 .school("济南大学")
                 .course(data.getMajor())
@@ -165,6 +164,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                         .realname(item.getNickname())
                         .password(passwordEncoder.encode(item.getPassword()))
                         .status(false)
+                        .isLoggedIn(false)
                         .email(item.getEmail())
                         .school("济南大学")
                         .course(item.getMajor())
@@ -185,5 +185,34 @@ public class AdminUserServiceImpl implements AdminUserService {
             throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复，请检查数据库唯一性约束");
         }
         return "导入成功";
+    }
+
+    @Override
+    public String enableUser(List<EnableUser> users) {
+        List<String> usernames = users.stream().map(EnableUser::getUsername).toList();
+        List<UserInfo> userInfos = userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
+                .in(UserInfo::getUsername, usernames)
+                .select(UserInfo::getId,UserInfo::getUsername, UserInfo::getStatus));
+        if (ObjectUtils.isEmpty(userInfos)) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
+        userInfos.removeIf(userInfo -> Objects.equals(userInfo.getStatus(), AuthConstants.USER_ENABLE));
+        if (ObjectUtils.isEmpty(userInfos)) {
+            throw new APIException(UserStatusEnum.USER_ALREADY_ENABLE);
+        }
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        Date now = new Date();
+        for(UserInfo userInfo : userInfos) {
+            String rawPassword = users.stream()
+                    .filter(user -> user.getUsername().equals(userInfo.getUsername()))
+                    .map(EnableUser::getPassword)
+                    .findFirst()
+                    .orElseThrow(() -> new APIException(UserStatusEnum.PASSWORD_NOT_FOUND));
+            userInfo.setStatus(AuthConstants.USER_ENABLE);
+            userInfo.setPassword(passwordEncoder.encode(rawPassword));
+            userInfo.setUpdateTime(now);
+        }
+        userInfoServiceMapper.updateBatchById(userInfos);
+        return "启用成功";
     }
 }

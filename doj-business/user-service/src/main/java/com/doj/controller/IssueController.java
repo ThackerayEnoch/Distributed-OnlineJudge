@@ -1,12 +1,12 @@
 package com.doj.controller;
 
-import com.doj.domain.CommentVO;
-import com.doj.domain.IssuesVO;
 import com.doj.pojo.dto.AddIssueDTO;
 import com.doj.pojo.dto.AddMessageDTO;
 import com.doj.pojo.dto.UpdateIssueStatusDTO;
 import com.doj.pojo.dto.UpdateIssueVisibleDTO;
+import com.doj.pojo.vo.CommentVO;
 import com.doj.pojo.vo.IssueVO;
+import com.doj.pojo.vo.IssuesVO;
 import com.doj.service.IssueService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class IssueController {
      * @since 2025/3/18 10:14
      **/
     @GetMapping("/issues")
-    public List<IssuesVO> getAllIssues(@RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer[] status,@RequestParam Integer type) {
+    public List<IssuesVO> getAllIssues(@RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer[] status, @RequestParam Integer type) {
         return issueService.getAllIssues(offset, priority, status,type);
     }
 

@@ -75,6 +75,7 @@ public class UserInfo implements Serializable {
     * 0可用，1不可用
     */
     private Boolean status;
+    private Boolean isLoggedIn;
     /**
     * 创建时间
     */

@@ -2,6 +2,7 @@ package com.doj.controller;
 
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
+import com.doj.pojo.dto.EnableUser;
 import com.doj.pojo.vo.AdminUserInfoVO;
 import com.doj.service.AdminUserService;
 import jakarta.validation.Valid;
@@ -83,5 +84,16 @@ public class AdminUserController {
     @PostMapping("/admin/users")
     public String addUserInfoBatch(@Valid @RequestBody List<AdminCreateUserInfoDTO> data) {
         return adminUserService.addUserInfoBatch(data);
+    }
+    /**
+     * 启用用户
+     * @param dto 用户ID列表
+     * @author ThackerayEnoch
+     * @since 2025/3/30 16:03
+     **/
+    @PostMapping("/admin/user/enable")
+    @PreAuthorize("hasAuthority('user:enable')")
+    public String enableUser(@Valid @RequestBody List<EnableUser> users) {
+        return adminUserService.enableUser(users);
     }
 }

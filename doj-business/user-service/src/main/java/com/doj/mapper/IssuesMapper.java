@@ -2,7 +2,7 @@ package com.doj.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.doj.domain.Issues;
-import com.doj.domain.IssuesVO;
+import com.doj.pojo.vo.IssuesVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;

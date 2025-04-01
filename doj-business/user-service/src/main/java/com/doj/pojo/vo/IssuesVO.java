@@ -1,4 +1,4 @@
-package com.doj.domain;
+package com.doj.pojo.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

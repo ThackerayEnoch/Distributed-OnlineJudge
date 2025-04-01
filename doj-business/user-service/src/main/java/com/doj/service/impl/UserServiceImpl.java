@@ -1,6 +1,8 @@
 package com.doj.service.impl;
 
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.AuthConstants;
 import com.doj.constant.PermConstans;
 import com.doj.domain.Role;
 import com.doj.domain.UserInfo;
@@ -11,8 +13,7 @@ import com.doj.exception.APIException;
 import com.doj.mapper.UserInfoMapper;
 import com.doj.mapper.UserRoleMapper;
 import com.doj.mapper.UserSolvedProblemMapper;
-import com.doj.pojo.dto.UserInfoUpdateDTO;
-import com.doj.pojo.dto.UserPasswordUpdateDTO;
+import com.doj.pojo.dto.*;
 import com.doj.pojo.vo.UserInfoVO;
 import com.doj.service.UserService;
 import com.doj.util.AuthUtils;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 描述
@@ -115,9 +117,30 @@ public class UserServiceImpl implements UserService {
         if (!passwordEncoder.matches(data.getOldPassword(), userInfo.getPassword())) {
             throw new APIException(UserStatusEnum.PASSWORD_ERROR, "原密码错误");
         }
-        userInfo.setPassword(passwordEncoder.encode(data.getNewPassword()));
+        String noBlankPassword = StrUtil.cleanBlank(data.getNewPassword());
+        userInfo.setPassword(passwordEncoder.encode(noBlankPassword));
         userInfo.setId(uid);
         userInfoMapper.updateById(userInfo);
         return "更新成功";
+    }
+
+    @Override
+    public String updateFirstPassword(FirstUpdatePasswordDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
+        UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, uid)
+                .select(UserInfo::getId, UserInfo::getIsLoggedIn));
+        if (ObjectUtils.isEmpty(userInfo)) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
+        if (userInfo.getIsLoggedIn()) {
+            throw new APIException(UserStatusEnum.PASSWORD_ERROR, "您不是首次修改密码,请使用个人页面处的修改密码功能");
+        }
+        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        String noBlankPassword = StrUtil.cleanBlank(data.getPassword());
+        userInfo.setPassword(passwordEncoder.encode(noBlankPassword));
+        userInfo.setIsLoggedIn(true);
+        userInfoMapper.updateById(userInfo);
+        return "修改成功";
     }
 }

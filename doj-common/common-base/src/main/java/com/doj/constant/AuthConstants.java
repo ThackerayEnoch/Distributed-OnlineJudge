@@ -49,12 +49,14 @@ public interface AuthConstants {
 
 
     /**
-     * TOKEN有效时长（单位：秒，4个小时）
+     * TOKEN有效时长（单位：秒，1个小时）
      */
-    Long TOKEN_TIME = 14400L;
+    Long TOKEN_TIME = 3600L;
 
     /**
-     * TOKEN的阈值：3600秒（1个小时）
+     * TOKEN的阈值：1800秒（0.5个小时）
      */
-    Long TOKEN_EXPIRE_THRESHOLD_TIME = 60*60L;
+    Long TOKEN_EXPIRE_THRESHOLD_TIME = 1800L;
+    Boolean USER_DISABLE = true ;
+    Boolean USER_ENABLE = false ;
 }

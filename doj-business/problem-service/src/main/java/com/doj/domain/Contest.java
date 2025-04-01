@@ -1,5 +1,6 @@
 package com.doj.domain;
 
+import java.io.Serializable;
 import java.util.Date;
 
 import lombok.AllArgsConstructor;
@@ -11,7 +12,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class Contest {
+public class Contest implements Serializable {
     private Long id;
 
     /**

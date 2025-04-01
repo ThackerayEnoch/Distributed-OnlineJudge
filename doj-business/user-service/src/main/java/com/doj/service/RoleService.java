@@ -76,4 +76,5 @@ public interface RoleService {
      **/
     String deleteRoleUser(Long roleId, Long userId);
 
+    List<Role> getNormalRoles();
 }

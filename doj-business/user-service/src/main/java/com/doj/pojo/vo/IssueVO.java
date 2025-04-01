@@ -1,6 +1,5 @@
 package com.doj.pojo.vo;
 
-import com.doj.domain.CommentVO;
 import com.doj.domain.IssueTimeline;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

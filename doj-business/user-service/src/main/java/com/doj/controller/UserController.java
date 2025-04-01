@@ -1,10 +1,12 @@
 package com.doj.controller;
 
+import com.doj.pojo.dto.FirstUpdatePasswordDTO;
 import com.doj.pojo.dto.UserInfoUpdateDTO;
 import com.doj.pojo.dto.UserPasswordUpdateDTO;
 import com.doj.pojo.vo.UserInfoVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com.doj.service.UserService;
 /**
@@ -47,5 +49,15 @@ public class UserController {
     @PutMapping("/user/password")
     public String updatePassword(@Valid @RequestBody UserPasswordUpdateDTO data) {
         return userService.updatePassword(data);
+    }
+    /**
+     * 首次更新密码
+     * @param data 新密码
+     * @author ThackerayEnoch
+     * @since 2025/3/29 22:04
+     **/
+    @PutMapping("/user/password/first")
+    public String updateFirstPassword(@Valid @RequestBody FirstUpdatePasswordDTO data) {
+        return userService.updateFirstPassword(data);
     }
 }

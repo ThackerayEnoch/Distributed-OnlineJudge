@@ -1,10 +1,9 @@
 package com.doj.service;
 
-import com.doj.domain.CommentVO;
-import com.doj.domain.IssuesVO;
 import com.doj.pojo.dto.AddIssueDTO;
+import com.doj.pojo.vo.CommentVO;
 import com.doj.pojo.vo.IssueVO;
-import jakarta.validation.Valid;
+import com.doj.pojo.vo.IssuesVO;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;

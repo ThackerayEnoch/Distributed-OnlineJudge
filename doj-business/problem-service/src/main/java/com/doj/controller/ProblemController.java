@@ -80,4 +80,13 @@ public class ProblemController {
     ResponseEntity<Resource> loadFile(@PathVariable("filename") String fileName) {
         return problemService.loadFile(fileName);
     }
+    /**
+     * 前端调用，防止题目界面发呆时间过长Token失效。
+     * @author ThackerayEnoch
+     * @since 2025/3/29 21:44
+     **/
+    @GetMapping("/survive")
+    public String survive() {
+        return "survive";
+    }
 }

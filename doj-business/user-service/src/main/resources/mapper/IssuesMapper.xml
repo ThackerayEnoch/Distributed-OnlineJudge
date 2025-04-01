@@ -27,7 +27,7 @@
         update_time
     </sql>
 
-    <select id="getAllIssues" resultType="com.doj.domain.IssuesVO">
+    <select id="getAllIssues" resultType="com.doj.pojo.vo.IssuesVO">
         SELECT i.id,
                i.title,
                i.status,
@@ -61,7 +61,8 @@
                 </foreach>
             </if>
         </trim>
-        GROUP BY i.id
+        GROUP BY i.id,i.create_time
+        ORDER BY i.create_time DESC
         LIMIT 10 OFFSET #{offset}
     </select>
 

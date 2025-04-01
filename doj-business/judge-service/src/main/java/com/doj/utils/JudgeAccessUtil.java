@@ -76,9 +76,16 @@ public class JudgeAccessUtil {
         }
         // 比赛时间校验
         if (ObjectUtils.isNotEmpty(judgeDto.getCid()) && judgeDto.getCid() != 0) {
-            Pair<Boolean, APIException> result1 = problemCacheService.contestTimeCheck(judgeDto.getCid());
-            if (!result1.getKey()) {
-                throw result.getValue();
+            Contest contest = problemCacheService.contestTimeCache(judgeDto.getCid());
+            if(ObjectUtils.isEmpty(contest)){
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+            }
+            long currentTime = System.currentTimeMillis();
+            if(contest.getStartTime().after(new Date(currentTime))){
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+            }
+            if(contest.getEndTime().before(new Date(currentTime))){
+                throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
             }
         }
         // 比赛提交语言校验

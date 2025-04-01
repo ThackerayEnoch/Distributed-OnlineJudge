@@ -9,6 +9,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -24,6 +25,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 全局token过滤器
@@ -75,6 +77,12 @@ public class AuthFilter implements GlobalFilter, Ordered {
         if (StringUtils.hasText(tokenValue)) {
             // 判断 token 值是否在 Redis 中存在
             if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue))) {
+                // 获取token的剩余有效时间
+                Long expire = stringRedisTemplate.getExpire(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue);
+                if(ObjectUtils.isNotEmpty(expire) && expire < AuthConstants.TOKEN_EXPIRE_THRESHOLD_TIME) {
+                    // 如果剩余有效时间小于规定的时间，重新设置token的有效时间
+                    stringRedisTemplate.expire(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue, AuthConstants.TOKEN_TIME, TimeUnit.SECONDS);
+                }
                 // 身份验证通过，放行
                 return chain.filter(exchange);
             }

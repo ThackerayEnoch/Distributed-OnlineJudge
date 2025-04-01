@@ -1,4 +1,4 @@
-package com.doj.domain;
+package com.doj.pojo.vo;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,6 +18,7 @@ public class CommentVO {
     private Long id;
     private String content;
     private String author;
+    private Integer roleId;
     private String avatar;
     private Date date;
 }

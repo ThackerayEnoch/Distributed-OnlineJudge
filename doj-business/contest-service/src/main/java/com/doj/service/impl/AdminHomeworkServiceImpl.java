@@ -324,23 +324,22 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .map(AdminProblemDisplay::getProblemId)
                 .filter(problemId -> !existingProblemIds.contains(problemId))
                 .collect(Collectors.toSet());
-        int maxDisplayId = problems.stream()
-                .map(ContestProblem::getDisplayId)
-                .max(Integer::compareTo)
-                .orElse(0);
         List<ContestProblem> addProblemList = new ArrayList<>();
         for (Long problemId : addProblem) {
-            maxDisplayId++;
             ContestProblem contestProblem = ContestProblem.builder()
                     .contestId(data.getId())
                     .problemId(problemId)
-                    .displayId(maxDisplayId)
+                    .displayId(data.getProblems().stream()
+                            .filter(p -> p.getProblemId().equals(problemId))
+                            .findFirst()
+                            .orElseThrow(() -> new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "题目不存在"))
+                            .getDisplayId())
                     .build();
             addProblemList.add(contestProblem);
         }
         List<ContestProblem> updateProblems = new ArrayList<>();
         for (AdminProblemDisplay problem : data.getProblems()) {
-            if (removeProblem.contains(problem.getProblemId())) {
+            if (removeProblem.contains(problem.getProblemId())||addProblem.contains(problem.getProblemId())) {
                 continue;
             }
             ContestProblem contestProblem = ContestProblem.builder()

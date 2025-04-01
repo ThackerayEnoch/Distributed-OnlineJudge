@@ -101,6 +101,13 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         }
         return new Pair<>(true, null);
     }
+    @Override
+    @Cacheable(value = "contestTimeCache", key = "#contestId")
+    public Contest contestTimeCache(Long contestId){
+        return contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
+                .eq(Contest::getId, contestId)
+                .select(Contest::getStartTime,Contest::getEndTime));
+    }
 
     @Override
     @Cacheable(value = "contestAccessCheck", key = "#contestId + ':' + #userId")

@@ -209,4 +209,11 @@ public class RoleServiceImpl implements RoleService {
         return ResultConstants.SUCCESS;
     }
 
+    @Override
+    public List<Role> getNormalRoles() {
+        return roleMapper.selectList(new LambdaQueryWrapper<Role>()
+                .ne(Role::getCode, "sysadmin")
+                .ne(Role::getRole,"admin"));
+    }
+
 }

@@ -39,4 +39,6 @@ public class LoginAuthUser implements Serializable {
     * */
     private Integer status;
 
+    private Boolean isLoggedIn;
+
 }

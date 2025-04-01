@@ -18,6 +18,7 @@
         <result column="title_name" jdbcType="CHAR" property="titleName"/>
         <result column="title_color" jdbcType="CHAR" property="titleColor"/>
         <result column="status" jdbcType="BOOLEAN" property="status"/>
+        <result column="is_logged_in" jdbcType="BOOLEAN" property="isLoggedIn"/>
         <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
         <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
     </resultMap>
@@ -37,6 +38,7 @@
         title_name,
         title_color,
         `status`,
+        is_logged_in,
         create_time,
         update_time
     </sql>

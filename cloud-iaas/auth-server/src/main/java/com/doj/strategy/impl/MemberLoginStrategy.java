@@ -2,6 +2,7 @@ package com.doj.strategy.impl;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.domain.LoginAuthUser;
@@ -34,7 +35,7 @@ public class MemberLoginStrategy implements LoginStrategy {
     @Override
     public UserDetails realLogin(String username) {
         LoginAuthUser user = loginMemberUserMapper.selectOne(new LambdaQueryWrapper<LoginAuthUser>()
-                .eq(LoginAuthUser::getUsername, username.toLowerCase())
+                .eq(LoginAuthUser::getUsername, StrUtil.cleanBlank(username.toLowerCase()))
         );
         if (ObjectUtil.isNotNull(user)) {
             Set<String> perms = loginMemberUserMapper.selectPermsByUserId(user.getId());
@@ -45,6 +46,7 @@ public class MemberLoginStrategy implements LoginStrategy {
                     .username(user.getUsername())
                     .password(user.getPassword())
                     .roleId(roleId)
+                    .isLoggedIn(user.getIsLoggedIn())
                     .email(user.getEmail())
                     .status(user.getStatus())
                     .build();

@@ -11,6 +11,9 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.util.Date;
 
+/**
+ * @author ThackerayEnoch
+ */
 @Data
 @Builder
 @AllArgsConstructor

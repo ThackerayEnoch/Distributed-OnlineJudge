@@ -4,6 +4,8 @@ import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.Service.FileService;
 import com.doj.constant.FileConstants;
+import com.doj.domain.Contest;
+import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.model.ImageData;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ByteArrayResource;
@@ -54,7 +56,7 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize) {
         Long uid = AuthUtils.getLoginUserId();
-        return problemMapper.getProblemsPage(currentPage, content, pageSize,uid);
+        return problemMapper.getProblemsPage(currentPage, content, pageSize, uid);
     }
 
     /**
@@ -86,9 +88,13 @@ public class ProblemServiceImpl implements ProblemService {
             throw pair2.getValue();
         }
         if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")) {
-            Pair<Boolean, APIException> pair = problemCacheService.contestTimeCheck(contestId);
-            if (!pair.getKey()) {
-                throw pair.getValue();
+            Contest contest = problemCacheService.contestTimeCache(contestId);
+            if (ObjectUtils.isEmpty(contest)) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+            }
+            long currentTime = System.currentTimeMillis();
+            if (contest.getStartTime().after(new Date(currentTime))) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
             }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
@@ -114,7 +120,7 @@ public class ProblemServiceImpl implements ProblemService {
         if (!pair.getKey()) {
             throw pair.getValue();
         }
-        if (ObjectUtils.isNotEmpty(contestId)&& !perms.contains("contest:view:all")) {
+        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")) {
             Pair<Boolean, APIException> pair2 = problemCacheService.contestTimeCheck(contestId);
             if (!pair2.getKey()) {
                 throw pair.getValue();
@@ -144,7 +150,7 @@ public class ProblemServiceImpl implements ProblemService {
 
     @Override
     public ResponseEntity<Resource> loadFile(String fileName) {
-        ImageData imageData = fileService.getCachedImageData(FileConstants.PROBLEM_FILE_BASE_PATH,fileName);
+        ImageData imageData = fileService.getCachedImageData(FileConstants.PROBLEM_FILE_BASE_PATH, fileName);
         ByteArrayResource resource = new ByteArrayResource(imageData.getContent());
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(FileUtils.getImageContentType(fileName)))

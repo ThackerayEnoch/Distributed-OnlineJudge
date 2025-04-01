@@ -39,6 +39,11 @@ public class RoleController {
     public List<Role> getRoles() {
         return roleService.getRoles();
     }
+    @PreAuthorize("hasAuthority('role:view')")
+    @GetMapping("/roles/normal")
+    public List<Role> getNormalRoles(){
+        return roleService.getNormalRoles();
+    }
     /**
      * 获取指定角色的所有权限
      * @param roleId 角色ID

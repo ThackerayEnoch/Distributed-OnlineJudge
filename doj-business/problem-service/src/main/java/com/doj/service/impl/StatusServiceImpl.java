@@ -160,7 +160,7 @@ public class StatusServiceImpl implements StatusService {
             if (contest.getOpenCaseResult() || perms.contains("judge:view:all")) {
                 cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
             }
-            if (!contest.getCodeShare() && !perms.contains("judge:view:all")) {
+            if (!contest.getCodeShare() && !perms.contains("judge:view:all") && !Objects.equals(uid, judge.getUId())) {
                 judge.setCode("");
             }
         } else {

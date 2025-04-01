@@ -1,5 +1,6 @@
 package com.doj.service;
 
+import com.doj.pojo.dto.FirstUpdatePasswordDTO;
 import com.doj.pojo.dto.UserInfoUpdateDTO;
 import com.doj.pojo.dto.UserPasswordUpdateDTO;
 import com.doj.pojo.vo.UserInfoVO;
@@ -10,5 +11,7 @@ public interface UserService {
 
     String updateUserInfo(UserInfoUpdateDTO data);
 
-    String updatePassword(@Valid UserPasswordUpdateDTO data);
+    String updatePassword(UserPasswordUpdateDTO data);
+
+    String updateFirstPassword(FirstUpdatePasswordDTO data);
 }

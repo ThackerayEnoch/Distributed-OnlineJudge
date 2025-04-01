@@ -189,9 +189,13 @@ public class HomeworkServiceImpl implements HomeworkService {
         Long uid = AuthUtils.getLoginUserId();
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                 .eq(Contest::getId, dto.getContestId())
-                .select(Contest::getAuth, Contest::getPassword));
+                .select(Contest::getAuth, Contest::getPassword,Contest::getEndTime));
         if (ObjectUtils.isEmpty(contest)) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+        }
+        // 时间校验
+        if(contest.getEndTime().before(new Date())){
+            throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
         }
         if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PROTECTED)) {
             if (ObjectUtils.isEmpty(dto.getPassword())) {
@@ -251,13 +255,14 @@ public class HomeworkServiceImpl implements HomeworkService {
         if (ObjectUtils.isEmpty(homeworkSummaryVO)) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
-        if (!homeworkSummaryVO.getVisible() && !perms.contains("contest:view:all")) {
-            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
-        }
-        if (!contestCacheMapperService.contestUserAccessCheck(contestId, uid) && !perms.contains("contest:view:all")) {
-            throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "你没有权限访问该作业");
-        }
+        // 非特权用户校验访问权限
         if (!perms.contains("contest:view:all")) {
+            if (!homeworkSummaryVO.getVisible()) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+            }
+            if (!contestCacheMapperService.contestUserAccessCheck(contestId, uid)) {
+                throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "你没有权限访问该作业");
+            }
             Date now = new Date();
             if (now.before(homeworkSummaryVO.getStartTime())) {
                 throw new APIException(ContestStatusEnum.CONTEST_NOT_START);

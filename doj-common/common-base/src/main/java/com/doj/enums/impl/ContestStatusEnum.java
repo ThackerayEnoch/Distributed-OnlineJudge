@@ -24,7 +24,8 @@ public enum ContestStatusEnum implements BaseStatusEnum {
     USER_ALREADY_EXIST(15010, "用户已加入"),
     PRIVATE_CONTEST(15011,"私有比赛不可加入" ),
     PASSWORD_ERROR(15012,"比赛密码错误" ),
-    CONTEST_PROBLEM_USED(15013,"题目已用于未结束的比赛，不可访问");
+    CONTEST_PROBLEM_USED(15013,"题目已用于未结束的比赛，不可访问"),
+    CONTEST_HAS_ENDED(15014,"比赛已结束" );
     @EnumValue
     private final int code;
     private final String name;

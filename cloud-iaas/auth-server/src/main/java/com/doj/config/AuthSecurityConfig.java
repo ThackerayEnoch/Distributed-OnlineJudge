@@ -124,9 +124,9 @@ public class AuthSecurityConfig {
             // 设置 HTTP Only Cookie
             Cookie tokenCookie = new Cookie(AuthConstants.AUTHORIZATION, token);
             tokenCookie.setHttpOnly(true);           // 设置为 HTTP Only
-            tokenCookie.setSecure(false);            // 本地开发设为 false，生产设为 true
+            tokenCookie.setSecure(false);            // 运行HTTP
             tokenCookie.setPath("/");                // Cookie 有效路径
-            tokenCookie.setMaxAge(Math.toIntExact(AuthConstants.TOKEN_TIME)); // 与 Redis 过期时间一致
+            tokenCookie.setMaxAge(Math.toIntExact(Integer.MAX_VALUE));
             response.addCookie(tokenCookie);
             // 返回 Token
             JSONObject json = new JSONObject();
@@ -134,6 +134,7 @@ public class AuthSecurityConfig {
             json.put("username", principalJson.get("username"));
             json.put("nickname", principalJson.get("nickname"));
             json.put("userId", principalJson.get("uid"));
+            json.put("isLoggedIn",principalJson.get("isLoggedIn"));
             ResultData<?> result = ResultData.ok(json);
 
             ObjectMapper objectMapper = new ObjectMapper();

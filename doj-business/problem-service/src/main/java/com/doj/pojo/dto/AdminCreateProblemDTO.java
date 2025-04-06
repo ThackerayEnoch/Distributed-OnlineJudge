@@ -64,5 +64,6 @@ public class AdminCreateProblemDTO {
     private Boolean removeBlank;
     @NotNull(message = "必须选择是否允许查看测评点判题信息")
     private Boolean judgeCaseStatus;
+    private List<Long> tags;
 
 }

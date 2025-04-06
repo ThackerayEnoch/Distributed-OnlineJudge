@@ -41,7 +41,8 @@ public class AdminHomeworkController {
      **/
     @GetMapping("/admin/homeworks")
     @PreAuthorize("hasAuthority('contest:view:all')")
-    public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type, @RequestParam String searchContent) {
+    public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type,
+                                                    @RequestParam String searchContent) {
         return adminHomeworkService.getAdminHomeworks(offset, type,searchContent);
     }
 

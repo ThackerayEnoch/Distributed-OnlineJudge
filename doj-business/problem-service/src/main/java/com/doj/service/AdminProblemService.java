@@ -3,6 +3,7 @@ package com.doj.service;
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
+import com.doj.pojo.vo.AdminProblemVO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import jakarta.validation.Valid;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,7 +49,7 @@ public interface AdminProblemService {
      * @author ThackerayEnoch
      * @since 2025/2/10 12:22
      **/
-    Problem getProblemById(Long id);
+    AdminProblemVO getProblemById(Long id);
     /**
      * 更新题目信息
      * @param id 题目ID

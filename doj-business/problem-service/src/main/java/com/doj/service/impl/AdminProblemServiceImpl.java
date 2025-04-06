@@ -8,18 +8,25 @@ import com.doj.constant.Constants;
 import com.doj.constant.FileConstants;
 import com.doj.domain.Problem;
 import com.doj.domain.ProblemLanguage;
+import com.doj.domain.ProblemTag;
 import com.doj.enums.impl.AuthStatusEnum;
+import com.doj.enums.impl.LabelStatusEnum;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
+import com.doj.mapper.LabelsMapper;
 import com.doj.mapper.ProblemLanguageMapper;
 import com.doj.mapper.ProblemMapper;
+import com.doj.mapper.ProblemTagMapper;
 import com.doj.pojo.bo.AdminProblemBO;
 import com.doj.pojo.dao.ProblemLanguageEntityMapper;
+import com.doj.pojo.dao.ProblemTagCacheService;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminCreateProblemFileDTO;
 import com.doj.pojo.dto.AdminCreateProblemSampleDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
+import com.doj.pojo.vo.AdminProblemVO;
 import com.doj.pojo.vo.AdminProblemsVO;
+import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminProblemService;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
@@ -52,6 +59,9 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     private final ProblemLanguageEntityMapper problemLanguageEntityMapper;
     private final ProblemMapper problemMapper;
+    private final ProblemTagMapper problemTagMapper;
+    private final ProblemTagCacheService problemTagCacheService;
+    private final LabelsMapper labelsMapper;
 
 
     @Override
@@ -202,6 +212,22 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             log.atError().log(e.toString());
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
         }
+        // 题目Tag
+        if (ObjectUtils.isNotEmpty(problem.getTags())) {
+            List<ProblemTag> problemTags = new ArrayList<>();
+            for (Long tagId : problem.getTags()) {
+                ProblemTag problemTag = ProblemTag.builder()
+                        .problemId(newProblem.getId())
+                        .labelId(tagId)
+                        .build();
+                problemTags.add(problemTag);
+            }
+            try {
+                problemTagCacheService.saveBatch(problemTags);
+            } catch (DuplicateKeyException e) {
+                throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE, "标签已存在");
+            }
+        }
         if (ObjectUtils.isNotEmpty(newProblem.getId())) {
             // 处理提交语言
             if (problem.getSelectedLanguages().isEmpty()) {
@@ -243,12 +269,53 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     }
 
     @Override
-    public Problem getProblemById(Long id) {
+    public AdminProblemVO getProblemById(Long id) {
         Problem problem = problemMapper.selectById(id);
         if (ObjectUtils.isEmpty(problem)) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
         }
-        return problem;
+        // 获取题目Tags
+        List<TagVO> tagVos = labelsMapper.getTagsByPid(id);
+        return AdminProblemVO.builder()
+                .id(problem.getId())
+                .displayId(problem.getDisplayId())
+                .judgeMode(problem.getJudgeMode())
+                .title(problem.getTitle())
+                .type(problem.getType())
+                .timeLimit(problem.getTimeLimit())
+                .memoryLimit(problem.getMemoryLimit())
+                .stackLimit(problem.getStackLimit())
+                .description(problem.getDescription())
+                .input(problem.getInput())
+                .output(problem.getOutput())
+                .inputExamples(problem.getInputExamples())
+                .outputExamples(problem.getOutputExamples())
+                .source(problem.getSource())
+                .difficulty(problem.getDifficulty())
+                .hint(problem.getHint())
+                .auth(problem.getAuth())
+                .ioScore(problem.getIoScore())
+                .codeShare(problem.getCodeShare())
+                .spjCode(problem.getSpjCode())
+                .spjLanguage(problem.getSpjLanguage())
+                .userExtraFile(problem.getUserExtraFile())
+                .judgeExtraFile(problem.getJudgeExtraFile())
+                .judgeCaseMode(problem.getJudgeCaseMode())
+                .isRemoveEndBlank(problem.getIsRemoveEndBlank())
+                .openCaseResult(problem.getOpenCaseResult())
+                .caseVersion(problem.getCaseVersion())
+                .isUploadCase(problem.getIsUploadCase())
+                .modifiedUser(problem.getModifiedUser())
+                .isGroup(problem.getIsGroup())
+                .gid(problem.getGid())
+                .isFileIo(problem.getIsFileIo())
+                .ioReadFileName(problem.getIoReadFileName())
+                .ioWriteFileName(problem.getIoWriteFileName())
+                .createdUser(problem.getCreatedUser())
+                .createTime(problem.getCreateTime())
+                .updateTime(problem.getUpdateTime())
+                .tags(tagVos)
+                .build();
     }
 
     @Override
@@ -350,56 +417,78 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             log.atError().log(e.toString());
             throw new APIException(ProblemEnum.PROBLEM_UPDATE_FAILED);
         }
-
-        // 处理提交语言
-        if (problem.getSelectedLanguages().isEmpty()) {
-            throw new APIException(ProblemEnum.MUST_HAVE_ONE_LANGUAGE);
+        if(problem.getTags()==null){
+            problem.setTags(new ArrayList<>());
         }
-        List<ProblemLanguage> existingLanguages = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>().eq(ProblemLanguage::getPid, id));
-        Map<Long, ProblemLanguage> existingLanguageMap = existingLanguages.stream()
-                .collect(Collectors.toMap(ProblemLanguage::getLid, lang -> lang));
-
-        List<ProblemLanguage> languagesToUpdate = new ArrayList<>();
-        List<ProblemLanguage> languagesToInsert = new ArrayList<>();
-        List<Long> languagesToDelete = new ArrayList<>();
-        Date now = new Date();
-
-        Set<Long> selectedLanguageIds = new HashSet<>(problem.getSelectedLanguages());
-
-        for (ProblemLanguage existingLang : existingLanguages) {
-            if (!selectedLanguageIds.contains(existingLang.getLid())) {
-                languagesToDelete.add(existingLang.getId());
-            }
-        }
-
-        for (Long languageId : problem.getSelectedLanguages()) {
-            if (existingLanguageMap.containsKey(languageId)) {
-                ProblemLanguage lang = existingLanguageMap.get(languageId);
-                lang.setUpdateTime(now);
-                languagesToUpdate.add(lang);
-            } else {
-                languagesToInsert.add(ProblemLanguage.builder()
-                        .pid(id)
-                        .lid(languageId)
-                        .createTime(now)
-                        .updateTime(now)
-                        .build());
-            }
-        }
-
+        // 处理标签
+        List<Long> existTagIds = problemTagMapper.selectList(new LambdaQueryWrapper<ProblemTag>()
+                        .eq(ProblemTag::getProblemId, id)
+                        .select(ProblemTag::getLabelId))
+                .stream()
+                .map(ProblemTag::getLabelId)
+                .toList();
+        // 要删除的TagIds
+        List<Long> tagIdsToDelete = existTagIds.stream()
+                .filter(tagId -> !problem.getTags().contains(tagId))
+                .toList();
+        // 要添加的TagIds
+        List<Long> tagIdsToAdd = problem.getTags().stream()
+                .filter(tagId -> !existTagIds.contains(tagId))
+                .toList();
+        // 处理语言
+        List<Long> existLanIds = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>()
+                        .eq(ProblemLanguage::getPid, id)
+                        .select(ProblemLanguage::getLid))
+                .stream()
+                .map(ProblemLanguage::getLid)
+                .toList();
+        // 要删除的语言Ids
+        List<Long> languageIdsToDelete = existLanIds.stream()
+                .filter(lanId -> !problem.getSelectedLanguages().contains(lanId))
+                .toList();
+        // 要添加的语言Ids
+        List<Long> languageIdsToAdd = problem.getSelectedLanguages().stream()
+                .filter(lanId -> !existLanIds.contains(lanId))
+                .toList();
         try {
-            if (!languagesToDelete.isEmpty()) {
-                problemLanguageEntityMapper.removeBatchByIds(languagesToDelete);
+            if(!tagIdsToDelete.isEmpty()) {
+                problemTagMapper.delete(new LambdaQueryWrapper<ProblemTag>()
+                        .eq(ProblemTag::getProblemId, id)
+                        .in(ProblemTag::getLabelId, tagIdsToDelete));
             }
-            if (!languagesToUpdate.isEmpty()) {
-                problemLanguageEntityMapper.updateBatchById(languagesToUpdate);
+            if (!tagIdsToAdd.isEmpty()) {
+                List<ProblemTag> problemTags = new ArrayList<>();
+                for (Long tagId : tagIdsToAdd) {
+                    ProblemTag problemTag = ProblemTag.builder()
+                            .problemId(id)
+                            .labelId(tagId)
+                            .createTime(new Date())
+                            .build();
+                    problemTags.add(problemTag);
+                }
+                problemTagCacheService.saveBatch(problemTags);
             }
-            if (!languagesToInsert.isEmpty()) {
-                problemLanguageEntityMapper.saveBatch(languagesToInsert);
+            if (!languageIdsToDelete.isEmpty()) {
+                problemLanguageEntityMapper.getBaseMapper().delete(new LambdaQueryWrapper<ProblemLanguage>()
+                        .eq(ProblemLanguage::getPid, id)
+                        .in(ProblemLanguage::getLid, languageIdsToDelete));
+            }
+            if (!languageIdsToAdd.isEmpty()) {
+                List<ProblemLanguage> languages = new ArrayList<>();
+                for (Long languageId : languageIdsToAdd) {
+                    ProblemLanguage language = ProblemLanguage.builder()
+                            .pid(id)
+                            .lid(languageId)
+                            .createTime(new Date())
+                            .updateTime(new Date())
+                            .build();
+                    languages.add(language);
+                }
+                problemLanguageEntityMapper.saveBatch(languages);
             }
         } catch (Exception e) {
             log.atError().log(e.toString());
-            throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED);
+            throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED,e.getMessage());
         }
 
 
@@ -418,7 +507,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     }
 
     @Override
-    public List<String> uploadImages( MultipartFile[] files) {
+    public List<String> uploadImages(MultipartFile[] files) {
         List<String> paths = FileUtils.uploadFiles(FileConstants.PROBLEM_FILE_BASE_PATH, files);
         return paths.stream()
                 .map(path -> "/api/p/problem/upload/" + path)

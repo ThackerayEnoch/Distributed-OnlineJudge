@@ -1,15 +1,9 @@
 package com.doj.service;
 
-import com.doj.domain.Contest;
 import com.doj.pojo.dto.AdminContestStatusUpdateDTO;
-import com.doj.pojo.dto.AdminUpdateContestProblemEntityDTO;
 import com.doj.pojo.dto.CreateHomeworkDTO;
 import com.doj.pojo.vo.*;
 import com.doj.pojo.vo.Statistics.StatVO;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;

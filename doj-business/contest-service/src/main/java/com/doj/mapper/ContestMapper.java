@@ -22,7 +22,8 @@ public interface ContestMapper extends BaseMapper<Contest> {
 
     HomeworkSummaryVO getHomeworkSummary(@Param("id") Long id);
     // AdminContest
-    List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid, @Param("searchContent") String searchContent);
+    List<AdminHomeworksPageBO> getAdminContests(int offset, int limit, @Param("uid") Long uid,
+                                                @Param("searchContent") String searchContent);
 
     Integer getAdminContestsCount(@Param("uid") Long uid, @Param("searchContent") String searchContent);
 

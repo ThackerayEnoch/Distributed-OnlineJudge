@@ -2,6 +2,9 @@ package com.doj.pojo.vo;
 
 import lombok.Data;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 题目和其统计数据DTO
  *
@@ -81,4 +84,22 @@ public class ProblemAndStatisticsVO {
      */
     private Boolean hasDo;
 
+    private List<TagVO> tags;
+
+    public void setTags(String tags) {
+        this.tags = new ArrayList<>();
+        if (tags != null && !tags.isEmpty()) {
+            String[] tagArray = tags.split("\\|");
+            for (String tag : tagArray) {
+                String[] parts = tag.split(":");
+                if (parts.length == 3) {
+                    TagVO tagVO = new TagVO();
+                    tagVO.setId(Long.parseLong(parts[0]));
+                    tagVO.setName(parts[1]);
+                    tagVO.setColor(parts[2]);
+                    this.tags.add(tagVO);
+                }
+            }
+        }
+    }
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ProblemTagMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ProblemTag">
+    <!--@mbg.generated-->
+    <!--@Table problem_tag-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="label_id" jdbcType="BIGINT" property="labelId" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, problem_id, label_id, create_time
+  </sql>
+</mapper>

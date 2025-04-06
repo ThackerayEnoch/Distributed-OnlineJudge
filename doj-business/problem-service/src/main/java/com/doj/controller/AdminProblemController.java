@@ -4,6 +4,7 @@ import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.dto.AdminProblemStatusDTO;
+import com.doj.pojo.vo.AdminProblemVO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
 import jakarta.validation.Valid;
@@ -92,7 +93,7 @@ public class AdminProblemController {
      **/
     @GetMapping("/admin/problem/{id}")
     @PreAuthorize("hasAuthority('problem:view:all')")
-    public Problem getProblemById(@PathVariable Long id) {
+    public AdminProblemVO getProblemById(@PathVariable Long id) {
         return adminProblemService.getProblemById(id);
     }
 

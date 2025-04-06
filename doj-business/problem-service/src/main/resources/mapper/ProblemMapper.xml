@@ -98,22 +98,44 @@
                ps.oi_submission_count,
                ps.oi_average_score,
                CASE
-                   WHEN EXISTS (SELECT 1
-                                FROM user_solved_problem usp
-                                WHERE usp.problem_id = p.id
-                                  AND usp.user_id = #{userId}
-                                  AND usp.is_solved = 1) THEN 1
-                   WHEN EXISTS (SELECT 1
-                                FROM user_solved_problem usp
-                                WHERE usp.problem_id = p.id
-                                  AND usp.user_id = #{userId}) THEN 0
-                   END AS hasDo
+                   WHEN usp.is_solved = 1 THEN 1
+                   WHEN usp.problem_id IS NOT NULL THEN 0
+                   ELSE NULL
+                   END AS hasDo,
+               GROUP_CONCAT(
+                       CONCAT(
+                               l.id, ':',
+                               l.name, ':',
+                               l.color
+                       ) SEPARATOR '|'
+               )       AS tags
         FROM problem p
                  LEFT JOIN problem_statistics ps ON p.id = ps.problem_id
+                 LEFT JOIN problem_tag pt ON p.id = pt.problem_id
+                 LEFT JOIN labels l ON pt.label_id = l.id
+                 LEFT JOIN user_solved_problem usp
+                           ON usp.problem_id = p.id
+                               AND usp.user_id = #{userId}
         WHERE p.auth = 1
         <if test="content != null and content != ''">
             AND p.title LIKE CONCAT('%', #{content}, '%')
         </if>
+        GROUP BY p.id,
+                 p.display_id,
+                 p.title,
+                 p.difficulty,
+                 ps.submission_count,
+                 ps.ac_count,
+                 ps.wa_count,
+                 ps.tle_count,
+                 ps.mle_count,
+                 ps.re_count,
+                 ps.ce_count,
+                 ps.other_count,
+                 ps.oi_submission_count,
+                 ps.oi_average_score,
+                 usp.problem_id,
+                 usp.is_solved
         LIMIT #{offset}, #{limit}
     </select>
 

@@ -18,4 +18,6 @@ public interface ProblemCacheService {
 
     Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId);
     Contest contestTimeCache(Long contestId);
+
+    void adminProblemAccessCheck(Long id);
 }

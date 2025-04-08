@@ -270,9 +270,13 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     @Override
     public AdminProblemVO getProblemById(Long id) {
+        Long uid = AuthUtils.getLoginUserId();
         Problem problem = problemMapper.selectById(id);
         if (ObjectUtils.isEmpty(problem)) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
+        }
+        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权查看该题目具体信息");
         }
         // 获取题目Tags
         List<TagVO> tagVos = labelsMapper.getTagsByPid(id);
@@ -322,14 +326,14 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     @Transactional
     public String updateProblem(Long id, AdminCreateProblemDTO problem) {
         // 查询数据库中是否存在该题目
+        Long uid = AuthUtils.getLoginUserId();
         Problem existingProblem = problemMapper.selectById(id);
         if (existingProblem == null) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
         }
-
-        // 获取用户信息
-        Long uid = AuthUtils.getLoginUserId();
-
+        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !existingProblem.getCreatedUser().equals(uid)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权更新该题目");
+        }
         // 更新题目信息
         existingProblem.setDisplayId(problem.getDisplayId());
         existingProblem.setTitle(problem.getTitle());
@@ -417,7 +421,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             log.atError().log(e.toString());
             throw new APIException(ProblemEnum.PROBLEM_UPDATE_FAILED);
         }
-        if(problem.getTags()==null){
+        if (problem.getTags() == null) {
             problem.setTags(new ArrayList<>());
         }
         // 处理标签
@@ -451,7 +455,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .filter(lanId -> !existLanIds.contains(lanId))
                 .toList();
         try {
-            if(!tagIdsToDelete.isEmpty()) {
+            if (!tagIdsToDelete.isEmpty()) {
                 problemTagMapper.delete(new LambdaQueryWrapper<ProblemTag>()
                         .eq(ProblemTag::getProblemId, id)
                         .in(ProblemTag::getLabelId, tagIdsToDelete));
@@ -488,7 +492,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             }
         } catch (Exception e) {
             log.atError().log(e.toString());
-            throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED,e.getMessage());
+            throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED, e.getMessage());
         }
 
 

@@ -52,6 +52,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestProblemMapperService contestProblemMapperService;
     private final ContestRecordMapper contestRecordMapper;
     private final GroupUserMapper groupUserMapper;
+    private final ContestGroupMapper contestGroupMapper;
 
     @Override
     public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type, String searchContent) {
@@ -123,7 +124,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .password(data.getPassword())
                 .visible(data.getVisible())
                 .duplicateCheck(data.getDuplicateCheck())
-                .groupId(data.getGroupId())
                 .uid(uid)
                 .type(data.getType())
                 .startTime(new Date(data.getStartTime()))
@@ -134,11 +134,27 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         if (data.getStartTime() > data.getEndTime()) {
             throw new APIException(ContestStatusEnum.DATE_FORMAT_ERROR, "开始时间不能大于结束时间");
         }
-        homework.setIsGroup(ObjectUtils.isEmpty(data.getGroupId()));
         try {
             contestMapper.insert(homework);
         } catch (DuplicateKeyException e) {
             throw new APIException(ContestStatusEnum.TITLE_REPEAT, "作业标题重复");
+        }
+        // 保存用户组
+        List<ContestGroup> groups = new ArrayList<>();
+        if (data.getGroupIds() != null) {
+            List<Long> ids = groupMapper.selectList(new LambdaQueryWrapper<Group>()
+                            .in(Group::getId, data.getGroupIds())
+                            .select(Group::getId)).stream()
+                    .map(Group::getId)
+                    .toList();
+            for (Long id : ids) {
+                ContestGroup group = ContestGroup.builder()
+                        .contestId(homework.getId())
+                        .groupId(id)
+                        .createTime(new Date())
+                        .build();
+                groups.add(group);
+            }
         }
         // 保存语言。
         List<ContestLanguage> languages = new ArrayList<>();
@@ -151,11 +167,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                     .build();
             languages.add(contestLanguage);
         }
-        try {
-            contestLanguageMapperService.saveBatch(languages);
-        } catch (DuplicateKeyException e) {
-            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "作业语言重复，保存失败");
-        }
         // 保存题目
         List<ContestProblem> problems = new ArrayList<>();
         for (AdminProblemDisplay problem : data.getProblems()) {
@@ -167,11 +178,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                     .updateTime(new Date())
                     .build();
             problems.add(contestProblem);
-        }
-        try {
-            contestProblemMapperService.saveBatch(problems);
-        } catch (DuplicateKeyException e) {
-            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "作业题目重复，保存失败");
         }
         // 保存用户
         List<ContestUser> users = new ArrayList<>();
@@ -186,9 +192,23 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             users.add(contestUser);
         }
         try {
-            contestUsersMapperService.saveBatch(users);
-        } catch (DuplicateKeyException e) {
-            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "作业用户重复，保存失败");
+            List<CompletableFuture<Void>> tasks = new ArrayList<>();
+            if (!groups.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestGroupMapper.batchInsert(groups)));
+            }
+            if (!languages.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestLanguageMapperService.saveBatch(languages)));
+            }
+            if (!problems.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestProblemMapperService.saveBatch(problems)));
+            }
+            if (!users.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestUsersMapperService.saveBatch(users)));
+            }
+            // **等待所有异步任务完成**
+            CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0])).join();
+        } catch (Exception e) {
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
 
         return "创建成功";
@@ -197,8 +217,12 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     @Override
     public AdminHomeworkVO getAdminHomework(Long id) {
         Contest contest = contestMapper.selectById(id);
+        Long uid = AuthUtils.getLoginUserId();
         if (contest == null) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
+        }
+        if (!AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
+            throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
         }
         List<ContestLanguage> languages = contestLanguageMapperService.getBaseMapper().selectList(new LambdaQueryWrapper<>(ContestLanguage.class).eq(ContestLanguage::getContestId, id));
         List<AdminProblemDisplay> problems = contestProblemMapper.selectProblems(id);
@@ -207,6 +231,11 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         for (ContestLanguage language : languages) {
             languageIds.add(language.getLanguageId());
         }
+        List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<>(ContestGroup.class)
+                        .eq(ContestGroup::getContestId, id)
+                        .select(ContestGroup::getGroupId)).stream()
+                .map(ContestGroup::getGroupId)
+                .toList();
         return AdminHomeworkVO.builder()
                 .id(contest.getId())
                 .title(contest.getTitle())
@@ -218,7 +247,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .duplicateCheck(contest.getDuplicateCheck())
                 .languages(languageIds)
                 .problems(problems)
-                .groupId(contest.getGroupId())
+                .groupIds(groupIds)
                 .users(usernames)
                 .startTime(contest.getStartTime().getTime())
                 .endTime(contest.getEndTime().getTime())
@@ -229,6 +258,8 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
 
     @Override
     public String updateAdminHomework(CreateHomeworkDTO data) {
+        // **检查作业是否存在**
+        adminContestAccessCheck(data.getId());
         // **并行查询：用户信息 & 编程语言**
         CompletableFuture<List<ContestUserInfoBO>> userInfoFuture = CompletableFuture.supplyAsync(() ->
                 contestUserMapper.getContestUserInfo(data.getId())
@@ -252,8 +283,6 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .title(data.getTitle())
                 .description(data.getDescription())
                 .auth(data.getAuth())
-                .isGroup(ObjectUtils.isEmpty(data.getGroupId()))
-                .groupId(data.getGroupId())
                 .startTime(new Date(data.getStartTime()))
                 .endTime(new Date(data.getEndTime()))
                 .visible(data.getVisible())
@@ -263,6 +292,23 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         if (data.getAuth().equals(ContestConstants.CONTEST_AUTH_PROTECTED)) {
             contest.setPassword(data.getPassword());
         }
+        // 更新班级组
+        List<Long> existGroups = contestGroupMapper.selectList(new LambdaQueryWrapper<>(ContestGroup.class)
+                .eq(ContestGroup::getContestId, data.getId())
+                .select(ContestGroup::getGroupId)).stream().map(ContestGroup::getGroupId).toList();
+        // 计算需要删除的用户组
+        List<Long> deleteGroups = existGroups.stream()
+                .filter(groupId -> !data.getGroupIds().contains(groupId))
+                .toList();
+        // 计算需要新增的用户组
+        List<ContestGroup> addGroups = data.getGroupIds().stream()
+                .filter(groupId -> !existGroups.contains(groupId))
+                .map(groupId -> ContestGroup.builder()
+                        .contestId(data.getId())
+                        .groupId(groupId)
+                        .createTime(new Date())
+                        .build())
+                .toList();
         // **计算新增 & 删除的语言**
         Set<Long> existingLanguageIds = languages.stream()
                 .map(ContestLanguage::getLanguageId)
@@ -339,7 +385,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         }
         List<ContestProblem> updateProblems = new ArrayList<>();
         for (AdminProblemDisplay problem : data.getProblems()) {
-            if (removeProblem.contains(problem.getProblemId())||addProblem.contains(problem.getProblemId())) {
+            if (removeProblem.contains(problem.getProblemId()) || addProblem.contains(problem.getProblemId())) {
                 continue;
             }
             ContestProblem contestProblem = ContestProblem.builder()
@@ -357,7 +403,16 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         try {
             // **并行执行数据库操作**
             List<CompletableFuture<Void>> tasks = new ArrayList<>();
-
+            if (!deleteGroups.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestGroupMapper.delete(
+                        new LambdaQueryWrapper<ContestGroup>()
+                                .eq(ContestGroup::getContestId, data.getId())
+                                .in(ContestGroup::getGroupId, deleteGroups)
+                )));
+            }
+            if (!addGroups.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestGroupMapper.batchInsert(addGroups)));
+            }
             if (!addLanguages.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestLanguageMapperService.saveBatch(addLanguages)));
             }
@@ -401,19 +456,20 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public Integer getAdminHomeworkProblemsCount(String type, String content) {
+    public Integer getAdminHomeworkProblemsCount(String type, String content,List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return contestProblemMapper.getAdminHomeworkProblemsCount(uid, content, type);
+        return contestProblemMapper.getAdminHomeworkProblemsCount(uid, content, type,tagIds);
     }
 
     @Override
-    public List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content) {
+    public List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content,List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return contestProblemMapper.getAdminHomeworkAllProblems(20, offset, uid, content, type);
+        return contestProblemMapper.getAdminHomeworkAllProblems(20, offset, uid, content, type,tagIds);
     }
 
     @Override
     public List<AdminProblemVO> getAdminHomeworkProblems(Long id) {
+        adminContestAccessCheck(id);
         return contestProblemMapper.getAdminHomeworkProblems(id);
     }
 
@@ -574,6 +630,8 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
 
     @Override
     public String updateHomeworkStatus(AdminContestStatusUpdateDTO data) {
+        // 检查作业是否存在
+        adminContestAccessCheck(data.getId());
         Contest contest = Contest.builder()
                 .id(data.getId())
                 .visible(data.getStatus())
@@ -588,5 +646,18 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         return names.stream()
                 .map(path -> "/api/c/homework/upload/" + path)
                 .toList();
+    }
+
+    private void adminContestAccessCheck(Long id) {
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
+                .eq(Contest::getId, id)
+                .select(Contest::getId, Contest::getUid));
+        Long uid = AuthUtils.getLoginUserId();
+        if (ObjectUtils.isEmpty(contest)) {
+            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
+        }
+        if (!AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
+            throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
+        }
     }
 }

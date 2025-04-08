@@ -19,5 +19,6 @@ public class AdminUserInfoVO {
     private String username;
     private String lastLogin;
     private String signedUp;
+    private String expireTime;
     private Boolean status;
 }

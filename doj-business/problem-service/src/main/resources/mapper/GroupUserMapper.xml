@@ -16,11 +16,11 @@
   </sql>
 
   <select id="exist" resultType="boolean">
-      SELECT IF(EXISTS (SELECT 1
-                        FROM group_user AS gu
-                                 INNER JOIN contest AS c ON c.id = #{contestId}
-                        WHERE gu.group_id = c.group_id
-                          AND gu.user_id = #{userId}), true, false)
-  </select>
+    SELECT IF(EXISTS (SELECT 1
+                      FROM contest_group AS cg
+                      INNER JOIN group_user AS gu ON gu.group_id = cg.group_id
+                      WHERE cg.contest_id = #{contestId}
+                      AND gu.user_id = #{userId}), true, false)
+</select>
 
 </mapper>

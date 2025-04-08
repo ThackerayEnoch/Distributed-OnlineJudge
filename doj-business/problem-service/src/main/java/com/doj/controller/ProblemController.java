@@ -33,8 +33,9 @@ public class ProblemController {
      * @since 2025/1/12 18:41
      **/
     @GetMapping("/problems")
-    List<ProblemAndStatisticsVO> getAllProblems(@RequestParam int currentPage, @RequestParam String content) {
-        return problemService.getAllProblems(currentPage, content, 30);
+    List<ProblemAndStatisticsVO> getAllProblems(@RequestParam int currentPage, @RequestParam String content
+            ,@RequestParam(required = false,name="tagIds") List<Long> tagIds) {
+        return problemService.getAllProblems(currentPage, content, 30,tagIds);
     }
 
     /**
@@ -44,8 +45,8 @@ public class ProblemController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/problems/count")
-    JSONObject getProblemsCount(@RequestParam String content) {
-        return problemService.getProblemsCount(content);
+    JSONObject getProblemsCount(@RequestParam String content,@RequestParam(required = false,name="tagIds") List<Long>  tagIds) {
+        return problemService.getProblemsCount(content,tagIds);
     }
 
     /**

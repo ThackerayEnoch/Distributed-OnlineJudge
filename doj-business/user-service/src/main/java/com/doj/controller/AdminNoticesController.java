@@ -27,7 +27,7 @@ public class AdminNoticesController {
      * @since 2025/3/29 14:39
      **/
     @GetMapping("/admin/notices")
-    @PreAuthorize("hasAuthority('notices:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('notices:view')")
     public List<AdminNoticesVO> getAdminNotices() {
         return adminNoticesService.getAdminNotices();
     }
@@ -38,7 +38,7 @@ public class AdminNoticesController {
      * @since 2025/3/29 14:39
      **/
     @GetMapping("/admin/notices/{id}")
-    @PreAuthorize("hasAuthority('notices:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('notices:view')")
     public AdminNoticesVO getAdminNoticeById(@PathVariable Long id) {
         return adminNoticesService.getAdminNoticeById(id);
     }

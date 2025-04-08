@@ -91,6 +91,9 @@ public class AdminGroupServiceImpl implements AdminGroupService {
         if (ObjectUtils.isEmpty(group)) {
             throw new APIException(GroupStatusEnum.GROUP_NOT_EXIST);
         }
+        if(!Objects.equals(group.getCreator(), AuthUtils.getLoginUserId()) && !AuthUtils.getLoginUserPerms().contains("group:view:all")) {
+            throw new APIException(GroupStatusEnum.GROUP_NOT_CREATOR,"没有权限查看该组");
+        }
         AdminGroupInfoVO adminGroupInfoVO = AdminGroupInfoVO.builder()
                 .id(group.getId())
                 .name(group.getName())
@@ -119,6 +122,9 @@ public class AdminGroupServiceImpl implements AdminGroupService {
         }
         if (!groupMapper.exists(new LambdaQueryWrapper<Group>().eq(Group::getId, dto.getId()))) {
             throw new APIException(GroupStatusEnum.GROUP_NOT_EXIST);
+        }
+        if (!Objects.equals(groupMapper.selectById(dto.getId()).getCreator(), AuthUtils.getLoginUserId()) && !AuthUtils.getLoginUserPerms().contains("group:update:all")) {
+            throw new APIException(GroupStatusEnum.GROUP_NOT_CREATOR, "没有权限修改该组");
         }
         Group group = Group.builder()
                 .id(dto.getId())

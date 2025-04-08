@@ -7,6 +7,9 @@ import com.doj.constant.FileConstants;
 import com.doj.domain.Contest;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.model.ImageData;
+import com.doj.pojo.dao.ProblemTagCacheService;
+import com.doj.pojo.vo.TagVO;
+import com.doj.service.TagService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -47,6 +50,7 @@ public class ProblemServiceImpl implements ProblemService {
     private final ProblemMapper problemMapper;
     private final ProblemCacheService problemCacheService;
     private final ProblemStatisticsMapper problemStatisticsMapper;
+    private final TagService tagService;
 
     /**
      * 获取所有题目
@@ -54,9 +58,9 @@ public class ProblemServiceImpl implements ProblemService {
      * @return 所有题目
      */
     @Override
-    public List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize) {
+    public List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return problemMapper.getProblemsPage(currentPage, content, pageSize, uid);
+        return problemMapper.getProblemsPage(currentPage, content, pageSize, uid, tagIds);
     }
 
     /**
@@ -66,9 +70,9 @@ public class ProblemServiceImpl implements ProblemService {
      * @since 2025/1/12 18:45
      **/
     @Override
-    public JSONObject getProblemsCount(String content) {
+    public JSONObject getProblemsCount(String content, List<Long> tagIds) {
         JSONObject json = new JSONObject();
-        json.put("count", problemMapper.getProblemsCount(content));
+        json.put("count", problemMapper.getProblemsCount(content, tagIds));
         json.put("totalProblems", problemMapper.getTotalProblems());
         return json;
     }
@@ -98,11 +102,13 @@ public class ProblemServiceImpl implements ProblemService {
             }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
-        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC) {
+        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("contest:view:all")) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
         }
         List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
         result.setAllowLanguages(problemLanguages);
+        // 设置标签
+        result.setTags(tagService.getTags(problemId));
         return result;
     }
 

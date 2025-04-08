@@ -37,7 +37,7 @@ public class AdminGroupController {
      * @since 2025/3/23 14:33
      **/
     @GetMapping("/admin/groups")
-    @PreAuthorize("hasAuthority('group:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('group:view')")
     public List<AdminGroupVO> adminGroup(@RequestParam("offset") Integer offset, @RequestParam("type") String type,
                                          @RequestParam("auth") Integer[] auth, @RequestParam("status") Integer status) {
         return adminGroupService.adminGroup(offset, type, auth, status);
@@ -52,7 +52,7 @@ public class AdminGroupController {
      * @since 2025/3/23 15:13
      **/
     @GetMapping("/admin/groups/count")
-    @PreAuthorize("hasAuthority('group:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('group:view')")
     public Integer adminGroupCount(@RequestParam("type") String type, @RequestParam("auth") Integer[] auth, @RequestParam("status") Integer status) {
         return adminGroupService.adminGroupCount(type, auth, status);
     }
@@ -64,7 +64,7 @@ public class AdminGroupController {
      * @author ThackerayEnoch
      **/
     @GetMapping("/admin/group")
-    @PreAuthorize("hasAuthority('group:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('group:view')")
     public AdminGroupInfoVO getGroup(@RequestParam("id") Long id) {
         return adminGroupService.getGroup(id);
     }

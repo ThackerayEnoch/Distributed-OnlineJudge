@@ -55,12 +55,6 @@ public class StatusServiceImpl implements StatusService {
                 throw check.getValue();
             }
         }
-        // 若请求URL包含type=user 若当前用户有judge:view:all权限 则可以查看其他用户的提交记录
-        if (Objects.equals(statusListDTO.getType(), "user") && AuthUtils.getLoginUserPerms().contains("judge:view:all")) {
-            uid = statusListDTO.getUserId();
-        } else if (!Objects.equals(statusListDTO.getType(), "own")) {
-            uid = null;
-        }
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
         // 解析status参数
         List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))

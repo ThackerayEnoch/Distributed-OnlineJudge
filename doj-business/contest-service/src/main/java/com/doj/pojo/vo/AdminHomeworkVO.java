@@ -28,7 +28,7 @@ public class AdminHomeworkVO {
     private String password;
     private Boolean visible;
     private Boolean duplicateCheck;
-    private Long groupId;
+    private List<Long> groupIds;
     private Long startTime;
     private Long endTime;
     private List<Long> languages;

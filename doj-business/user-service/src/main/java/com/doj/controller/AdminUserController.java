@@ -3,6 +3,7 @@ package com.doj.controller;
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
 import com.doj.pojo.dto.EnableUser;
+import com.doj.pojo.dto.UpdateUserExpireTimeDTO;
 import com.doj.pojo.vo.AdminUserInfoVO;
 import com.doj.service.AdminUserService;
 import jakarta.validation.Valid;
@@ -62,6 +63,17 @@ public class AdminUserController {
         return adminUserService.updateUserInfo(data);
     }
     /**
+     * 更新用户过期时间
+     * @param dto 用户ID与过期时间
+     * @author ThackerayEnoch
+     * @since 2025/2/23 19:51
+     **/
+    @PreAuthorize("@Perm.hasPermissionPrefix('user:update')")
+    @PutMapping("/admin/user/expire")
+    public String updateUserExpireTime(@Valid @RequestBody UpdateUserExpireTimeDTO dto) {
+        return adminUserService.updateUserExpireTime(dto);
+    }
+    /**
      * 添加用户信息
      * @param data 用户信息
      * @return 创建成功
@@ -87,7 +99,7 @@ public class AdminUserController {
     }
     /**
      * 启用用户
-     * @param dto 用户ID列表
+     * @param users 用户ID列表
      * @author ThackerayEnoch
      * @since 2025/3/30 16:03
      **/

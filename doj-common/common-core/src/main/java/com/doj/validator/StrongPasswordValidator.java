@@ -14,7 +14,7 @@ public class StrongPasswordValidator implements ConstraintValidator<StrongPasswo
 
     // 强密码正则表达式：至少8位，包含大小写字母、数字和特殊字符
     private static final String PASSWORD_PATTERN =
-        "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{8,}$";
+        "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*])[A-Za-z0-9!@#$%^&*]{6,}$";
 
     @Override
     public void initialize(StrongPassword constraintAnnotation) {

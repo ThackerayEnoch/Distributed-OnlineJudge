@@ -7,7 +7,9 @@ import com.doj.constant.ContestConstants;
 import com.doj.domain.Contest;
 import com.doj.domain.ContestProblem;
 import com.doj.domain.ContestUser;
+import com.doj.domain.Problem;
 import com.doj.enums.impl.ContestStatusEnum;
+import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.dao.ProblemCacheService;
@@ -29,6 +31,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ContestProblemMapper contestProblemMapper;
+    private final ProblemMapper problemMapper;
     private final ContestMapper contestMapper;
     private final ContestUserMapper contestUserMapper;
     private final ProblemLanguageMapper problemLanguageMapper;
@@ -116,17 +119,30 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
             boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
                     .eq(ContestUser::getContestId, contestId)
                     .eq(ContestUser::getUserId, userId));
-            if (!userExist && !perms.contains("contest:view:all")) {
+            boolean groupExist = groupUserMapper.exist(contestId, userId);
+            if (!userExist && !groupExist && !perms.contains("contest:view:all")) {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
             }
         }
         return new Pair<>(true, null);
     }
+
     @Override
     @Cacheable(value = "contestTimeCache", key = "#contestId")
-    public Contest contestTimeCache(Long contestId){
+    public Contest contestTimeCache(Long contestId) {
         return contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                 .eq(Contest::getId, contestId)
-                .select(Contest::getStartTime,Contest::getEndTime));
+                .select(Contest::getStartTime, Contest::getEndTime));
+    }
+
+    @Override
+    public void adminProblemAccessCheck(Long id) {
+        Long uid = AuthUtils.getLoginUserId();
+        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                .eq(Problem::getId, id)
+                .select(Problem::getCreatedUser, Problem::getId));
+        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权更新该题目");
+        }
     }
 }

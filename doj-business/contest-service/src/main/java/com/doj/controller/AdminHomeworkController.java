@@ -40,7 +40,7 @@ public class AdminHomeworkController {
      * @since 2025/2/13 20:19
      **/
     @GetMapping("/admin/homeworks")
-    @PreAuthorize("hasAuthority('contest:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
     public List<AdminHomeworksVO> getAdminHomeworks(@NotNull @RequestParam Integer offset, @NotEmpty @RequestParam String type,
                                                     @RequestParam String searchContent) {
         return adminHomeworkService.getAdminHomeworks(offset, type,searchContent);
@@ -55,7 +55,7 @@ public class AdminHomeworkController {
      * @since 2025/2/15 11:52
      **/
     @GetMapping("/admin/homeworks/count")
-    @PreAuthorize("hasAuthority('contest:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
     public Integer getAdminHomeworksCount(@NotEmpty @RequestParam String type,@RequestParam String searchContent) {
         return adminHomeworkService.getAdminHomeworksCount(type,searchContent);
     }
@@ -111,7 +111,7 @@ public class AdminHomeworkController {
      * @since 2025/2/16 20:42
      **/
     @GetMapping("/admin/homework")
-    @PreAuthorize("hasAuthority('contest:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
     public AdminHomeworkVO getAdminHomework(@RequestParam Long id) {
         return adminHomeworkService.getAdminHomework(id);
     }
@@ -138,9 +138,9 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:02
      **/
     @GetMapping("/admin/homework/all-problems")
-    @PreAuthorize("hasAuthority('contest:view:all')")
-    public List<AdminAllProblemVO> getAdminHomeworkProblems(@RequestParam Integer offset, @RequestParam String type, @RequestParam String content) {
-        return adminHomeworkService.getAdminHomeworkAllProblems(offset, type, content);
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
+    public List<AdminAllProblemVO> getAdminHomeworkProblems(@RequestParam Integer offset, @RequestParam String type, @RequestParam String content,@RequestParam(required = false,name="tagIds") List<Long> tagIds) {
+        return adminHomeworkService.getAdminHomeworkAllProblems(offset, type, content,tagIds);
     }
 
     /**
@@ -150,9 +150,9 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:03
      **/
     @GetMapping("/admin/homework/problems/count")
-    @PreAuthorize("hasAuthority('contest:view:all')")
-    public Integer getAdminHomeworkProblemsCount(@RequestParam String type, @RequestParam String content) {
-        return adminHomeworkService.getAdminHomeworkProblemsCount(type, content);
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
+    public Integer getAdminHomeworkProblemsCount(@RequestParam String type, @RequestParam String content,@RequestParam(required = false,name="tagIds") List<Long> tagIds) {
+        return adminHomeworkService.getAdminHomeworkProblemsCount(type, content,tagIds);
     }
 
     /**
@@ -162,7 +162,7 @@ public class AdminHomeworkController {
      * @since 2025/2/17 17:03
      **/
     @GetMapping("/admin/homework/problems")
-    @PreAuthorize("hasAuthority('contest:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
     public List<AdminProblemVO> getAdminHomeworkProblems(@RequestParam Long id) {
         return adminHomeworkService.getAdminHomeworkProblems(id);
     }
@@ -173,7 +173,7 @@ public class AdminHomeworkController {
      * @since 2025/2/26 13:52
      **/
     @GetMapping("/admin/homework/statistics")
-    @PreAuthorize("hasAuthority('contest:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
     public StatVO getHomeworkStatistics(@RequestParam Long cid) {
         return adminHomeworkService.getHomeworkStatistics(cid);
     }

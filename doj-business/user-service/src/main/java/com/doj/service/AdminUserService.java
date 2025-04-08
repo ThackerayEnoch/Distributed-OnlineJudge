@@ -4,7 +4,9 @@ package com.doj.service;
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
 import com.doj.pojo.dto.EnableUser;
+import com.doj.pojo.dto.UpdateUserExpireTimeDTO;
 import com.doj.pojo.vo.AdminUserInfoVO;
+import jakarta.validation.Valid;
 
 import java.util.List;
 
@@ -23,4 +25,6 @@ public interface AdminUserService {
     String addUserInfoBatch(List<AdminCreateUserInfoDTO> data);
 
     String enableUser(List<EnableUser> users);
+
+    String updateUserExpireTime(UpdateUserExpireTimeDTO dto);
 }

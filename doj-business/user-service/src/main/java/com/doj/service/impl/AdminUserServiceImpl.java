@@ -13,6 +13,7 @@ import com.doj.pojo.dao.UserInfoServiceMapper;
 import com.doj.pojo.dto.AdminCreateUserInfoDTO;
 import com.doj.pojo.dto.AdminUpdateUserDTO;
 import com.doj.pojo.dto.EnableUser;
+import com.doj.pojo.dto.UpdateUserExpireTimeDTO;
 import com.doj.pojo.vo.AdminUserInfoVO;
 import com.doj.service.AdminUserService;
 import com.doj.util.AuthUtils;
@@ -73,6 +74,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         userInfo.setNickname(data.getNickname());
         userInfo.setStatus(!data.getStatus());
+        userInfo.setUpdateTime(new Date());
         if (ObjectUtils.isNotEmpty(data.getPassword())) {
             PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
@@ -97,6 +99,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .course(data.getMajor())
                 .createTime(new Date())
                 .updateTime(new Date())
+                .expireTime(new Date(data.getExpireTime()))
                 .build();
         try {
             userInfoMapper.insert(userInfo);
@@ -170,6 +173,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                         .course(item.getMajor())
                         .createTime(now)
                         .updateTime(now)
+                        .expireTime(new Date(item.getExpireTime()))
                         .build())
                 .collect(Collectors.toList());
 
@@ -192,7 +196,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         List<String> usernames = users.stream().map(EnableUser::getUsername).toList();
         List<UserInfo> userInfos = userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
                 .in(UserInfo::getUsername, usernames)
-                .select(UserInfo::getId,UserInfo::getUsername, UserInfo::getStatus));
+                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getStatus));
         if (ObjectUtils.isEmpty(userInfos)) {
             throw new APIException(UserStatusEnum.USER_NOT_FOUND);
         }
@@ -202,7 +206,7 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         Date now = new Date();
-        for(UserInfo userInfo : userInfos) {
+        for (UserInfo userInfo : userInfos) {
             String rawPassword = users.stream()
                     .filter(user -> user.getUsername().equals(userInfo.getUsername()))
                     .map(EnableUser::getPassword)
@@ -214,5 +218,33 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         userInfoServiceMapper.updateBatchById(userInfos);
         return "启用成功";
+    }
+
+    @Override
+    public String updateUserExpireTime(UpdateUserExpireTimeDTO dto) {
+        UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
+                .eq(UserInfo::getId, dto.getId())
+                .select(UserInfo::getId, UserInfo::getExpireTime));
+        if (ObjectUtils.isEmpty(userInfo)) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
+        UserRole role = userRoleMapper.selectOne(new LambdaQueryWrapper<>(UserRole.class)
+                .eq(UserRole::getUid, dto.getId())
+                .select(UserRole::getUid, UserRole::getRoleId));
+        if (ObjectUtils.isNotEmpty(role)) {
+            if (role.getRoleId().equals(PermConstans.ROLE_SYSADMIN) && !AuthUtils.getLoginUserPerms().contains("user:update:sysadmin")) {
+                throw new AccessDeniedException("权限不足, 禁止访问");
+            }
+            if (role.getRoleId().equals(PermConstans.ROLE_ADMIN) && !AuthUtils.getLoginUserPerms().contains("user:update:admin")) {
+                throw new AccessDeniedException("权限不足, 禁止访问");
+            }
+            if (role.getRoleId().equals(PermConstans.ROLE_TEACHER) && !AuthUtils.getLoginUserPerms().contains("user:update:teacher")) {
+                throw new AccessDeniedException("权限不足, 禁止访问");
+            }
+        }
+        userInfo.setUpdateTime(new Date());
+        userInfo.setExpireTime(new Date(dto.getExpireTime()));
+        userInfoMapper.updateById(userInfo);
+        return "更新成功";
     }
 }

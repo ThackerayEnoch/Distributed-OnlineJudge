@@ -34,12 +34,13 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     private final ContestProblemMapper contestProblemMapper;
     private final ContestMapper contestMapper;
     private final UserInfoMapper userInfoMapper;
-
+    private final ContestRecordMapper contestRecordMapper;
+    private final GroupUserMapper groupUserMapper;
     private final RedisTemplate<String, ContestRecord> redisTemplate;
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
-    private final ContestRecordMapper contestRecordMapper;
-    private final GroupUserMapper groupUserMapper;
+    private final ContestGroupMapper contestGroupMapper;
+
 
     @Override
     @Cacheable(value = "contestUserAccess", key = "#contestId+':'+#uid")
@@ -51,10 +52,19 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
         boolean isGroupAccess = false;
-        if (ObjectUtils.isEmpty(contest.getGroupId())) {
-            isGroupAccess = groupUserMapper.exists(new LambdaQueryWrapper<GroupUser>()
-                    .eq(GroupUser::getGroupId, contest.getGroupId())
-                    .eq(GroupUser::getUserId, uid));
+        // 用户组校验
+        List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
+                .eq(ContestGroup::getContestId, contestId)
+                .select(ContestGroup::getGroupId))
+                .stream()
+                .map(ContestGroup::getGroupId)
+                .toList();
+        if (ObjectUtils.isNotEmpty(groupIds)) {
+            if(groupUserMapper.exists(new LambdaQueryWrapper<GroupUser>()
+                    .in(GroupUser::getGroupId, groupIds)
+                    .eq(GroupUser::getUserId, uid))) {
+                isGroupAccess = true;
+            }
         }
         return isGroupAccess || contestUserMapper.exists(new LambdaQueryWrapper<ContestUser>()
                 .eq(ContestUser::getContestId, contestId)
@@ -81,15 +91,21 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
                 .eq(ContestUser::getContestId, contestId)
                 .select(ContestUser::getUserId));
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                .eq(Contest::getId, contestId)
-                .select(Contest::getGroupId, Contest::getId));
         List<Long> groupUserIds = List.of();
-        if (ObjectUtils.isNotEmpty(contest.getGroupId())) {
-            List<GroupUser> groupUsers = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
-                    .eq(GroupUser::getGroupId, contest.getGroupId())
-                    .select(GroupUser::getUserId));
-            groupUserIds = groupUsers.stream().map(GroupUser::getUserId).toList();
+        // 用户组校验
+        List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
+                .eq(ContestGroup::getContestId, contestId)
+                .select(ContestGroup::getGroupId))
+                .stream()
+                .map(ContestGroup::getGroupId)
+                .toList();
+        if (ObjectUtils.isNotEmpty(groupIds)) {
+            groupUserIds = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
+                    .in(GroupUser::getGroupId, groupIds)
+                    .select(GroupUser::getUserId))
+                    .stream()
+                    .map(GroupUser::getUserId)
+                    .toList();
         }
         if (!contestUsers.isEmpty()) {
             Set<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());

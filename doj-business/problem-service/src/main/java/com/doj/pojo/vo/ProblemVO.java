@@ -115,4 +115,6 @@ public class ProblemVO {
      * 修改时间
      */
     private Date updateTime;
+
+    private List<TagVO> tags;
 }

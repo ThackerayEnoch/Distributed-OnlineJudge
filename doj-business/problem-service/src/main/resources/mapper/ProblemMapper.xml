@@ -120,6 +120,13 @@
         <if test="content != null and content != ''">
             AND p.title LIKE CONCAT('%', #{content}, '%')
         </if>
+        <if test="tagIds != null and tagIds.size() > 0">
+            AND pt.label_id IN
+            <foreach item="tagId" collection="tagIds" open="(" separator="," close=")">
+                #{tagId}
+            </foreach>
+        </if>
+
         GROUP BY p.id,
                  p.display_id,
                  p.title,
@@ -141,12 +148,19 @@
 
 
     <select id="getProblemsCount" resultType="int">
-        SELECT COUNT(id)
-        FROM problem
+        SELECT COUNT(DISTINCT p.id)
+        FROM problem AS p
+                 LEFT JOIN problem_tag pt ON p.id = pt.problem_id
         WHERE auth = 1
         <if test="content != null and content != ''">
             AND title LIKE CONCAT('%', #{content}, '%')
-        </if>;
+        </if>
+        <if test="tagIds != null and tagIds.size() > 0">
+            AND pt.label_id IN
+            <foreach item="tagId" collection="tagIds" open="(" separator="," close=")">
+                #{tagId}
+            </foreach>
+        </if>
     </select>
 
     <select id="getProblemById" resultType="com.doj.pojo.vo.ProblemVO">

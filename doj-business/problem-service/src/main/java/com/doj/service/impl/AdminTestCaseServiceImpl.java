@@ -8,16 +8,20 @@ import cn.hutool.core.util.ZipUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.doj.constant.FileConstants;
+import com.doj.domain.Problem;
 import com.doj.domain.ProblemCase;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.exception.TryInternalException;
 import com.doj.mapper.ProblemCaseMapper;
+import com.doj.mapper.ProblemMapper;
+import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.dao.ProblemCaseAdvancedMapper;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
 import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import com.doj.service.AdminTestCaseService;
+import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
@@ -32,6 +36,7 @@ import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static com.doj.util.FileUtils.containsSubdirectory;
 
@@ -49,8 +54,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     private final ProblemCaseAdvancedMapper problemCaseAdvancedMapper;
 
+    private final ProblemCacheService problemCacheService;
+
     @Override
     public List<ProblemCase> getTestcases(Long pid) {
+        problemCacheService.adminProblemAccessCheck(pid);
         return problemCaseMapper.selectList(new LambdaQueryWrapper<ProblemCase>().eq(ProblemCase::getPid, pid));
     }
 
@@ -60,6 +68,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         if (ObjectUtils.isEmpty(testcase)) {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
         }
+        problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        testcase.getPid() + "/";
@@ -82,6 +91,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     @Override
     public String uploadTestcase(Long id, String type, MultipartFile[] files) {
+        ProblemCase testcaseCheck = problemCaseMapper.selectById(id);
+        if (ObjectUtils.isEmpty(testcaseCheck)) {
+            throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
+        }
+        problemCacheService.adminProblemAccessCheck(testcaseCheck.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        id + "/";
@@ -279,6 +293,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
     @Override
     public String updateTestcase(Long tid, AdminCreateAndUpdateTestcaseDTO data) {
         ProblemCase testcase = problemCaseMapper.selectById(tid);
+        if (ObjectUtils.isEmpty(testcase)) {
+            throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
+        }
+        problemCacheService.adminProblemAccessCheck(testcase.getPid());
+        problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        testcase.getPid() + "/";
@@ -295,6 +314,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     @Override
     public String createTestcase(AdminCreateAndUpdateTestcaseDTO data) {
+        problemCacheService.adminProblemAccessCheck(data.getPid());
         List<ProblemCase> existTestcases = new LambdaQueryChainWrapper<>(problemCaseMapper)
                 .eq(ProblemCase::getPid, data.getPid())
                 .list();
@@ -344,6 +364,10 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
     public String deleteTestcase(String ids) {
         List<Long> tids = Arrays.stream(ids.split(",")).map(Long::parseLong).toList();
         List<ProblemCase> testcases = problemCaseMapper.selectByIds(tids);
+        Set<Long> pids = testcases.stream().map(ProblemCase::getPid).collect(Collectors.toSet());
+        for(Long pid : pids) {
+            problemCacheService.adminProblemAccessCheck(pid);
+        }
         for (Long tid : tids) {
             ProblemCase testcase = testcases.stream().filter(t -> t.getId().equals(tid)).findFirst().orElse(null);
             if (ObjectUtils.isEmpty(testcase)) {
@@ -370,6 +394,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         if (ObjectUtils.isEmpty(testcase)) {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
         }
+        problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        testcase.getPid() + "/";
@@ -391,4 +416,5 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         problemCaseMapper.updateById(testcase);
         return "重命名成功";
     }
+
 }

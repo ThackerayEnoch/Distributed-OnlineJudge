@@ -23,9 +23,9 @@ public interface AdminHomeworkService {
 
     String updateAdminHomework(CreateHomeworkDTO data);
 
-    Integer getAdminHomeworkProblemsCount(String type, String content);
+    Integer getAdminHomeworkProblemsCount(String type, String content,List<Long> tagIds);
 
-    List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content);
+    List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content,List<Long> tagIds);
 
     List<AdminProblemVO> getAdminHomeworkProblems(Long id);
 

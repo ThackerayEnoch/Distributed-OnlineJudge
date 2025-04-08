@@ -18,14 +18,14 @@ public interface ProblemService {
     /**
      * 获取所有题目
      */
-    List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize);
+    List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize,List<Long>  tagIds);
     /**
      * 获取所有题目数量
      *
      * @author ThackerayEnoch
      * @since 2025/1/12 18:46
      **/
-    JSONObject getProblemsCount(String content);
+    JSONObject getProblemsCount(String content,List<Long>  tagIds);
     /**
      * 根据题目ID获取题目信息
      * @author ThackerayEnoch

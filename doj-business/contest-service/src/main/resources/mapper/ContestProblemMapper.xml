@@ -17,14 +17,21 @@
     </sql>
 
     <select id="getAdminHomeworkProblemsCount" resultType="java.lang.Integer">
-        SELECT count(*)
+        SELECT count(DISTINCT problem.id)
         FROM problem
+        LEFT JOIN problem_tag AS pt ON problem.id = pt.problem_id
         <where>
             <if test="type == 'own'">
                 created_user = #{uid}
             </if>
             <if test="content != null and content != ''">
                 AND LOWER(title) LIKE LOWER(CONCAT('%', #{content}, '%'))
+            </if>
+            <if test="tagIds != null and tagIds.size() > 0">
+                AND pt.label_id IN
+                <foreach item="tagId" collection="tagIds" open="(" separator="," close=")">
+                    #{tagId}
+                </foreach>
             </if>
         </where>
     </select>
@@ -34,9 +41,18 @@
                p.title,
                p.difficulty,
                ps.submission_count AS total,
-               ps.ac_count         AS solved
+               ps.ac_count         AS solved,
+               GROUP_CONCAT(
+                       CONCAT(
+                               l.id, ':',
+                               l.name, ':',
+                               l.color
+                       ) SEPARATOR '|'
+               )                   AS tags
         FROM problem AS p
                  LEFT JOIN problem_statistics AS ps ON p.id = ps.problem_id
+                 LEFT JOIN problem_tag AS pt ON p.id = pt.problem_id
+                 LEFT JOIN labels AS l ON pt.label_id = l.id
         <where>
             <if test="type == 'own'">
                 p.created_user = #{uid}
@@ -44,7 +60,14 @@
             <if test="content != null and content != ''">
                 AND LOWER(p.title) LIKE LOWER(CONCAT('%', #{content}, '%'))
             </if>
+            <if test="tagIds != null and tagIds.size() > 0">
+                AND pt.label_id IN
+                <foreach item="tagId" collection="tagIds" open="(" separator="," close=")">
+                    #{tagId}
+                </foreach>
+            </if>
         </where>
+        GROUP BY p.id, p.title, p.difficulty, ps.submission_count, ps.ac_count
         LIMIT #{offset}, #{limit}
     </select>
 

@@ -21,6 +21,7 @@
         <result column="is_logged_in" jdbcType="BOOLEAN" property="isLoggedIn"/>
         <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
         <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="expire_time" jdbcType="TIMESTAMP" property="expireTime"/>
     </resultMap>
     <sql id="Base_Column_List">
         <!--@mbg.generated-->
@@ -40,7 +41,8 @@
         `status`,
         is_logged_in,
         create_time,
-        update_time
+        update_time,
+        expire_time
     </sql>
 
     <select id="getUserByRoleId" resultMap="BaseResultMap">
@@ -68,6 +70,7 @@
                ui.username,
                ui.nickname,
                ui.status,
+               ui.expire_time,
                latest_log.login_time AS lastLogin,
                ui.create_time        AS signedUp
         FROM user_info ui

@@ -92,7 +92,7 @@ public class AdminProblemController {
      * @since 2025/2/10 12:22
      **/
     @GetMapping("/admin/problem/{id}")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
     public AdminProblemVO getProblemById(@PathVariable Long id) {
         return adminProblemService.getProblemById(id);
     }
@@ -106,7 +106,7 @@ public class AdminProblemController {
      * @since 2025/2/10 13:57
      **/
     @GetMapping("/admin/problem/{id}/languages")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
     public List<Long> getProblemLanguages(@PathVariable Long id) {
         return adminProblemService.getProblemLanguages(id);
     }

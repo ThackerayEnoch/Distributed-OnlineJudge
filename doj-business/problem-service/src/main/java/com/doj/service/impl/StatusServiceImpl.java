@@ -48,14 +48,19 @@ public class StatusServiceImpl implements StatusService {
     @Override
     public List<StatusVO> getAllStatus(StatusListDTO statusListDTO, int pageSize) {
         Long uid = AuthUtils.getLoginUserId();
+        Set<String> perms= AuthUtils.getLoginUserPerms();
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
-        if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())) {
+        if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())&&!perms.contains("judge:view:all")) {
             Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
             if (!check.getKey()) {
                 throw check.getValue();
             }
         }
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
+        Long id = statusListDTO.getUserId();
+        if("own".equals(statusListDTO.getType())){
+            id = uid;
+        }
         // 解析status参数
         List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
                 .map(String::trim)
@@ -70,7 +75,7 @@ public class StatusServiceImpl implements StatusService {
                 .filter(Objects::nonNull)
                 .toList();
         List<StatusVO> result = judgeMapper.getStatusPage(statusListDTO.getCurrentPage(), pageSize, statusListDTO.getContestId(),
-                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList,isAdmin);
+                statusListDTO.getProblemId(), statusListDTO.getType(), id, statusList,isAdmin);
         if (ObjectUtils.isNotEmpty(statusListDTO.getContestId()) && statusListDTO.getContestId() >= 1) {
             Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                     .eq(Contest::getId, statusListDTO.getContestId())
@@ -105,13 +110,11 @@ public class StatusServiceImpl implements StatusService {
                 throw check.getValue();
             }
         }
-        // 若请求URL包含type=user 若当前用户有judge:view:all权限 则可以查看其他用户的提交记录
-        if (Objects.equals(statusListDTO.getType(), "user") && AuthUtils.getLoginUserPerms().contains("judge:view:all")) {
-            uid = statusListDTO.getUserId();
-        } else if (!Objects.equals(statusListDTO.getType(), "own")) {
-            uid = null;
-        }
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
+        Long id = statusListDTO.getUserId();
+        if("own".equals(statusListDTO.getType())){
+            id = uid;
+        }
         // 解析status参数
         List<Integer> statusList = Arrays.stream(Optional.ofNullable(statusListDTO.getStatus()).orElse("").split(","))
                 .map(String::trim)
@@ -126,7 +129,7 @@ public class StatusServiceImpl implements StatusService {
                 .filter(Objects::nonNull)
                 .toList();
         return judgeMapper.getStatusCount(statusListDTO.getContestId(),
-                statusListDTO.getProblemId(), statusListDTO.getType(), uid, statusList,isAdmin);
+                statusListDTO.getProblemId(), statusListDTO.getType(), id, statusList,isAdmin);
     }
 
     /**

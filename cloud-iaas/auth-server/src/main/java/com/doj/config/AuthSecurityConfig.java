@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -134,7 +135,7 @@ public class AuthSecurityConfig {
             json.put("username", principalJson.get("username"));
             json.put("nickname", principalJson.get("nickname"));
             json.put("userId", principalJson.get("uid"));
-            json.put("isLoggedIn",principalJson.get("isLoggedIn"));
+            json.put("isLoggedIn", principalJson.get("isLoggedIn"));
             ResultData<?> result = ResultData.ok(json);
 
             ObjectMapper objectMapper = new ObjectMapper();
@@ -223,8 +224,23 @@ public class AuthSecurityConfig {
             response.setContentType(HttpConstants.APPLICATION_JSON);
             response.setCharacterEncoding(HttpConstants.UTF_8);
 
-            String authorization = request.getHeader(AuthConstants.AUTHORIZATION);
-            String token = authorization.replaceFirst(AuthConstants.BEARER, "");
+            // 从 Cookie 中获取 token（假设 Cookie 名称为 "token"）
+            String token = null;
+            Cookie[] cookies = request.getCookies();
+            if (cookies != null) {
+                for (Cookie cookie : cookies) {
+                    if (AuthConstants.AUTHORIZATION.equals(cookie.getName())) {
+                        token = cookie.getValue();
+                        // 创建一个同名的 Cookie 并设置为过期
+                        Cookie deleteCookie = new Cookie(AuthConstants.AUTHORIZATION, null);
+                        deleteCookie.setPath("/"); // 确保路径与创建时一致
+                        deleteCookie.setHttpOnly(true); // 保持 HttpOnly 属性
+                        deleteCookie.setMaxAge(0); // 设置为 0 立即过期
+                        response.addCookie(deleteCookie);
+                        break;
+                    }
+                }
+            }
             stringRedisTemplate.delete(AuthConstants.LOGIN_TOKEN_PREFIX + token);
             ResultData<?> result = ResultData.ok("登出成功");
             ObjectMapper objectMapper = new ObjectMapper();
@@ -243,6 +259,7 @@ public class AuthSecurityConfig {
     public BCryptPasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
     @Bean
     public SystemInfo systemInfo() {
         return new SystemInfo();

@@ -34,7 +34,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 13:55
      **/
-    @PreAuthorize("hasAuthority('role:view')")
+    @PreAuthorize("hasAuthority('role:view:all')")
     @GetMapping("/roles")
     public List<Role> getRoles() {
         return roleService.getRoles();
@@ -51,7 +51,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 14:02
      **/
-    @PreAuthorize("hasAuthority('role:view')")
+    @PreAuthorize("hasAuthority('role:view:all')")
     @GetMapping("/role/perms")
     public List<PermInRoleVO> getRolePerm(@RequestParam @NotNull Long roleId) {
         return roleService.getRolePerm(roleId);
@@ -75,7 +75,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/3 22:24
      **/
-    @PreAuthorize("hasAuthority('role:view')")
+    @PreAuthorize("hasAuthority('role:view:all')")
     @GetMapping("/role/users")
     public List<RoleUser> getRoleUsers(@RequestParam @NotNull Long roleId,@RequestParam @NotNull Integer currentPage) {
         return roleService.getRoleUsers(roleId,currentPage,10);
@@ -86,7 +86,7 @@ public class RoleController {
      * @author ThackerayEnoch
      * @since 2025/2/4 12:21
      **/
-    @PreAuthorize("hasAuthority('role:view')")
+    @PreAuthorize("hasAuthority('role:view:all')")
     @GetMapping("role/users/count")
     public Integer getRoleUsersCount(@RequestParam @NotNull Long roleId) {
         return roleService.getRoleUsersCount(roleId);

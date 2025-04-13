@@ -91,7 +91,11 @@ public class ProblemServiceImpl implements ProblemService {
         if (!pair2.getKey()) {
             throw pair2.getValue();
         }
-        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")) {
+        boolean isCreatorOrCollaborator = false;
+        if(ObjectUtils.isNotEmpty(contestId)) {
+            isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
+        }
+        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
             Contest contest = problemCacheService.contestTimeCache(contestId);
             if (ObjectUtils.isEmpty(contest)) {
                 throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
@@ -102,7 +106,7 @@ public class ProblemServiceImpl implements ProblemService {
             }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
-        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("contest:view:all")) {
+        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("problem:view:all")) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
         }
         List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
@@ -126,7 +130,11 @@ public class ProblemServiceImpl implements ProblemService {
         if (!pair.getKey()) {
             throw pair.getValue();
         }
-        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")) {
+        boolean isCreatorOrCollaborator = false;
+        if(ObjectUtils.isNotEmpty(contestId)) {
+            isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
+        }
+        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")&&!isCreatorOrCollaborator) {
             Pair<Boolean, APIException> pair2 = problemCacheService.contestTimeCheck(contestId);
             if (!pair2.getKey()) {
                 throw pair.getValue();

@@ -53,6 +53,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestRecordMapper contestRecordMapper;
     private final GroupUserMapper groupUserMapper;
     private final ContestGroupMapper contestGroupMapper;
+    private final ContestCollaboratorMapper contestCollaboratorMapper;
 
     @Override
     public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type, String searchContent) {
@@ -91,12 +92,13 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     public List<AdminParseUsers> createHomeworkParseUser(List<String> usernames) {
         List<UserInfo> users = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class)
                 .in(UserInfo::getUsername, usernames)
-                .select(UserInfo::getNumber, UserInfo::getNickname));
+                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
         if (users != null) {
             List<AdminParseUsers> result = new ArrayList<>();
             for (UserInfo user : users) {
                 AdminParseUsers adminParseUsers = AdminParseUsers.builder()
-                        .studentId(user.getNumber())
+                        .id(user.getId())
+                        .studentId(user.getUsername())
                         .nickname(user.getNickname())
                         .build();
                 result.add(adminParseUsers);
@@ -191,6 +193,18 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                     .build();
             users.add(contestUser);
         }
+        // 保存合作者
+        List<ContestCollaborator> contestCollaborators = new ArrayList<>();
+        if (data.getCollaborators() != null) {
+            for (Long collaboratorId : data.getCollaborators()) {
+                ContestCollaborator contestCollaborator = ContestCollaborator.builder()
+                        .contestId(homework.getId())
+                        .userId(collaboratorId)
+                        .createTime(new Date())
+                        .build();
+                contestCollaborators.add(contestCollaborator);
+            }
+        }
         try {
             List<CompletableFuture<Void>> tasks = new ArrayList<>();
             if (!groups.isEmpty()) {
@@ -204,6 +218,9 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             }
             if (!users.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestUsersMapperService.saveBatch(users)));
+            }
+            if (!contestCollaborators.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestCollaboratorMapper.batchInsert(contestCollaborators)));
             }
             // **等待所有异步任务完成**
             CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0])).join();
@@ -221,7 +238,10 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         if (contest == null) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
         }
-        if (!AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
+        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
+                .eq(ContestCollaborator::getContestId, id)
+                .eq(ContestCollaborator::getUserId, uid));
+        if (!isCollaborator && !AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
             throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
         }
         List<ContestLanguage> languages = contestLanguageMapperService.getBaseMapper().selectList(new LambdaQueryWrapper<>(ContestLanguage.class).eq(ContestLanguage::getContestId, id));
@@ -236,6 +256,24 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                         .select(ContestGroup::getGroupId)).stream()
                 .map(ContestGroup::getGroupId)
                 .toList();
+        List<ContestCollaborator> collaborators = contestCollaboratorMapper.selectList(new LambdaQueryWrapper<>(ContestCollaborator.class)
+                .eq(ContestCollaborator::getContestId, id));
+        List<Long> collaboratorIds = collaborators.stream()
+                .map(ContestCollaborator::getUserId)
+                .toList();
+        List<AdminParseUsers> collaboratorUsers = new ArrayList<>();
+        if (!collaboratorIds.isEmpty()) {
+            List<UserInfo> collaboratorUserInfos = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class)
+                    .in(UserInfo::getId, collaboratorIds));
+            for (UserInfo user : collaboratorUserInfos) {
+                AdminParseUsers adminParseUsers = AdminParseUsers.builder()
+                        .id(user.getId())
+                        .studentId(user.getUsername())
+                        .nickname(user.getNickname())
+                        .build();
+                collaboratorUsers.add(adminParseUsers);
+            }
+        }
         return AdminHomeworkVO.builder()
                 .id(contest.getId())
                 .title(contest.getTitle())
@@ -249,6 +287,8 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .problems(problems)
                 .groupIds(groupIds)
                 .users(usernames)
+                .collaboratorIds(collaboratorIds)
+                .collaborators(collaboratorUsers)
                 .startTime(contest.getStartTime().getTime())
                 .endTime(contest.getEndTime().getTime())
                 .createTime(contest.getCreateTime().toString())
@@ -272,10 +312,15 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         CompletableFuture<List<ContestProblem>> cProblem = CompletableFuture.supplyAsync(() ->
                 contestProblemMapper.selectList(new LambdaQueryWrapper<>(ContestProblem.class).eq(ContestProblem::getContestId, data.getId()))
         );
+        CompletableFuture<List<ContestCollaborator>> collaboratorsFuture = CompletableFuture.supplyAsync(() ->
+                contestCollaboratorMapper.selectList(new LambdaQueryWrapper<>(ContestCollaborator.class).eq(ContestCollaborator::getContestId, data.getId()))
+        );
         // **等待异步任务完成**
         List<ContestUserInfoBO> existUserInfoList = userInfoFuture.join();
         List<ContestLanguage> languages = languagesFuture.join();
         List<ContestProblem> problems = cProblem.join();
+        List<ContestCollaborator> collaborators = collaboratorsFuture.join();
+
 
         // **构造 Contest 对象（保持 builder 方式）**
         Contest contest = Contest.builder()
@@ -400,6 +445,22 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                     .build();
             updateProblems.add(contestProblem);
         }
+        // 计算需要删除的合作者
+        List<Long> existCollaborators = collaborators.stream()
+                .map(ContestCollaborator::getUserId)
+                .toList();
+        List<Long> deleteCollaborators = existCollaborators.stream()
+                .filter(userId -> !data.getCollaborators().contains(userId))
+                .toList();
+        // 计算需要新增的合作者
+        List<ContestCollaborator> addCollaborators = data.getCollaborators().stream()
+                .filter(userId -> !existCollaborators.contains(userId))
+                .map(userId -> ContestCollaborator.builder()
+                        .contestId(data.getId())
+                        .userId(userId)
+                        .createTime(new Date())
+                        .build())
+                .toList();
         try {
             // **并行执行数据库操作**
             List<CompletableFuture<Void>> tasks = new ArrayList<>();
@@ -442,6 +503,16 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
             if (!addUsers.isEmpty()) {
                 contestUsersMapperService.saveBatch(addUsers);
             }
+            if (!deleteCollaborators.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestCollaboratorMapper.delete(
+                        new LambdaQueryWrapper<ContestCollaborator>()
+                                .eq(ContestCollaborator::getContestId, data.getId())
+                                .in(ContestCollaborator::getUserId, deleteCollaborators)
+                )));
+            }
+            if (!addCollaborators.isEmpty()) {
+                tasks.add(CompletableFuture.runAsync(() -> contestCollaboratorMapper.batchInsert(addCollaborators)));
+            }
             // **更新 Contest**
             tasks.add(CompletableFuture.runAsync(() ->
                     contestMapper.updateById(contest))
@@ -456,15 +527,15 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public Integer getAdminHomeworkProblemsCount(String type, String content,List<Long> tagIds) {
+    public Integer getAdminHomeworkProblemsCount(String type, String content, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return contestProblemMapper.getAdminHomeworkProblemsCount(uid, content, type,tagIds);
+        return contestProblemMapper.getAdminHomeworkProblemsCount(uid, content, type, tagIds);
     }
 
     @Override
-    public List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content,List<Long> tagIds) {
+    public List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return contestProblemMapper.getAdminHomeworkAllProblems(20, offset, uid, content, type,tagIds);
+        return contestProblemMapper.getAdminHomeworkAllProblems(20, offset, uid, content, type, tagIds);
     }
 
     @Override
@@ -476,6 +547,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     @Override
     @Cacheable(value = "homeworkStatistics", key = "#cid")
     public StatVO getHomeworkStatistics(Long cid) {
+        adminContestAccessCheck(cid);
         // 异步并发查询
         CompletableFuture<Contest> contestFuture = CompletableFuture.supplyAsync(() -> contestMapper.selectById(cid));
         CompletableFuture<List<AdminContestUserInfoBO>> usersFuture = CompletableFuture.supplyAsync(() ->
@@ -648,6 +720,11 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .toList();
     }
 
+    @Override
+    public List<AdminParseUsers> getAdminHomeworkCollaborators(String content) {
+        return userInfoMapper.getCollaborators(content);
+    }
+
     private void adminContestAccessCheck(Long id) {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                 .eq(Contest::getId, id)
@@ -656,7 +733,10 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         if (ObjectUtils.isEmpty(contest)) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
         }
-        if (!AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
+        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
+                .eq(ContestCollaborator::getContestId, id)
+                .eq(ContestCollaborator::getUserId, uid));
+        if (!isCollaborator && !contest.getUid().equals(uid) && !AuthUtils.getLoginUserPerms().contains("contest:view:all")) {
             throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
         }
     }

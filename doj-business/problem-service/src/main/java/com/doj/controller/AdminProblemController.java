@@ -2,9 +2,11 @@ package com.doj.controller;
 
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
+import com.doj.pojo.dto.UpdateProblemTagsDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
 import com.doj.pojo.dto.AdminProblemStatusDTO;
 import com.doj.pojo.vo.AdminProblemVO;
+import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.service.AdminProblemService;
 import jakarta.validation.Valid;
@@ -36,7 +38,7 @@ public class AdminProblemController {
      * @since 2025/2/6 21:36
      **/
     @GetMapping("/admin/problems")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("hasAuthority('problem:view')")
     public List<AdminProblemsVO> getAdminProblems(@Valid @ModelAttribute AdminLoadProblemsDTO data) {
         return adminProblemService.getAdminProblems(data);
     }
@@ -49,7 +51,7 @@ public class AdminProblemController {
      * @since 2025/2/6 21:38
      **/
     @GetMapping("/admin/problems/count")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("hasAuthority('problem:view')")
     public Integer getAdminProblemsCount(@Valid @ModelAttribute AdminLoadProblemsDTO data) {
         return adminProblemService.getAdminProblemsCount(data);
     }
@@ -137,5 +139,31 @@ public class AdminProblemController {
     @PreAuthorize("hasAuthority('problem:create')")
     public List<String> uploadImages(@RequestPart("files") MultipartFile[] files) {
         return adminProblemService.uploadImages(files);
+    }
+
+    /**
+     * 更新题目标签
+     * @param dto 标签数据
+     * @since 2025/4/11 19:15
+     * @author ThackerayEnoch
+     */
+    @PutMapping("/problems/tags")
+    @PreAuthorize("hasAuthority('problem:tag:update')")
+    public String updateProblemTags(@RequestBody @Valid UpdateProblemTagsDTO dto) {
+        return adminProblemService.updateProblemTags(dto);
+    }
+    /**
+     * 获取所有题目(带标签)
+     * @since 2025/4/11 19:15
+     * @author ThackerayEnoch
+     */
+    @GetMapping("/admin/problems/tags")
+    @PreAuthorize("hasAuthority('tag:view:all')")
+    public List<ProblemAndTagVO> getAdminProblemAndTagVO(
+            @RequestParam Integer offset,
+            @RequestParam Boolean own,
+            @RequestParam Integer auth,
+            @RequestParam String content) {
+        return adminProblemService.getAdminProblemAndTagVO(offset, own, auth, content);
     }
 }

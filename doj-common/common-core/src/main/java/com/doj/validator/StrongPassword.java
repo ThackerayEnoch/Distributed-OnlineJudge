@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = StrongPasswordValidator.class)
 public @interface StrongPassword {
-    String message() default "密码必须至少6位，包含大小写字母、数字和特殊字符";
+    String message() default "密码必须至少8位，包含字母、数字。";
     Class<?>[] groups() default {};
     Class<? extends Payload>[] payload() default {};
 }

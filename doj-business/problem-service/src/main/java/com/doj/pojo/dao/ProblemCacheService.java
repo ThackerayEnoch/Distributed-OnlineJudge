@@ -20,4 +20,6 @@ public interface ProblemCacheService {
     Contest contestTimeCache(Long contestId);
 
     void adminProblemAccessCheck(Long id);
+
+    boolean isCreatorOrCollaborator(Long contestId, Long uid);
 }

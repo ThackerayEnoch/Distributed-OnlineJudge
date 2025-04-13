@@ -68,7 +68,7 @@ public class IssueServiceImpl implements IssueService {
             throw new APIException(CommonStatusEnum.ACCESS_DENIED, "您无权查看该反馈");
         }
         UserInfo nickname = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
-                .eq(UserInfo::getId, AuthUtils.getLoginUserId())
+                .eq(UserInfo::getId, issue.getUserId())
                 .select(UserInfo::getNickname));
         List<String> labels = issueLabelMapper.getIssueLabels(id);
         List<CommentVO> comments = commentsMapper.getIssueComments(id);

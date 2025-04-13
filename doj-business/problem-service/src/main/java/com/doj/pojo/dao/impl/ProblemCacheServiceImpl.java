@@ -4,10 +4,7 @@ import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.doj.constant.ContestConstants;
-import com.doj.domain.Contest;
-import com.doj.domain.ContestProblem;
-import com.doj.domain.ContestUser;
-import com.doj.domain.Problem;
+import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
@@ -37,13 +34,14 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ProblemLanguageMapper problemLanguageMapper;
     private final ContestLanguageMapper contestLanguageMapper;
     private final GroupUserMapper groupUserMapper;
+    private final ContestCollaboratorMapper contestCollaboratorMapper;
 
     @Override
     @Cacheable(value = "userAccessCheck", key = "#contestId + ':' + #problemId + ':' + #userId")
     public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
         Set<String> perms = AuthUtils.getLoginUserPerms();
         Pair<Boolean, APIException> pair = new Pair<>(true, null);
-        if (!ObjectUtils.isEmpty(contestId)) {
+        if (ObjectUtils.isNotEmpty(contestId)) {
             // 比赛非可见
             Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                     .eq(Contest::getId, contestId)
@@ -120,7 +118,10 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                     .eq(ContestUser::getContestId, contestId)
                     .eq(ContestUser::getUserId, userId));
             boolean groupExist = groupUserMapper.exist(contestId, userId);
-            if (!userExist && !groupExist && !perms.contains("contest:view:all")) {
+            boolean collaboratorExist = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
+                    .eq(ContestCollaborator::getContestId, contestId)
+                    .eq(ContestCollaborator::getUserId, userId));
+            if (!collaboratorExist && !userExist && !groupExist && !perms.contains("contest:view:all")) {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
             }
         }
@@ -144,5 +145,21 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权更新该题目");
         }
+    }
+
+    @Override
+    @Cacheable(value = "isContestCreatorOrCollaborator", key = "#contestId + ':' + #uid")
+    public boolean isCreatorOrCollaborator(Long contestId, Long uid) {
+        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, contestId)
+                .select(Contest::getUid, Contest::getId));
+        if (ObjectUtils.isEmpty(contest)) {
+            return false;
+        }
+        boolean isCreator = contest.getUid().equals(uid);
+        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
+                .eq(ContestCollaborator::getContestId, contestId)
+                .eq(ContestCollaborator::getUserId, uid));
+        return isCollaborator || isCreator;
     }
 }

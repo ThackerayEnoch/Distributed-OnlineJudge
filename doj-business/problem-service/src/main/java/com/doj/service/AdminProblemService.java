@@ -3,8 +3,10 @@ package com.doj.service;
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminLoadProblemsDTO;
+import com.doj.pojo.dto.UpdateProblemTagsDTO;
 import com.doj.pojo.vo.AdminProblemVO;
 import com.doj.pojo.vo.AdminProblemsVO;
+import com.doj.pojo.vo.ProblemAndTagVO;
 import jakarta.validation.Valid;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -69,4 +71,8 @@ public interface AdminProblemService {
     List<Long> getProblemLanguages(Long id);
 
     List<String> uploadImages(MultipartFile[] files);
+
+    String updateProblemTags(UpdateProblemTagsDTO dto);
+
+    List<ProblemAndTagVO> getAdminProblemAndTagVO(Integer offset, Boolean own, Integer auth, String content);
 }

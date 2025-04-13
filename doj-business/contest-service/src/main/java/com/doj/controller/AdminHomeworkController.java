@@ -199,4 +199,14 @@ public class AdminHomeworkController {
     public List<String> uploadImages(@RequestPart("files") MultipartFile[] files){
         return adminHomeworkService.uploadImages(files);
     }
+    /**
+     * 搜索协助用户
+     * @author ThackerayEnoch
+     * @since 2025/4/12 13:06
+     **/
+    @GetMapping("/admin/homework/collaborators")
+    @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
+    public List<AdminParseUsers> getAdminHomeworkCollaborators(@RequestParam String content) {
+        return adminHomeworkService.getAdminHomeworkCollaborators(content);
+    }
 }

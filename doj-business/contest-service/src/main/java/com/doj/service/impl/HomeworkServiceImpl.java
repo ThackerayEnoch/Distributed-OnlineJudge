@@ -66,7 +66,8 @@ public class HomeworkServiceImpl implements HomeworkService {
         if (!"all".equals(type) && !"own".equals(type)) {
             throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
         }
-        return contestMapper.getHomeworks(currentPage, 20, type, uid, content);
+        boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
+        return contestMapper.getHomeworks(currentPage, 20, type, uid, content,isAdmin);
     }
 
     @Override
@@ -75,7 +76,8 @@ public class HomeworkServiceImpl implements HomeworkService {
         if (!"all".equals(type) && !"own".equals(type)) {
             throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
         }
-        return contestMapper.getHomeworksCount(type, uid, content);
+        boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
+        return contestMapper.getHomeworksCount(type, uid, content,isAdmin);
     }
 
 
@@ -256,7 +258,7 @@ public class HomeworkServiceImpl implements HomeworkService {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
         // 非特权用户校验访问权限
-        if (!perms.contains("contest:view:all")) {
+        if (!perms.contains("contest:view:all") && !contestCacheMapperService.isContestCreatorOrCollaborator(contestId, uid)) {
             if (!homeworkSummaryVO.getVisible()) {
                 throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
             }

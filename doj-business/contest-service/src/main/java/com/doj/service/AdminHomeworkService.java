@@ -35,4 +35,6 @@ public interface AdminHomeworkService {
     String updateHomeworkStatus(AdminContestStatusUpdateDTO data);
 
     List<String> uploadImages(MultipartFile[] files);
+
+    List<AdminParseUsers> getAdminHomeworkCollaborators(String content);
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.doj.domain.Problem;
 import com.doj.pojo.bo.AdminProblemBO;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
+import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.ProblemVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -31,4 +32,6 @@ public interface ProblemMapper extends BaseMapper<Problem> {
     int getAdminProblemsCount(@Param("uid") long uid, @Param("own") boolean own, @Param("auth") int auth, @Param("content") String content);
 
     int getTotalProblems();
+
+    List<ProblemAndTagVO> getProblemsAndTags(@Param("offset") int offset, @Param("limit") int limit, @Param("uid") long uid, @Param("own") boolean own, @Param("auth") int auth, @Param("content") String content);
 }

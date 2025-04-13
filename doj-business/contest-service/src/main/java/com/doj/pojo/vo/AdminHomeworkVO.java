@@ -34,6 +34,8 @@ public class AdminHomeworkVO {
     private List<Long> languages;
     private List<AdminProblemDisplay> problems;
     private List<String> users;
+    private List<Long> collaboratorIds;
+    private List<AdminParseUsers> collaborators;
     private String createTime;
     private String updateTime;
 }

@@ -36,6 +36,7 @@ public class CreateHomeworkDTO {
     private List<Long> languages;
     private List<AdminProblemDisplay> problems;
     private List<Long> groupIds;
+    private List<Long> collaborators;
     private List<String> users;
     @NotNull(message = "作业开始时间不能为空")
     private Long startTime;

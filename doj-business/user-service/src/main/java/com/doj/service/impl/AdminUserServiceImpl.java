@@ -55,15 +55,19 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public String updateUserInfo(AdminUpdateUserDTO data) {
+        Long uid = AuthUtils.getLoginUserId();
         Set<String> perms = AuthUtils.getLoginUserPerms();
         UserInfo userInfo = userInfoMapper.selectById(data.getId());
         UserRole role = userRoleMapper.selectOne(new LambdaQueryWrapper<>(UserRole.class).eq(UserRole::getUid, data.getId()));
         if (ObjectUtils.isEmpty(userInfo)) {
             throw new APIException(UserStatusEnum.USER_NOT_FOUND);
         }
-        if (ObjectUtils.isNotEmpty(role)) {
+        if (ObjectUtils.isNotEmpty(role) && !Objects.equals(data.getId(), uid)) {
             if (role.getRoleId().equals(PermConstans.ROLE_TEACHER) && !perms.contains("user:update:teacher")) {
                 throw new AccessDeniedException("您没有权限更新教师信息");
+            }
+            if (role.getRoleId().equals(PermConstans.ROLE_PROBLEM_EDITOR) && !perms.contains("user:update:problem_editor")) {
+                throw new AccessDeniedException("您没有权限更新题目编辑信息");
             }
             if (role.getRoleId().equals(PermConstans.ROLE_ADMIN) && !perms.contains("user:update:admin")) {
                 throw new AccessDeniedException("您没有权限更新管理员信息");
@@ -76,6 +80,9 @@ public class AdminUserServiceImpl implements AdminUserService {
         userInfo.setStatus(!data.getStatus());
         userInfo.setUpdateTime(new Date());
         if (ObjectUtils.isNotEmpty(data.getPassword())) {
+            if (data.getPassword().length() < 8 || data.getPassword().length() > 20) {
+                throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
+            }
             PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
         }

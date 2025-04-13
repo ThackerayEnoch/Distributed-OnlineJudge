@@ -249,4 +249,31 @@
         SELECT COUNT(1)
         FROM problem
     </select>
+
+    <select id="getProblemsAndTags" resultType="com.doj.pojo.vo.ProblemAndTagVO">
+        SELECT p.id,
+               p.title,
+               GROUP_CONCAT(
+                       CONCAT(
+                               l.id, ':',
+                               l.name, ':',
+                               l.color
+                       ) SEPARATOR '|'
+               ) AS tags
+        FROM problem p
+                 LEFT JOIN problem_tag pt ON p.id = pt.problem_id
+                 LEFT JOIN labels l ON pt.label_id = l.id
+        WHERE 1 = 1
+        <if test="content != null and content != ''">
+            AND p.title LIKE CONCAT('%', #{content}, '%')
+        </if>
+        <if test="auth!=null and auth!=0">
+            AND p.auth = #{auth}
+        </if>
+        <if test="own">
+            AND p.created_user = #{uid}
+        </if>
+        GROUP BY p.id, p.title
+        LIMIT #{offset}, #{limit}
+    </select>
 </mapper>

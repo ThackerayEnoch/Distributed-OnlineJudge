@@ -20,12 +20,10 @@ import com.doj.mapper.ProblemTagMapper;
 import com.doj.pojo.bo.AdminProblemBO;
 import com.doj.pojo.dao.ProblemLanguageEntityMapper;
 import com.doj.pojo.dao.ProblemTagCacheService;
-import com.doj.pojo.dto.AdminCreateProblemDTO;
-import com.doj.pojo.dto.AdminCreateProblemFileDTO;
-import com.doj.pojo.dto.AdminCreateProblemSampleDTO;
-import com.doj.pojo.dto.AdminLoadProblemsDTO;
+import com.doj.pojo.dto.*;
 import com.doj.pojo.vo.AdminProblemVO;
 import com.doj.pojo.vo.AdminProblemsVO;
+import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminProblemService;
 import com.doj.util.AuthUtils;
@@ -91,6 +89,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     @Override
     public String updateProblemStatus(Long id, Integer status) {
+        // 查询数据库中是否存在该题目
+        problemAccess(id);
         LambdaUpdateWrapper<Problem> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Problem::getId, id)
                 .set(Problem::getAuth, status);
@@ -502,6 +502,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     @Override
     public List<Long> getProblemLanguages(Long id) {
+        // 查询数据库中是否存在该题目
+        problemAccess(id);
         List<ProblemLanguage> languages = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>().eq(ProblemLanguage::getPid, id));
         List<Long> result = new ArrayList<>();
         for (ProblemLanguage language : languages) {
@@ -518,4 +520,61 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .toList();
     }
 
+    @Override
+    public String updateProblemTags(UpdateProblemTagsDTO dto) {
+        if(!problemMapper.exists(new LambdaQueryWrapper<Problem>().eq(Problem::getId, dto.getId()))){
+            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
+        }
+        List<TagVO> problemTags = labelsMapper.getTagsByPid(dto.getId());
+        List<Long> tagIds = problemTags.stream()
+                .map(TagVO::getId)
+                .toList();
+        // 筛选出需要添加的tagIds
+        List<Long> tagIdsToAdd = dto.getTagIds().stream()
+                .filter(tagId -> !tagIds.contains(tagId))
+                .toList();
+        // 筛选出需要删除的tagIds
+        List<Long> tagIdsToDelete = tagIds.stream()
+                .filter(tagId -> !dto.getTagIds().contains(tagId))
+                .toList();
+        // 删除标签
+        if (!tagIdsToDelete.isEmpty()) {
+            problemTagMapper.delete(new LambdaQueryWrapper<ProblemTag>()
+                    .eq(ProblemTag::getProblemId, dto.getId())
+                    .in(ProblemTag::getLabelId, tagIdsToDelete));
+        }
+        // 添加标签
+        if (!tagIdsToAdd.isEmpty()) {
+            List<ProblemTag> problemTagsToAdd = new ArrayList<>();
+            for (Long tagId : tagIdsToAdd) {
+                ProblemTag problemTag = ProblemTag.builder()
+                        .problemId(dto.getId())
+                        .labelId(tagId)
+                        .createTime(new Date())
+                        .build();
+                problemTagsToAdd.add(problemTag);
+            }
+            try {
+                problemTagCacheService.saveBatch(problemTagsToAdd);
+            } catch (DuplicateKeyException e) {
+                throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE, "标签已存在");
+            }
+        }
+        return "更新成功";
+    }
+
+    @Override
+    public List<ProblemAndTagVO> getAdminProblemAndTagVO(Integer offset, Boolean own, Integer auth, String content) {
+        return problemMapper.getProblemsAndTags(offset, 20, AuthUtils.getLoginUserId(), own, auth, content);
+    }
+
+    void problemAccess(Long id) {
+        Long uid = AuthUtils.getLoginUserId();
+        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                .eq(Problem::getId, id)
+                .select(Problem::getId, Problem::getCreatedUser));
+        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权查看该题目具体信息");
+        }
+    }
 }

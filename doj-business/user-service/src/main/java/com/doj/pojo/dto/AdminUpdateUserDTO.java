@@ -22,8 +22,6 @@ public class AdminUpdateUserDTO {
     private Long id;
     @NotBlank(message = "昵称不能为空")
     private String nickname;
-    @Length(min = 8, max = 20, message = "密码长度必须在8-20之间")
-    @StrongPassword
     private String password;
     @NotNull(message = "状态不能为空")
     private Boolean status;

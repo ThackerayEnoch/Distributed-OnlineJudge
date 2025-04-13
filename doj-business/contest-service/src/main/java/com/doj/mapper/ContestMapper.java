@@ -16,9 +16,9 @@ import java.util.List;
  */
 @Mapper
 public interface ContestMapper extends BaseMapper<Contest> {
-    List<HomeworksVO> getHomeworks(int offset, int limit, @Param("type") String type, @Param("uid") Long uid, @Param("content") String content);
+    List<HomeworksVO> getHomeworks(int offset, int limit, @Param("type") String type, @Param("uid") Long uid, @Param("content") String content, boolean isAdmin);
 
-    Integer getHomeworksCount(@Param("type") String type, @Param("uid") Long uid, @Param("content") String content);
+    Integer getHomeworksCount(@Param("type") String type, @Param("uid") Long uid, @Param("content") String content, boolean isAdmin);
 
     HomeworkSummaryVO getHomeworkSummary(@Param("id") Long id);
     // AdminContest

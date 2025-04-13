@@ -19,6 +19,6 @@ public interface ContestCacheMapperService extends IService<Contest> {
     List<ContestProblem> contestProblemCache(Long contestId);
     List<UserInfo> contestUserInfoCache(Long contestId);
     List<ContestRecord> contestRecordCache(Long contestId);
-
+    Boolean isContestCreatorOrCollaborator(Long contestId, Long uid);
     void clearContestUserCache(Long contestId, Long uid);
 }

@@ -71,6 +71,9 @@
                  LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
                  LEFT JOIN group_user AS gu ON gu.group_id = c.group_id AND gu.user_id = #{uid}
         WHERE c.visible = 1
+        <if test="type == 'all' and !isAdmin">
+            AND c.auth != 2
+        </if>
         <if test="type == 'own'">
             AND (cu.user_id IS NOT NULL OR gu.user_id IS NOT NULL)
         </if>
@@ -85,6 +88,9 @@
         SELECT COUNT(*)
         FROM contest AS c
         WHERE visible = 1
+        <if test="type == 'all' and !isAdmin">
+            AND c.auth != 2
+        </if>
         <if test="type == 'own'">
             AND EXISTS (SELECT 1 FROM contest_user cu WHERE cu.contest_id = c.id AND cu.user_id = #{uid})
         </if>

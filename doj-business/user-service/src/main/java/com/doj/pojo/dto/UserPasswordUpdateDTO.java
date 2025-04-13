@@ -23,7 +23,7 @@ public class UserPasswordUpdateDTO {
     @Length(min = 8, max = 20, message = "密码长度必须在8-20之间")
     private String oldPassword;
     @NotBlank(message = "新密码不能为空")
-    @Length(min = 8, max = 20, message = "密码长度必须在6-20之间")
+    @Length(min = 8, max = 20, message = "密码长度必须在8-20之间")
     @StrongPassword
     private String newPassword;
 }

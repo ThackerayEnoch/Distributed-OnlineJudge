@@ -26,4 +26,12 @@
     id, username, `password`, nickname, school, course, `number`, realname, email, avatar, 
     signature, title_name, title_color, `status`, create_time, update_time
   </sql>
+
+  <select id="getCollaborators" resultType="com.doj.pojo.vo.AdminParseUsers">
+    SELECT id, username AS studentId, nickname
+    FROM user_info
+    WHERE LOWER(username) LIKE CONCAT('%', LOWER(#{username}), '%')
+       OR LOWER(nickname) LIKE CONCAT('%', LOWER(#{username}), '%')
+    limit 20
+  </select>
 </mapper>

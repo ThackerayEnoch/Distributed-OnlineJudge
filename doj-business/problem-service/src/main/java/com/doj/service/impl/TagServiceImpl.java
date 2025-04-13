@@ -26,7 +26,7 @@ public class TagServiceImpl implements TagService {
     private final LabelsMapper labelsMapper;
 
     @Override
-    @Cacheable(value = "tag", key = "#id")
+    @Cacheable(value = "problemTags", key = "#id")
     public List<TagVO> getTags(Long id) {
         return labelsMapper.getTagsByPid(id);
     }

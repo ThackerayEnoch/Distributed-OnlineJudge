@@ -172,7 +172,10 @@ public class RoleServiceImpl implements RoleService {
     @Transactional
     public String addRoleUser(AddRoleUserDTO roleUser) {
         Set<String> perms = AuthUtils.getLoginUserPerms();
-        if((roleUser.getRoleId()==2&&!perms.contains("role:assign:sysadmin"))||(roleUser.getRoleId()==3&&!perms.contains("role:assign:admin"))){
+        if((roleUser.getRoleId()==1&&!perms.contains("role:assign:sysadmin"))||
+           (roleUser.getRoleId()==2&&!perms.contains("role:assign:admin"))||
+           (roleUser.getRoleId()==3&&!perms.contains("role:assign:problemeditor"))||
+           (roleUser.getRoleId()==4&&!perms.contains("role:assign:teacher"))) {
             throw new AccessDeniedException("AccessDenied");
         }
         Long uid = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()

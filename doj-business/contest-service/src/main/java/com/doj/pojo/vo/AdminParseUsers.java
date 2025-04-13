@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AdminParseUsers {
+    private Long id;
     private String studentId;
     private String nickname;
 }

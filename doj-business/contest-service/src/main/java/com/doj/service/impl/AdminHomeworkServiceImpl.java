@@ -251,11 +251,24 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         for (ContestLanguage language : languages) {
             languageIds.add(language.getLanguageId());
         }
+        List<AdminHomeworkGroupVO> groupVOS = new ArrayList<>();
         List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<>(ContestGroup.class)
                         .eq(ContestGroup::getContestId, id)
                         .select(ContestGroup::getGroupId)).stream()
                 .map(ContestGroup::getGroupId)
                 .toList();
+        if(ObjectUtils.isNotEmpty(groupIds)) {
+            List<Group> groups = groupMapper.selectList(new LambdaQueryWrapper<>(Group.class)
+                    .in(Group::getId, groupIds));
+            for (Group group : groups) {
+                AdminHomeworkGroupVO groupVO = AdminHomeworkGroupVO.builder()
+                        .id(group.getId())
+                        .name(group.getName())
+                        .creator(null)
+                        .build();
+                groupVOS.add(groupVO);
+            }
+        }
         List<ContestCollaborator> collaborators = contestCollaboratorMapper.selectList(new LambdaQueryWrapper<>(ContestCollaborator.class)
                 .eq(ContestCollaborator::getContestId, id));
         List<Long> collaboratorIds = collaborators.stream()
@@ -286,6 +299,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 .languages(languageIds)
                 .problems(problems)
                 .groupIds(groupIds)
+                .groups(groupVOS)
                 .users(usernames)
                 .collaboratorIds(collaboratorIds)
                 .collaborators(collaboratorUsers)

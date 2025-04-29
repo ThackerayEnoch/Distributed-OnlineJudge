@@ -21,6 +21,6 @@
                           FROM contest_problem AS cp
                                    INNER JOIN contest AS c ON c.id = cp.contest_id
                           WHERE cp.problem_id = #{problemId}
-                            AND c.end_time > NOW()), true, false)
+                            AND c.end_time > NOW() AND NOW() > c.start_time), true, false)
     </select>
 </mapper>

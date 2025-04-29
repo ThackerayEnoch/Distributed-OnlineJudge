@@ -29,6 +29,7 @@ public class AdminHomeworkVO {
     private Boolean visible;
     private Boolean duplicateCheck;
     private List<Long> groupIds;
+    List<AdminHomeworkGroupVO> groups;
     private Long startTime;
     private Long endTime;
     private List<Long> languages;

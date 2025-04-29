@@ -35,7 +35,7 @@ public class AdminTestcaseController {
      * @since 2025/2/12 20:29
      **/
     @GetMapping("/admin/testcases/{pid}")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
     public List<ProblemCase> getTestcases(@PathVariable Long pid) {
         return adminTestCaseService.getTestcases(pid);
     }
@@ -47,7 +47,7 @@ public class AdminTestcaseController {
      * @since 2025/2/12 20:29
      **/
     @GetMapping("/admin/testcase/{tid}")
-    @PreAuthorize("hasAuthority('problem:view:all')")
+    @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
     public AdminTestCaseInfoVO getTestcaseById(@PathVariable Long tid) {
         return adminTestCaseService.getTestcaseById(tid);
     }

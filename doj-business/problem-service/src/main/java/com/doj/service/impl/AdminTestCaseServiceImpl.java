@@ -56,6 +56,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     private final ProblemCacheService problemCacheService;
 
+    private final ProblemMapper problemMapper;
+
     @Override
     public List<ProblemCase> getTestcases(Long pid) {
         problemCacheService.adminProblemAccessCheck(pid);
@@ -91,11 +93,10 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     @Override
     public String uploadTestcase(Long id, String type, MultipartFile[] files) {
-        ProblemCase testcaseCheck = problemCaseMapper.selectById(id);
-        if (ObjectUtils.isEmpty(testcaseCheck)) {
-            throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
+        if (!problemMapper.exists(new LambdaQueryWrapper<Problem>().eq(Problem::getId, id))) {
+            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在!");
         }
-        problemCacheService.adminProblemAccessCheck(testcaseCheck.getPid());
+        problemCacheService.adminProblemAccessCheck(id);
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        id + "/";
@@ -365,7 +366,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         List<Long> tids = Arrays.stream(ids.split(",")).map(Long::parseLong).toList();
         List<ProblemCase> testcases = problemCaseMapper.selectByIds(tids);
         Set<Long> pids = testcases.stream().map(ProblemCase::getPid).collect(Collectors.toSet());
-        for(Long pid : pids) {
+        for (Long pid : pids) {
             problemCacheService.adminProblemAccessCheck(pid);
         }
         for (Long tid : tids) {

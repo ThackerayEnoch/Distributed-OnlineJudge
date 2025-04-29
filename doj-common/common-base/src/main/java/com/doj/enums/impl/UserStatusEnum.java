@@ -18,7 +18,8 @@ public enum UserStatusEnum implements BaseStatusEnum {
     UPDATE_ACCESS_DENIED(16006,"您没有权限更新 " ),
     PASSWORD_ERROR(17007,"密码错误 " ),
     USER_ALREADY_ENABLE(17008,"用户已全部启用"),
-    PASSWORD_NOT_FOUND(17009,"密码非空" );
+    PASSWORD_NOT_FOUND(17009,"密码非空" ),
+    FIRST_UPDATE_REDIS_ERROR(17010,"首次修改密码更新用户token失败");
     @EnumValue
     private final int code;
     private final String name;

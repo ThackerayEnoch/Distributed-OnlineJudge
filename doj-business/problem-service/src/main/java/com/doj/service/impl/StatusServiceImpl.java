@@ -5,9 +5,12 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.domain.Contest;
+import com.doj.domain.ContestProblem;
 import com.doj.domain.JudgeCase;
+import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.ContestMapper;
+import com.doj.mapper.ContestProblemMapper;
 import com.doj.mapper.JudgeMapper;
 import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.dto.StatusDetailJudgeDTO;
@@ -39,6 +42,7 @@ public class StatusServiceImpl implements StatusService {
     private final JudgeMapper judgeMapper;
     private final ProblemCacheService problemCacheService;
     private final ContestMapper contestMapper;
+    private final ContestProblemMapper contestProblemMapper;
 
     /**
      * 获取所有判题状态
@@ -148,6 +152,11 @@ public class StatusServiceImpl implements StatusService {
             Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(judge.getCId(), uid);
             if (!check.getKey()) {
                 throw check.getValue();
+            }
+        }else{
+            // 题目被即将开始的或进行中比赛使用
+            if (contestProblemMapper.isUsed(judge.getPId()) && !perms.contains("contest:view:all")) {
+                throw new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED);
             }
         }
         List<JudgeCase> cases = new ArrayList<>();

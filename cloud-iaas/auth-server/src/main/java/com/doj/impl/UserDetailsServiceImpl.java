@@ -36,6 +36,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         if (!StringUtils.hasText(loginType)) {
             throw new InternalAuthenticationServiceException("非法登录，登录类型不匹配");
         }
+        if(AuthConstants.HUSTOJ_LOGIN.equals(loginType)) {
+            // 如果是HustOJ登录，直接返回null
+            return null;
+        }
         // 通过登录策略工厂获取具体的登录策略对象
         LoginStrategy instance = loginStrategyFactory.getInstance(loginType);
         return instance.realLogin(username);

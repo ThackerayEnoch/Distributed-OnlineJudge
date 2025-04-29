@@ -87,26 +87,28 @@ public class ProblemServiceImpl implements ProblemService {
     public ProblemVO getProblemById(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
         Set<String> perms = AuthUtils.getLoginUserPerms();
-        Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
-        if (!pair2.getKey()) {
-            throw pair2.getValue();
-        }
-        boolean isCreatorOrCollaborator = false;
-        if(ObjectUtils.isNotEmpty(contestId)) {
-            isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
-        }
-        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
-            Contest contest = problemCacheService.contestTimeCache(contestId);
-            if (ObjectUtils.isEmpty(contest)) {
-                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+        if (!perms.contains("problem:view")) {
+            boolean isCreatorOrCollaborator = false;
+            if (ObjectUtils.isNotEmpty(contestId)) {
+                isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
             }
-            long currentTime = System.currentTimeMillis();
-            if (contest.getStartTime().after(new Date(currentTime))) {
-                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+            Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
+            if (!pair2.getKey() && !isCreatorOrCollaborator) {
+                throw pair2.getValue();
+            }
+            if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
+                Contest contest = problemCacheService.contestTimeCache(contestId);
+                if (ObjectUtils.isEmpty(contest)) {
+                    throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
+                }
+                long currentTime = System.currentTimeMillis();
+                if (contest.getStartTime().after(new Date(currentTime))) {
+                    throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+                }
             }
         }
         ProblemVO result = problemMapper.getProblemById(problemId);
-        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("problem:view:all")) {
+        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("problem:view:all") && !perms.contains("problem:view")) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
         }
         List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
@@ -131,10 +133,10 @@ public class ProblemServiceImpl implements ProblemService {
             throw pair.getValue();
         }
         boolean isCreatorOrCollaborator = false;
-        if(ObjectUtils.isNotEmpty(contestId)) {
+        if (ObjectUtils.isNotEmpty(contestId)) {
             isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
         }
-        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all")&&!isCreatorOrCollaborator) {
+        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
             Pair<Boolean, APIException> pair2 = problemCacheService.contestTimeCheck(contestId);
             if (!pair2.getKey()) {
                 throw pair.getValue();

@@ -108,7 +108,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     public Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId) {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                 .eq(Contest::getId, contestId)
-                .select(Contest::getAuth));
+                .select(Contest::getAuth, Contest::getUid));
         if (ObjectUtils.isEmpty(contest)) {
             return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
         }
@@ -118,10 +118,11 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                     .eq(ContestUser::getContestId, contestId)
                     .eq(ContestUser::getUserId, userId));
             boolean groupExist = groupUserMapper.exist(contestId, userId);
+            boolean isCreator = contest.getUid().equals(userId);
             boolean collaboratorExist = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
                     .eq(ContestCollaborator::getContestId, contestId)
                     .eq(ContestCollaborator::getUserId, userId));
-            if (!collaboratorExist && !userExist && !groupExist && !perms.contains("contest:view:all")) {
+            if (!isCreator && !collaboratorExist && !userExist && !groupExist && !perms.contains("contest:view:all")) {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
             }
         }

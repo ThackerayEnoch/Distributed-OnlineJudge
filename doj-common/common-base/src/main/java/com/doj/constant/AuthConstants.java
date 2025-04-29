@@ -2,6 +2,7 @@ package com.doj.constant;
 
 /**
  * 认证授权常量类
+ *
  * @author ThackerayEnoch
  */
 public interface AuthConstants {
@@ -46,7 +47,7 @@ public interface AuthConstants {
      * 登录类型值：用户
      */
     String MEMBER_LOGIN = "memberLogin";
-
+    String HUSTOJ_LOGIN = "hustojLogin";
 
     /**
      * TOKEN有效时长（单位：秒，1个小时）
@@ -57,6 +58,8 @@ public interface AuthConstants {
      * TOKEN的阈值：1800秒（0.5个小时）
      */
     Long TOKEN_EXPIRE_THRESHOLD_TIME = 1800L;
-    Boolean USER_DISABLE = true ;
-    Boolean USER_ENABLE = false ;
+    Boolean USER_DISABLE = true;
+    Boolean USER_ENABLE = false;
+
+    String HUSTOJ_SESSION_ID = "PHPSESSID";
 }

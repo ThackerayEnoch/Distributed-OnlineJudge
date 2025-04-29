@@ -4,6 +4,7 @@ import com.doj.pojo.dto.FirstUpdatePasswordDTO;
 import com.doj.pojo.dto.UserInfoUpdateDTO;
 import com.doj.pojo.dto.UserPasswordUpdateDTO;
 import com.doj.pojo.vo.UserInfoVO;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,8 +38,8 @@ public class UserController {
      * @since 2025/3/24 23:29
      **/
     @PutMapping("/user")
-    public String updateUserInfo(@Valid @RequestBody UserInfoUpdateDTO data) {
-       return userService.updateUserInfo(data);
+    public String updateUserInfo(@Valid @RequestBody UserInfoUpdateDTO data,HttpServletRequest request) {
+       return userService.updateUserInfo(data,request);
     }
     /**
      * 更新用户密码
@@ -57,7 +58,7 @@ public class UserController {
      * @since 2025/3/29 22:04
      **/
     @PutMapping("/user/password/first")
-    public String updateFirstPassword(@Valid @RequestBody FirstUpdatePasswordDTO data) {
-        return userService.updateFirstPassword(data);
+    public String updateFirstPassword(@Valid @RequestBody FirstUpdatePasswordDTO data, HttpServletRequest request) {
+        return userService.updateFirstPassword(data,request);
     }
 }

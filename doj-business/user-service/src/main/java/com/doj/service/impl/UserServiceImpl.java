@@ -1,6 +1,7 @@
 package com.doj.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.PermConstans;
@@ -17,6 +18,11 @@ import com.doj.pojo.dto.*;
 import com.doj.pojo.vo.UserInfoVO;
 import com.doj.service.UserService;
 import com.doj.util.AuthUtils;
+import com.doj.util.CookieUtil;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
@@ -24,11 +30,14 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -46,6 +55,7 @@ public class UserServiceImpl implements UserService {
     private final UserInfoMapper userInfoMapper;
     private final UserRoleMapper userRoleMapper;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final StringRedisTemplate stringRedisTemplate;
     private final UserSolvedProblemMapper userSolvedProblemMapper;
 
     @Override
@@ -67,6 +77,8 @@ public class UserServiceImpl implements UserService {
                 tag = "Admin";
             } else if (Objects.equals(role.getRoleId(), PermConstans.ROLE_SYSADMIN)) {
                 tag = "SysAdmin";
+            } else if (Objects.equals(role.getRoleId(), PermConstans.ROLE_PROBLEM_EDITOR)) {
+                tag = "ProblemEditor";
             }
         }
         List<UserSolvedProblem> solvedProblems = userSolvedProblemMapper.selectList(new LambdaQueryWrapper<UserSolvedProblem>()
@@ -90,7 +102,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public String updateUserInfo(UserInfoUpdateDTO data) {
+    public String updateUserInfo(UserInfoUpdateDTO data, HttpServletRequest request) {
         Long uid = AuthUtils.getLoginUserId();
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
@@ -102,7 +114,8 @@ public class UserServiceImpl implements UserService {
         userInfo.setNickname(data.getNickname());
         userInfo.setEmail(data.getEmail());
         userInfoMapper.updateById(userInfo);
-        String key = "user::" + uid;
+        // 从Cookie获取token
+        String key = AuthConstants.LOGIN_TOKEN_PREFIX + CookieUtil.getCookieItem(request, AuthConstants.AUTHORIZATION);
         redisTemplate.delete(key);
         return "更新成功";
     }
@@ -125,7 +138,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public String updateFirstPassword(FirstUpdatePasswordDTO data) {
+    public String updateFirstPassword(FirstUpdatePasswordDTO data, HttpServletRequest request) {
         Long uid = AuthUtils.getLoginUserId();
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
@@ -141,6 +154,13 @@ public class UserServiceImpl implements UserService {
         userInfo.setPassword(passwordEncoder.encode(noBlankPassword));
         userInfo.setIsLoggedIn(true);
         userInfoMapper.updateById(userInfo);
+        String key = AuthConstants.LOGIN_TOKEN_PREFIX + CookieUtil.getCookieItem(request, AuthConstants.AUTHORIZATION);
+        String userInfoJson = stringRedisTemplate.opsForValue().get(key);
+        if (StringUtils.hasText(userInfoJson)) {
+            JSONObject updatedUserInfoJson = JSONObject.parseObject(userInfoJson);
+            updatedUserInfoJson.put("isLoggedIn", true);
+            redisTemplate.opsForValue().set(key, updatedUserInfoJson.toJSONString());
+        }
         return "修改成功";
     }
 }

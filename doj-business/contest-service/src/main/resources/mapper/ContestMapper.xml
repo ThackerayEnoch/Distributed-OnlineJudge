@@ -76,6 +76,7 @@
         </if>
         <if test="type == 'own'">
             AND (cu.user_id IS NOT NULL OR gu.user_id IS NOT NULL)
+            OR c.uid = #{uid}
         </if>
         <if test="content != null and content != ''">
             AND c.title LIKE CONCAT('%', #{content}, '%')
@@ -93,6 +94,7 @@
         </if>
         <if test="type == 'own'">
             AND EXISTS (SELECT 1 FROM contest_user cu WHERE cu.contest_id = c.id AND cu.user_id = #{uid})
+            OR c.uid = #{uid}
         </if>
         <if test="content != null and content != ''">
             AND c.title LIKE CONCAT('%', #{content}, '%')

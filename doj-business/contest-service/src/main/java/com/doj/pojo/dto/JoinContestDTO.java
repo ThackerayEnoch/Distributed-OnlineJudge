@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class JoinHomeworkDTO {
+public class JoinContestDTO {
     @NotNull(message = "作业ID不能为空")
     private Long contestId;
     private String password;

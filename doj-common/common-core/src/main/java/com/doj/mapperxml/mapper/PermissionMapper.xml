@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.PermissionMapper">
+    <select id="loadUserAccess" resultType="com.doj.domain.PermUser">
+        SELECT IF(cu.contest_id IS NOT NULL, 1, 0)                   AS isParticipant,
+               IF(c.uid = #{userId} OR cc.user_id IS NOT NULL, 1, 0) AS isCreatorOrContributor
+        FROM (SELECT #{contestId} AS contest_id, #{userId} AS user_id) AS input
+                 LEFT JOIN
+             contest_user cu ON cu.contest_id = input.contest_id AND cu.user_id = input.user_id
+                 LEFT JOIN
+             contest c ON c.id = input.contest_id
+                 LEFT JOIN
+             contest_collaborator cc ON cc.contest_id = input.contest_id AND cc.user_id = input.user_id;
+    </select>
+
+    <select id="loadContestAccess" resultType="com.doj.domain.PermContest">
+        SELECT id AS contestId, auth, visible
+        FROM contest
+        WHERE id = #{contestId}
+    </select>
+
+    <select id="isCreatorOrCollaborator" resultType="java.lang.Boolean">
+        SELECT IF(cu.contest_id IS NOT NULL, 1, 0) AS isCreatorOrCollaborator
+        FROM (SELECT #{contestId} AS contest_id, #{userId} AS user_id) AS input
+                 LEFT JOIN
+             contest_user cu ON cu.contest_id = input.contest_id AND cu.user_id = input.user_id
+                 LEFT JOIN
+             contest c ON c.id = input.contest_id
+                 LEFT JOIN
+             contest_collaborator cc ON cc.contest_id = input.contest_id AND cc.user_id = input.user_id;
+    </select>
+
+    <select id="contestTimeCheck" resultType="java.lang.Boolean">
+        SELECT IF(NOW() >= start_time, 1, 0)
+        FROM contest
+        WHERE id = #{contestId}
+    </select>
+
+    <select id="isProblemVisible" resultType="java.lang.Boolean">
+        SELECT IF(auth = 1, 1, 0)
+        FROM problem
+        WHERE id = #{problemId}
+    </select>
+
+    <select id="hasProblemUsed" resultType="java.lang.Boolean">
+        SELECT IF(EXISTS(SELECT 1
+                         FROM contest_problem cp
+                                  JOIN contest c ON cp.contest_id = c.id
+                         WHERE cp.problem_id = #{problemId}
+                           AND NOW() BETWEEN c.start_time AND c.end_time), 0, 1) AS hasProblemUsed
+        FROM dual;
+    </select>
+
+   <select id="isCreator" resultType="java.lang.Boolean">
+       SELECT IF(created_user = #{userId}, 1, 0)
+       FROM problem
+       WHERE id = #{problemId}
+   </select>
+</mapper>

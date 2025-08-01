@@ -159,7 +159,7 @@ public class UserServiceImpl implements UserService {
         if (StringUtils.hasText(userInfoJson)) {
             JSONObject updatedUserInfoJson = JSONObject.parseObject(userInfoJson);
             updatedUserInfoJson.put("isLoggedIn", true);
-            redisTemplate.opsForValue().set(key, updatedUserInfoJson.toJSONString());
+            stringRedisTemplate.opsForValue().set(key, updatedUserInfoJson.toJSONString());
         }
         return "修改成功";
     }

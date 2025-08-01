@@ -34,7 +34,7 @@
                i.priority,
                i.create_time                                                   AS date,
                u.nickname                                                      AS author,
-               COUNT(c.id)                                                     AS comments,
+               COUNT(DISTINCT c.id) AS comments,
                GROUP_CONCAT(DISTINCT l.name ORDER BY l.name ASC SEPARATOR ',') AS labels
         FROM issues i
                  LEFT JOIN user_info u ON i.user_id = u.id

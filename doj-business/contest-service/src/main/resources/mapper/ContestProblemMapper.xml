@@ -85,7 +85,7 @@
                  LEFT JOIN problem as p ON cp.problem_id = p.id
         WHERE c.id = #{contestId}
     </select>
-    <select id="searchProblemsByHomeworkId" resultType="com.doj.pojo.vo.HomeworkProblemsVO">
+    <select id="getContestProblems" resultType="com.doj.pojo.vo.ContestProblemsVO">
         SELECT cp.display_id,
                cp.problem_id,
                CASE
@@ -103,7 +103,7 @@
                  LEFT JOIN contest_record AS cus
                            ON cus.contest_id = cp.contest_id AND cus.problem_id = cp.problem_id AND
                               cus.user_id = #{userId}
-        WHERE cp.contest_id = #{homeworkId}
+        WHERE cp.contest_id = #{contestId}
         GROUP BY cp.display_id, cp.problem_id, problem.title
         ORDER BY CAST(cp.display_id AS UNSIGNED);
     </select>

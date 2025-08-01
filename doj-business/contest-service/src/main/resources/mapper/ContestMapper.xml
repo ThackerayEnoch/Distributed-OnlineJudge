@@ -50,7 +50,7 @@
         old_id
     </sql>
 
-    <select id="getHomeworks" parameterType="int" resultType="com.doj.pojo.vo.HomeworksVO">
+    <select id="getContestList" parameterType="int" resultType="com.doj.pojo.vo.ContestListVO">
         SELECT c.id,
                c.uid,
                u.nickname,
@@ -85,7 +85,7 @@
         LIMIT #{offset}, #{limit};
     </select>
 
-    <select id="getHomeworksCount" resultType="java.lang.Integer">
+    <select id="getContestListCount" resultType="java.lang.Integer">
         SELECT COUNT(*)
         FROM contest AS c
         WHERE visible = 1
@@ -102,7 +102,7 @@
     </select>
 
 
-    <select id="getAdminContests" resultType="com.doj.pojo.bo.AdminHomeworksPageBO">
+    <select id="getAdminContests" resultType="com.doj.pojo.bo.AdminContestsPageBO">
         SELECT c.id,
                u.nickname,
                title,
@@ -142,7 +142,7 @@
           AND cu.user_id = #{userId}
     </select>
 
-    <select id="getHomeworkSummary" resultType="com.doj.pojo.vo.HomeworkSummaryVO">
+    <select id="getHomeworkSummary" resultType="com.doj.pojo.vo.ContestSummaryVO">
         SELECT c.id,
                u.nickname,
                c.title,

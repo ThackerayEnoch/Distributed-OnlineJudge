@@ -4,7 +4,7 @@ import lombok.Data;
 
 
 @Data
-public class HomeworkProblemsVO {
+public class ContestProblemsVO {
     private Integer displayId;
     private Long problemId;
     private Boolean isSolved;

@@ -92,7 +92,7 @@ public class AdminTestcaseController {
     }
     /**
      * 删除测试点
-     * @param tid 测试点id
+     * @param ids 测试点id
      * @return 删除成功
      * @since 2025/2/12 20:54
      * @author ThackerayEnoch

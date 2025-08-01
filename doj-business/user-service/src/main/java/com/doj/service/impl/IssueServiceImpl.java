@@ -72,8 +72,8 @@ public class IssueServiceImpl implements IssueService {
                 .select(UserInfo::getNickname));
         List<String> labels = issueLabelMapper.getIssueLabels(id);
         List<CommentVO> comments = commentsMapper.getIssueComments(id);
-        List<IssueTimeline> timelines = issueTimelineMapper.selectList(new LambdaQueryWrapper<IssueTimeline>()
-                .eq(IssueTimeline::getIssueId, id));
+        //List<IssueTimeline> timelines = issueTimelineMapper.selectList(new LambdaQueryWrapper<IssueTimeline>()
+        //        .eq(IssueTimeline::getIssueId, id));
         return IssueVO.builder()
                 .id(issue.getId())
                 .title(issue.getTitle())
@@ -85,7 +85,7 @@ public class IssueServiceImpl implements IssueService {
                 .visible(issue.getVisible())
                 .labels(labels)
                 .comments(comments)
-                .issueTimelines(timelines)
+        //         .issueTimelines(timelines)
                 .build();
     }
 

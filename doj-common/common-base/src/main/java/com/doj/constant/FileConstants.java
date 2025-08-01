@@ -11,7 +11,7 @@ import java.io.File;
 public interface FileConstants {
     String HUSTOJ_SESSION_PATH = "/var/lib/php/sessions";
     String HUSTOJ_SESSION_PREFIX= "sess_";
-    String BASE_FOLDER_PATH = "/home/ise/distributed-oj/";
+    String BASE_FOLDER_PATH = "/home/thackerayenoch/oj/";
 
     String TESTCASE_FOLDER_PATH = BASE_FOLDER_PATH + "judge" + File.separator + "testcase" + File.separator;
 

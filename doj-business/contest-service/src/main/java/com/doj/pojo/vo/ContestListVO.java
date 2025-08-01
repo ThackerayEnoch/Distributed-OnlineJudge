@@ -1,14 +1,15 @@
-package com.doj.pojo.dto;
+package com.doj.pojo.vo;
 
 import lombok.Data;
 
 /**
- * 作业DTO
+ * 描述
+ *
  * @author ThackerayEnoch
- * @since 2025/1/24 20:08
+ * @since 2025/7/26 21:51
  */
 @Data
-public class HomeworkDTO {
+public class ContestListVO {
     private Long id;
     private Long uid;
     private String nickname;

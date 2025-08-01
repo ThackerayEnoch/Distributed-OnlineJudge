@@ -8,7 +8,7 @@ import lombok.Data;
  * @since 2025/1/24 19:57
  */
 @Data
-public class HomeworksVO {
+public class ContestsVO {
     private Long id;
     private Long uid;
     private String nickname;

@@ -8,19 +8,23 @@ import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
-import com.doj.pojo.bo.*;
+import com.doj.pojo.bo.AdminContestProblemBO;
+import com.doj.pojo.bo.AdminContestProblemStatusBO;
+import com.doj.pojo.bo.AdminContestUserInfoBO;
+import com.doj.pojo.bo.ContestUserInfoBO;
 import com.doj.pojo.dao.ContestLanguageMapperService;
 import com.doj.pojo.dao.ContestProblemMapperService;
 import com.doj.pojo.dao.ContestUsersMapperService;
 import com.doj.pojo.dto.AdminContestStatusUpdateDTO;
 import com.doj.pojo.dto.AdminProblemDisplay;
-import com.doj.pojo.dto.CreateHomeworkDTO;
+import com.doj.pojo.dto.CreateContestDTO;
 import com.doj.pojo.vo.*;
 import com.doj.pojo.vo.Statistics.*;
-import com.doj.service.AdminHomeworkService;
+import com.doj.service.AdminCreateContestService;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
@@ -28,19 +32,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 /**
+ * * 管理员创建比赛的Service实现类
+ *
  * @author ThackerayEnoch
- * @since 2025/2/13 20:14
+ * @since 2025/7/28 10:23
  */
+@Slf4j
 @Service
-@RequiredArgsConstructor
 @Transactional
-public class AdminHomeworkServiceImpl implements AdminHomeworkService {
+@RequiredArgsConstructor
+public class AdminCreateContestServiceImpl implements AdminCreateContestService {
 
     private final ContestMapper contestMapper;
     private final UserInfoMapper userInfoMapper;
@@ -56,40 +62,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     private final ContestCollaboratorMapper contestCollaboratorMapper;
 
     @Override
-    public List<AdminHomeworksVO> getAdminHomeworks(Integer offset, String type, String searchContent) {
-        Long uid = null;
-        if ("own".equals(type)) {
-            uid = AuthUtils.getLoginUserId();
-        }
-        List<AdminHomeworksPageBO> result = contestMapper.getAdminContests(offset, 20, uid, searchContent);
-        List<AdminHomeworksVO> homeworks = new ArrayList<>();
-        for (AdminHomeworksPageBO adminHomeworksPageBO : result) {
-            AdminHomeworksVO adminHomeworksVO = AdminHomeworksVO.builder()
-                    .id(adminHomeworksPageBO.getId())
-                    .title(adminHomeworksPageBO.getTitle())
-                    .auth(adminHomeworksPageBO.getAuth())
-                    .type(adminHomeworksPageBO.getType())
-                    .visible(adminHomeworksPageBO.getVisible())
-                    .startTime(adminHomeworksPageBO.getStartTime())
-                    .endTime(adminHomeworksPageBO.getEndTime())
-                    .creator(adminHomeworksPageBO.getNickname())
-                    .build();
-            homeworks.add(adminHomeworksVO);
-        }
-        return homeworks;
-    }
-
-    @Override
-    public Integer getAdminHomeworksCount(String type, String searchContent) {
-        Long uid = null;
-        if ("own".equals(type)) {
-            uid = AuthUtils.getLoginUserId();
-        }
-        return contestMapper.getAdminContestsCount(uid, searchContent);
-    }
-
-    @Override
-    public List<AdminParseUsers> createHomeworkParseUser(List<String> usernames) {
+    public List<AdminParseUsers> createContestParseUser(List<String> usernames) {
         List<UserInfo> users = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class)
                 .in(UserInfo::getUsername, usernames)
                 .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
@@ -109,13 +82,16 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public List<AdminHomeworkGroupVO> createHomeworkParseUserGroup(String type) {
+    public List<AdminContestGroupVO> createContestParseUserGroup(String type) {
         Long uid = AuthUtils.getLoginUserId();
+        if (!"own".equals(type) && !"all".equals(type)) {
+            throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
+        }
         return groupMapper.getGroup(type, uid);
     }
 
     @Override
-    public String createHomework(CreateHomeworkDTO data) {
+    public String createContest(CreateContestDTO data) {
         Long uid = AuthUtils.getLoginUserId();
         Contest homework = Contest.builder()
                 .title(data.getTitle())
@@ -232,17 +208,11 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public AdminHomeworkVO getAdminHomework(Long id) {
+    public AdminContestVO getAdminContest(Long id) {
         Contest contest = contestMapper.selectById(id);
         Long uid = AuthUtils.getLoginUserId();
         if (contest == null) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
-        }
-        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
-                .eq(ContestCollaborator::getContestId, id)
-                .eq(ContestCollaborator::getUserId, uid));
-        if (!isCollaborator && !AuthUtils.getLoginUserPerms().contains("contest:view:all") && !contest.getUid().equals(uid)) {
-            throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
         }
         List<ContestLanguage> languages = contestLanguageMapperService.getBaseMapper().selectList(new LambdaQueryWrapper<>(ContestLanguage.class).eq(ContestLanguage::getContestId, id));
         List<AdminProblemDisplay> problems = contestProblemMapper.selectProblems(id);
@@ -251,17 +221,17 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
         for (ContestLanguage language : languages) {
             languageIds.add(language.getLanguageId());
         }
-        List<AdminHomeworkGroupVO> groupVOS = new ArrayList<>();
+        List<AdminContestGroupVO> groupVOS = new ArrayList<>();
         List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<>(ContestGroup.class)
                         .eq(ContestGroup::getContestId, id)
                         .select(ContestGroup::getGroupId)).stream()
                 .map(ContestGroup::getGroupId)
                 .toList();
-        if(ObjectUtils.isNotEmpty(groupIds)) {
+        if (ObjectUtils.isNotEmpty(groupIds)) {
             List<Group> groups = groupMapper.selectList(new LambdaQueryWrapper<>(Group.class)
                     .in(Group::getId, groupIds));
             for (Group group : groups) {
-                AdminHomeworkGroupVO groupVO = AdminHomeworkGroupVO.builder()
+                AdminContestGroupVO groupVO = AdminContestGroupVO.builder()
                         .id(group.getId())
                         .name(group.getName())
                         .creator(null)
@@ -287,7 +257,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
                 collaboratorUsers.add(adminParseUsers);
             }
         }
-        return AdminHomeworkVO.builder()
+        return AdminContestVO.builder()
                 .id(contest.getId())
                 .title(contest.getTitle())
                 .description(contest.getDescription())
@@ -311,9 +281,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public String updateAdminHomework(CreateHomeworkDTO data) {
-        // **检查作业是否存在**
-        adminContestAccessCheck(data.getId());
+    public String updateAdminContest(CreateContestDTO data) {
         // **并行查询：用户信息 & 编程语言**
         CompletableFuture<List<ContestUserInfoBO>> userInfoFuture = CompletableFuture.supplyAsync(() ->
                 contestUserMapper.getContestUserInfo(data.getId())
@@ -541,27 +509,31 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public Integer getAdminHomeworkProblemsCount(String type, String content, List<Long> tagIds) {
+    public Integer getAdminContestProblemsCount(String type, String content, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
+        if (!"all".equals(type) && !"own".equals(type)) {
+            throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT, "类型不支持");
+        }
         return contestProblemMapper.getAdminHomeworkProblemsCount(uid, content, type, tagIds);
     }
 
     @Override
-    public List<AdminAllProblemVO> getAdminHomeworkAllProblems(Integer offset, String type, String content, List<Long> tagIds) {
+    public List<AdminAllProblemVO> getAdminContestAllProblems(Integer offset, String type, String content, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
+        if (!"all".equals(type) && !"own".equals(type)) {
+            throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT, "类型不支持");
+        }
         return contestProblemMapper.getAdminHomeworkAllProblems(20, offset, uid, content, type, tagIds);
     }
 
     @Override
-    public List<AdminProblemVO> getAdminHomeworkProblems(Long id) {
-        adminContestAccessCheck(id);
+    public List<AdminProblemVO> getAdminContestProblems(Long id) {
         return contestProblemMapper.getAdminHomeworkProblems(id);
     }
 
     @Override
-    @Cacheable(value = "homeworkStatistics", key = "#cid")
-    public StatVO getHomeworkStatistics(Long cid) {
-        adminContestAccessCheck(cid);
+    @Cacheable(value = "ContestStatistics", key = "#cid")
+    public StatVO getContestStatistics(Long cid) {
         // 异步并发查询
         CompletableFuture<Contest> contestFuture = CompletableFuture.supplyAsync(() -> contestMapper.selectById(cid));
         CompletableFuture<List<AdminContestUserInfoBO>> usersFuture = CompletableFuture.supplyAsync(() ->
@@ -715,9 +687,7 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     }
 
     @Override
-    public String updateHomeworkStatus(AdminContestStatusUpdateDTO data) {
-        // 检查作业是否存在
-        adminContestAccessCheck(data.getId());
+    public String updateContestStatus(AdminContestStatusUpdateDTO data) {
         Contest contest = Contest.builder()
                 .id(data.getId())
                 .visible(data.getStatus())
@@ -730,28 +700,12 @@ public class AdminHomeworkServiceImpl implements AdminHomeworkService {
     public List<String> uploadImages(MultipartFile[] files) {
         List<String> names = FileUtils.uploadFiles(FileConstants.CONTEST_FILE_BASE_PATH, files);
         return names.stream()
-                .map(path -> "/api/c/homework/upload/" + path)
+                .map(path -> "/api/c/contest/upload/" + path)
                 .toList();
     }
 
     @Override
-    public List<AdminParseUsers> getAdminHomeworkCollaborators(String content) {
+    public List<AdminParseUsers> getAdminContestCollaborators(String content) {
         return userInfoMapper.getCollaborators(content);
-    }
-
-    private void adminContestAccessCheck(Long id) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                .eq(Contest::getId, id)
-                .select(Contest::getId, Contest::getUid));
-        Long uid = AuthUtils.getLoginUserId();
-        if (ObjectUtils.isEmpty(contest)) {
-            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
-        }
-        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
-                .eq(ContestCollaborator::getContestId, id)
-                .eq(ContestCollaborator::getUserId, uid));
-        if (!isCollaborator && !contest.getUid().equals(uid) && !AuthUtils.getLoginUserPerms().contains("contest:view:all")) {
-            throw new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "您无权访问该作业");
-        }
     }
 }

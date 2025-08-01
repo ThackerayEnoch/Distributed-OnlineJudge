@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AdminHomeworksVO {
+public class AdminContestsVO {
     private Long id;
     private String title;
     private Integer auth;

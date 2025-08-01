@@ -1,5 +1,6 @@
-package com.doj.pojo.vo;
+package com.doj.model;
 
+import com.doj.enums.IpType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -7,14 +8,13 @@ import lombok.NoArgsConstructor;
 
 /**
  * @author ThackerayEnoch
- * @since 2025/2/15 11:56
+ * @since 2025/8/1 17:20
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AdminHomeworkGroupVO {
-    private Long id;
-    private String name;
-    private String creator;
+public class IpWhitelistEntry {
+    private String ipCidr;
+    private IpType ipType;
 }

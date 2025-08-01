@@ -27,7 +27,7 @@
       update_time
   </sql>
 
-  <select id="getGroup" resultType="com.doj.pojo.vo.AdminHomeworkGroupVO">
+  <select id="getGroup" resultType="com.doj.pojo.vo.AdminContestGroupVO">
       SELECT g.id, g.name, u.nickname as creator
       FROM `group` as g
                LEFT JOIN user_info as u ON g.creator = u.id

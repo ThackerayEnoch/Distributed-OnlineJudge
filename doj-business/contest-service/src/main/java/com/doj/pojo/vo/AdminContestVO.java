@@ -1,7 +1,6 @@
 package com.doj.pojo.vo;
 
 import com.doj.pojo.dto.AdminProblemDisplay;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,7 +18,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AdminHomeworkVO {
+public class AdminContestVO {
     private Long id;
     private String title;
     private String description;
@@ -29,7 +28,7 @@ public class AdminHomeworkVO {
     private Boolean visible;
     private Boolean duplicateCheck;
     private List<Long> groupIds;
-    List<AdminHomeworkGroupVO> groups;
+    List<AdminContestGroupVO> groups;
     private Long startTime;
     private Long endTime;
     private List<Long> languages;

@@ -15,7 +15,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class AdminHomeworksPageBO {
+public class AdminContestsPageBO {
     private Long id;
     private String nickname;
     private String title;

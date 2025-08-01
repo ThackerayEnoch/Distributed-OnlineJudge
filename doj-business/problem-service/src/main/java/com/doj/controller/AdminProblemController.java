@@ -1,5 +1,6 @@
 package com.doj.controller;
 
+import com.doj.annotation.RequireProblemAdminAccess;
 import com.doj.domain.Problem;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.UpdateProblemTagsDTO;
@@ -67,6 +68,7 @@ public class AdminProblemController {
      **/
     @PutMapping("/admin/problem/{id}/status")
     @PreAuthorize("hasAuthority('problem:update')")
+    @RequireProblemAdminAccess(problemId = "#id")
     public String updateProblemStatus(@PathVariable Long id, @RequestBody AdminProblemStatusDTO status) {
         return adminProblemService.updateProblemStatus(id, status.getStatus());
     }
@@ -95,6 +97,7 @@ public class AdminProblemController {
      **/
     @GetMapping("/admin/problem/{id}")
     @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
+    @RequireProblemAdminAccess(problemId = "#id")
     public AdminProblemVO getProblemById(@PathVariable Long id) {
         return adminProblemService.getProblemById(id);
     }
@@ -109,6 +112,7 @@ public class AdminProblemController {
      **/
     @GetMapping("/admin/problem/{id}/languages")
     @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
+    @RequireProblemAdminAccess(problemId = "#id")
     public List<Long> getProblemLanguages(@PathVariable Long id) {
         return adminProblemService.getProblemLanguages(id);
     }
@@ -124,6 +128,7 @@ public class AdminProblemController {
      **/
     @PutMapping("/admin/problem/{id}")
     @PreAuthorize("hasAuthority('problem:update')")
+    @RequireProblemAdminAccess(problemId = "#id")
     public String updateProblem(@PathVariable Long id, @RequestBody @Valid AdminCreateProblemDTO problem) {
         return adminProblemService.updateProblem(id, problem);
     }

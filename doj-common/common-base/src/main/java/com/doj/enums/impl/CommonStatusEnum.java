@@ -23,7 +23,7 @@ public enum CommonStatusEnum implements BaseStatusEnum {
     FILE_NOT_EMPTY(10012, "文件列表不能为空"),
     FILE_FORMAT_ERROR(10013, "文件格式错误"),
     FILE_SAVE_ERROR(10014, "文件保存失败"),
-    FILE_NOT_FOUND(10015,"文件不存在" );;
+    FILE_NOT_FOUND(10015,"文件不存在" );
 
     @EnumValue
     private final int code;

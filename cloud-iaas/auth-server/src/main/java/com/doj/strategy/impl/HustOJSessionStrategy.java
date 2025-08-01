@@ -68,7 +68,7 @@ public class HustOJSessionStrategy implements LegacySessionStrategy {
         String[] parts = sessionStr.split(";");
         String username = "";
         for (String part : parts) {
-            if (part.startsWith("HUSTOJ_user_id|s:")) {
+            if (part.startsWith("UJNOJ_user_id|s:")) {
                 String valuePart = StrUtil.subAfter(part, ":", true);
                 username = StrUtil.subBetween(valuePart, "\"", "\"");
                 break;

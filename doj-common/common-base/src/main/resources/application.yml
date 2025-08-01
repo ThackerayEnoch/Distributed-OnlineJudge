@@ -1,0 +1,5 @@
+# application.yml
+# 本项目一些可自定义常量
+app:
+  constants:
+    max-search-length: 100

@@ -8,7 +8,7 @@ import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.dao.ContestCacheMapperService;
-import com.doj.pojo.vo.HomeworkSummaryVO;
+import com.doj.pojo.vo.ContestSummaryVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -40,41 +40,11 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
     private final ContestGroupMapper contestGroupMapper;
-    private final ContestCollaboratorMapper contestCollaboratorMapper;
 
-
-    @Override
-    @Cacheable(value = "contestUserAccess", key = "#contestId+':'+#uid")
-    public Boolean contestUserAccessCheck(Long contestId, Long uid) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                .eq(Contest::getId, contestId)
-                .select(Contest::getGroupId, Contest::getId, Contest::getUid));
-        if (ObjectUtils.isEmpty(contest)) {
-            throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
-        }
-        boolean isGroupAccess = false;
-        // 用户组校验
-        List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
-                        .eq(ContestGroup::getContestId, contestId)
-                        .select(ContestGroup::getGroupId))
-                .stream()
-                .map(ContestGroup::getGroupId)
-                .toList();
-        if (ObjectUtils.isNotEmpty(groupIds)) {
-            if (groupUserMapper.exists(new LambdaQueryWrapper<GroupUser>()
-                    .in(GroupUser::getGroupId, groupIds)
-                    .eq(GroupUser::getUserId, uid))) {
-                isGroupAccess = true;
-            }
-        }
-        return isGroupAccess || contestUserMapper.exists(new LambdaQueryWrapper<ContestUser>()
-                .eq(ContestUser::getContestId, contestId)
-                .eq(ContestUser::getUserId, uid));
-    }
 
     @Override
     @Cacheable(value = "contestInfo", key = "#contestId")
-    public HomeworkSummaryVO contestStaticInfoCache(Long contestId) {
+    public ContestSummaryVO contestStaticInfoCache(Long contestId) {
         return contestMapper.getHomeworkSummary(contestId);
     }
 
@@ -161,22 +131,17 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     }
 
     @Override
-    @Cacheable(value = "isContestCreatorOrCollaborator", key = "#contestId+':'+#uid")
-    public Boolean isContestCreatorOrCollaborator(Long contestId, Long uid) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                .eq(Contest::getId, contestId)
-                .select(Contest::getUid,Contest::getId));
-        // 合作者
-        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
-                .eq(ContestCollaborator::getContestId, contestId)
-                .eq(ContestCollaborator::getUserId, uid));
-        // 创建者
-        boolean isCreator = contest.getUid().equals(uid);
-        return isCollaborator || isCreator;
+    public void clearContestHideCache(Long contestId) {
+        redisTemplate.delete("contestIsHide::" + contestId);
     }
 
     @Override
-    public void clearContestUserCache(Long contestId, Long uid) {
-        redisTemplate.delete("contestUserAccess::" + contestId + ":" + uid);
+    public void clearContestAdminAccessCache(Long contestId, Long uid) {
+        redisTemplate.delete("contestAdminAccess::" + contestId + ":" + uid);
+    }
+
+    @Override
+    public void clearContestAccessCache(Long contestId, Long uid) {
+        redisTemplate.delete("contestAccess::" + contestId + ":" + uid);
     }
 }

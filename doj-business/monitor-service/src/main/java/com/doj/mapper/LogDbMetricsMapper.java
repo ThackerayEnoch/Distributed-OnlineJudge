@@ -17,4 +17,6 @@ public interface LogDbMetricsMapper extends BaseMapper<LogDbMetrics> {
     Integer getConnectionCount();
 
     void deleteDatabaseMetrics();
+
+    void updateIpWhitelistIsEnable();
 }

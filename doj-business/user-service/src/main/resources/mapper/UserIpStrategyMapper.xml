@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.UserIpStrategyMapper">
+    <resultMap id="BaseResultMap" type="com.doj.domain.UserIpStrategyEntity">
+        <!--@mbg.generated-->
+        <!--@Table user_ip_strategy-->
+        <id column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="ipv4_mode" jdbcType="OTHER" property="ipv4Mode"/>
+        <result column="ipv6_mode" jdbcType="OTHER" property="ipv6Mode"/>
+        <result column="ip_scope" jdbcType="OTHER" property="ipScope"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="is_enabled" jdbcType="TINYINT" property="isEnabled"/>
+        <result column="created_user_id" jdbcType="BIGINT" property="createdUserId"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+        <result column="expire_time" jdbcType="TIMESTAMP" property="expireTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time, remark,ip_scope,expire_time
+    </sql>
+    <insert id="batchInsert" parameterType="map">
+        <!--@mbg.generated-->
+        insert into user_ip_strategy
+            (user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time,ip_scope)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.userId,jdbcType=BIGINT}, #{item.ipv4Mode,jdbcType=OTHER}, #{item.ipv6Mode,jdbcType=OTHER},
+             #{item.isEnabled,jdbcType=TINYINT}, #{item.createdUserId,jdbcType=BIGINT},
+             #{item.updateTime,jdbcType=TIMESTAMP})
+        </foreach>
+    </insert>
+    <resultMap id="UserIpStrategyVOMap" type="com.doj.pojo.vo.UserIpStrategyVO">
+        <id property="userId" column="user_id"/>
+        <result property="nickname" column="nickname"/>
+        <result property="remark" column="remark"/>
+        <result property="ipv4Mode" column="ipv4_mode"/>
+        <result property="ipv6Mode" column="ipv6_mode"/>
+        <result property="ipScope" column="ip_scope"/>
+        <result property="isEnabled" column="is_enabled"/>
+        <result property="createdUserId" column="created_user_id"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="expireTime" column="expire_time"/>
+
+        <collection property="whitelist" ofType="com.doj.model.IpWhitelistEntry">
+            <result property="ipCidr" column="ip_cidr"/>
+            <result property="ipType" column="ip_type"/>
+        </collection>
+    </resultMap>
+
+
+    <select id="getWhitelistsCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT uis.user_id)
+        FROM user_ip_strategy AS uis
+                 LEFT JOIN user_info AS u ON uis.user_id = u.id
+        <where>
+            <if test="status != null and status != 2">
+                AND uis.is_enabled = #{status}
+            </if>
+            <if test="content != null and content != ''">
+                AND (u.nickname LIKE CONCAT(#{content}, '%')
+                     OR u.username LIKE CONCAT(#{content}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <select id="getWhitelists" resultMap="UserIpStrategyVOMap">
+        SELECT uis.user_id,
+               u.nickname,
+               uis.remark,
+               uis.ipv4_mode,
+               uis.ipv6_mode,
+               uis.ip_scope,
+               uis.is_enabled,
+               uis.created_user_id,
+               uis.update_time,
+               uis.expire_time,
+               uiw.ip_cidr,
+               uiw.ip_type
+        FROM user_ip_strategy AS uis
+                 LEFT JOIN user_info AS u ON uis.user_id = u.id
+                 LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
+        <where>
+            <if test="status != null and status != 2">
+                AND uis.is_enabled = #{status}
+            </if>
+            <if test="content != null and content != ''">
+                AND (u.nickname LIKE CONCAT(#{content}, '%')
+                    OR u.username LIKE CONCAT(#{content}, '%'))
+            </if>
+        </where>
+        ORDER BY uis.user_id
+        LIMIT 20 OFFSET #{offset}
+    </select>
+</mapper>

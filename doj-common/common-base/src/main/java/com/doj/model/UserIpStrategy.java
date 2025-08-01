@@ -18,7 +18,7 @@ import java.util.List;
 @AllArgsConstructor
 public class UserIpStrategy {
     private Long userId;
-    private String nickname;
+    private Boolean status;
     private IpMode ipv4Mode;
     private IpMode ipv6Mode;
     private List<IpWhitelistEntry> whitelist;

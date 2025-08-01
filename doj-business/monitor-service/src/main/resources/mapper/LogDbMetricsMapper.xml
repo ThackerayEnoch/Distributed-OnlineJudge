@@ -17,7 +17,7 @@
         id, node_name, `role`, queries, latency, in_sync, create_time
     </sql>
 
-    <insert id="logDatabaseMetrics" >
+    <insert id="logDatabaseMetrics">
         INSERT INTO log_db_metrics (node_name, role, queries, latency, in_sync, create_time)
         SELECT @@hostname                        AS node_name,
                1                                 AS role,
@@ -38,4 +38,12 @@
                                ORDER BY create_time DESC
                                LIMIT 20) AS temp);
     </delete>
+
+    <update id="updateIpWhitelistIsEnable">
+        UPDATE user_ip_strategy
+        SET is_enabled = 0
+        WHERE expire_time IS NOT NULL
+          AND NOW() >= expire_time
+          AND is_enabled = 1;
+    </update>
 </mapper>

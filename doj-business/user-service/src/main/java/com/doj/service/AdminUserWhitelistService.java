@@ -2,8 +2,10 @@ package com.doj.service;
 
 import com.doj.model.UserIpStrategy;
 import com.doj.pojo.dto.UserWhitelistDTO;
+import com.doj.pojo.vo.SearchUsersVO;
 import com.doj.pojo.vo.UserIpStrategyVO;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 
 import java.util.List;
 
@@ -11,8 +13,8 @@ import java.util.List;
  * @author ThackerayEnoch
  */
 public interface AdminUserWhitelistService {
-    List<UserIpStrategyVO> getAdminUserWhitelist(Integer offset, Integer status, String searchContent);
-    Integer getAdminUserWhitelistCount(Integer status, String searchContent);
+    List<UserIpStrategyVO> getAdminUserWhitelist(Integer offset, Integer status,String filter, String searchContent);
+    Integer getAdminUserWhitelistCount(Integer status,String filter, String searchContent);
 
     String createUserWhitelist(UserWhitelistDTO dto);
 
@@ -21,4 +23,6 @@ public interface AdminUserWhitelistService {
     String updateUserWhitelist(UserWhitelistDTO dto);
 
     String deleteUserWhitelist(Long userId);
+
+    List<SearchUsersVO> searchUserWhitelist(String searchContent);
 }

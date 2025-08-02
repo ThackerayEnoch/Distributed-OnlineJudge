@@ -22,6 +22,8 @@ import java.util.List;
 public class UserIpStrategyVO {
     private Long userId;
     private Long createdUserId;
+    private String createdUsername;
+    private String username;
     private String nickname;
     private Boolean isEnabled;
     private IpMode ipv4Mode;

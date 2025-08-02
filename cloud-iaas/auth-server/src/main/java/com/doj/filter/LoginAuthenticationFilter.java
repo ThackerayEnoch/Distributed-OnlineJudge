@@ -1,17 +1,11 @@
 package com.doj.filter;
 
 import com.doj.authentication.HustOJSessionAuthenticationToken;
-import com.doj.authentication.NormalAuthenticationFailureHandler;
-import com.doj.authentication.NormalAuthenticationSuccessHandler;
 import com.doj.constant.AuthConstants;
 import com.doj.util.CookieUtil;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Bean;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

@@ -24,6 +24,10 @@ public class AuthExceptionHandler {
                 ResultData.badRequest(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null));
         EXCEPTION_MAPPINGS.put(AccountStatusException.class,
                 ResultData.forbidden(AuthStatusEnum.USER_IS_BANNED, null));
+        EXCEPTION_MAPPINGS.put(DisabledException.class,
+                ResultData.forbidden(AuthStatusEnum.IP_STRATEGY_FORBIDDEN, null));
+        EXCEPTION_MAPPINGS.put(AccountExpiredException.class,
+                ResultData.forbidden(AuthStatusEnum.ACCOUNT_EXPIRED, null));
         EXCEPTION_MAPPINGS.put(ProviderNotFoundException.class,
                 ResultData.badRequest(AuthStatusEnum.UNSUPPORTED_GRANT_TYPE, null));
         EXCEPTION_MAPPINGS.put(AuthenticationCredentialsNotFoundException.class,

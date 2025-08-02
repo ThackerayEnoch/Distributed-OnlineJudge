@@ -8,10 +8,12 @@ import com.doj.enums.IpMode;
 import com.doj.enums.IpType;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.exception.APIException;
+import com.doj.mapper.UserInfoMapper;
 import com.doj.mapper.UserIpStrategyMapper;
 import com.doj.mapper.UserIpWhitelistMapper;
 import com.doj.pojo.dao.UserIpWhitelistMapperService;
 import com.doj.pojo.dto.UserWhitelistDTO;
+import com.doj.pojo.vo.SearchUsersVO;
 import com.doj.pojo.vo.UserIpStrategyVO;
 import com.doj.service.AdminUserWhitelistService;
 import com.doj.util.AuthUtils;
@@ -36,30 +38,33 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService {
 
+    private final UserInfoMapper userInfoMapper;
     private final UserIpStrategyMapper userIpStrategyMapper;
     private final UserIpWhitelistMapper userIpWhitelistMapper;
     private final UserIpWhitelistMapperService userIpWhitelistMapperService;
 
     @Override
-    public List<UserIpStrategyVO> getAdminUserWhitelist(Integer offset, Integer status, String searchContent) {
+    public List<UserIpStrategyVO> getAdminUserWhitelist(Integer offset, Integer status, String filter, String searchContent) {
+        Long userId = AuthUtils.getLoginUserId();
         if (offset < 0 || (status != 0 && status != 1 && status != 2)) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "非法参数！");
         }
         if (ObjectUtils.isNotEmpty(searchContent) && searchContent.trim().length() > AppConstants.getMaxSearchLength()) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "搜索内容过长！");
         }
-        return userIpStrategyMapper.getWhitelists(offset, status, searchContent);
+        return userIpStrategyMapper.getWhitelists(offset, status, filter, userId, searchContent);
     }
 
     @Override
-    public Integer getAdminUserWhitelistCount(Integer status, String searchContent) {
-        if (status != 0 && status != 1 && status != 2) {
+    public Integer getAdminUserWhitelistCount(Integer status, String filter, String searchContent) {
+        Long userId = AuthUtils.getLoginUserId();
+        if ((status != 0 && status != 1 && status != 2) || (!"own".equals(filter) && !"all".equals(filter))) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "非法参数！");
         }
         if (ObjectUtils.isNotEmpty(searchContent) && searchContent.trim().length() > AppConstants.getMaxSearchLength()) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "搜索内容过长！");
         }
-        return userIpStrategyMapper.getWhitelistsCount(status, searchContent);
+        return userIpStrategyMapper.getWhitelistsCount(status, filter, userId, searchContent);
     }
 
     @Override
@@ -76,18 +81,21 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
                 .remark(dto.getRemark())
                 .isEnabled(true)
                 .updateTime(new Date())
-                .expireTime(new Date(dto.getExpireTime()))
                 .build();
+        if (ObjectUtils.isNotEmpty(dto.getExpireTime())) {
+            strategyEntity.setExpireTime(new Date(dto.getExpireTime()));
+        }
         // 构建IPv4白名单
         if (dto.getIpv4Mode() == IpMode.WHITELIST) {
             for (String ip : dto.getIpv4()) {
-                if (!IpCidrValidator.isValidCIDR(ip)) {
+                if (!IpCidrValidator.isValidIPv4CIDR(ip)) {
                     throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv4 CIDR格式错误！");
                 }
                 whitelistV4List.add(UserIpWhitelist.builder()
                         .userId(dto.getId())
                         .ipType(IpType.IPv4)
-                        .ipCidr(ip)
+                        .ipCidr(ip.trim())
+                        .updateTime(new Date())
                         .build());
             }
             try {
@@ -99,13 +107,14 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
         // 构建IPv6白名单
         if (dto.getIpv6Mode() == IpMode.WHITELIST) {
             for (String ip : dto.getIpv6()) {
-                if (!IpCidrValidator.isValidCIDR(ip)) {
+                if (!IpCidrValidator.isValidIPv6CIDR(ip)) {
                     throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv6 CIDR格式错误！");
                 }
                 whitelistV6List.add(UserIpWhitelist.builder()
                         .userId(dto.getId())
                         .ipType(IpType.IPv6)
-                        .ipCidr(ip)
+                        .ipCidr(ip.trim())
+                        .updateTime(new Date())
                         .build());
             }
             try {
@@ -167,65 +176,69 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
         }
         // 处理IPv4
         if (strategyEntity.getIpv4Mode() == IpMode.WHITELIST) {
-            if (dto.getIpv4Mode() != IpMode.WHITELIST) {
-                // 删除IPv4白名单
-                userIpWhitelistMapper.delete(new LambdaQueryWrapper<UserIpWhitelist>()
-                        .eq(UserIpWhitelist::getUserId, dto.getId())
-                        .eq(UserIpWhitelist::getIpType, IpType.IPv4));
-            } else {
-                // 更新IPv4白名单
-                List<UserIpWhitelist> ipv4List = new ArrayList<>();
-                for( String ip : dto.getIpv4()) {
-                    if (!IpCidrValidator.isValidCIDR(ip)) {
-                        throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv4 CIDR格式错误！");
-                    }
-                    ipv4List.add(UserIpWhitelist.builder()
-                            .userId(dto.getId())
-                            .ipType(IpType.IPv4)
-                            .ipCidr(ip)
-                            .build());
+            // 删除IPv4白名单
+            userIpWhitelistMapper.delete(new LambdaQueryWrapper<UserIpWhitelist>()
+                    .eq(UserIpWhitelist::getUserId, dto.getId())
+                    .eq(UserIpWhitelist::getIpType, IpType.IPv4));
+        }
+        if (dto.getIpv4Mode() == IpMode.WHITELIST) {
+            // 更新IPv4白名单
+            List<UserIpWhitelist> ipv4List = new ArrayList<>();
+            for (String ip : dto.getIpv4()) {
+                if (!IpCidrValidator.isValidIPv4CIDR(ip)) {
+                    throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv4 CIDR格式错误！");
                 }
-                try {
-                    userIpWhitelistMapperService.saveOrUpdateBatch(ipv4List);
-                } catch (DuplicateKeyException e) {
-                    throw new APIException(CommonStatusEnum.DUPLICATE_KEY, "IPv4白名单已存在！");
-                }
+                ipv4List.add(UserIpWhitelist.builder()
+                        .userId(dto.getId())
+                        .ipType(IpType.IPv4)
+                        .ipCidr(ip.trim())
+                        .updateTime(new Date())
+                        .build());
+            }
+            try {
+                userIpWhitelistMapperService.saveOrUpdateBatch(ipv4List);
+            } catch (DuplicateKeyException e) {
+                throw new APIException(CommonStatusEnum.DUPLICATE_KEY, "IPv4白名单已存在！");
             }
         }
+
         // 处理IPv6
         if (strategyEntity.getIpv6Mode() == IpMode.WHITELIST) {
-            if (dto.getIpv6Mode() != IpMode.WHITELIST) {
-                // 删除IPv6白名单
-                userIpWhitelistMapper.delete(new LambdaQueryWrapper<UserIpWhitelist>()
-                        .eq(UserIpWhitelist::getUserId, dto.getId())
-                        .eq(UserIpWhitelist::getIpType, IpType.IPv6));
-            } else {
-                // 更新IPv6白名单
-                List<UserIpWhitelist> ipv6List = new ArrayList<>();
-                for (String ip : dto.getIpv6()) {
-                    if (!IpCidrValidator.isValidCIDR(ip)) {
-                        throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv6 CIDR格式错误！");
-                    }
-                    ipv6List.add(UserIpWhitelist.builder()
-                            .userId(dto.getId())
-                            .ipType(IpType.IPv6)
-                            .ipCidr(ip)
-                            .build());
+            // 删除IPv6白名单
+            userIpWhitelistMapper.delete(new LambdaQueryWrapper<UserIpWhitelist>()
+                    .eq(UserIpWhitelist::getUserId, dto.getId())
+                    .eq(UserIpWhitelist::getIpType, IpType.IPv6));
+        }
+        if (dto.getIpv6Mode() == IpMode.WHITELIST) {
+            // 更新IPv6白名单
+            List<UserIpWhitelist> ipv6List = new ArrayList<>();
+            for (String ip : dto.getIpv6()) {
+                if (!IpCidrValidator.isValidIPv6CIDR(ip)) {
+                    throw new APIException(CommonStatusEnum.BAD_REQUEST, "IPv6 CIDR格式错误！");
                 }
-                try {
-                    userIpWhitelistMapperService.saveOrUpdateBatch(ipv6List);
-                } catch (DuplicateKeyException e) {
-                    throw new APIException(CommonStatusEnum.DUPLICATE_KEY, "IPv6白名单已存在！");
-                }
+                ipv6List.add(UserIpWhitelist.builder()
+                        .userId(dto.getId())
+                        .ipType(IpType.IPv6)
+                        .ipCidr(ip.trim())
+                        .updateTime(new Date())
+                        .build());
+            }
+            try {
+                userIpWhitelistMapperService.saveOrUpdateBatch(ipv6List);
+            } catch (DuplicateKeyException e) {
+                throw new APIException(CommonStatusEnum.DUPLICATE_KEY, "IPv6白名单已存在！");
             }
         }
         // 更新策略实体
+        strategyEntity.setUserId(dto.getId());
         strategyEntity.setIpScope(dto.getIpScope());
         strategyEntity.setIpv4Mode(dto.getIpv4Mode());
         strategyEntity.setIpv6Mode(dto.getIpv6Mode());
         strategyEntity.setRemark(dto.getRemark());
         strategyEntity.setUpdateTime(new Date());
-        strategyEntity.setExpireTime(new Date(dto.getExpireTime()));
+        if (ObjectUtils.isNotEmpty(dto.getExpireTime())) {
+            strategyEntity.setExpireTime(new Date(dto.getExpireTime()));
+        }
         userIpStrategyMapper.updateById(strategyEntity);
         return "策略更新成功！";
     }
@@ -259,5 +272,10 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
         userIpStrategyMapper.delete(new LambdaQueryWrapper<UserIpStrategyEntity>()
                 .eq(UserIpStrategyEntity::getUserId, userId));
         return "删除成功";
+    }
+
+    @Override
+    public List<SearchUsersVO> searchUserWhitelist(String searchContent) {
+        return userInfoMapper.searchUserWhitelist(searchContent);
     }
 }

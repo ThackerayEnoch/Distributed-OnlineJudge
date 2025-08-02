@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.UserIpStrategyMapper">
+    <resultMap id="BaseResultMap" type="com.doj.domain.UserIpStrategy">
+        <!--@mbg.generated-->
+        <!--@Table user_ip_strategy-->
+        <id column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="ipv4_mode" jdbcType="OTHER" property="ipv4Mode"/>
+        <result column="ipv6_mode" jdbcType="OTHER" property="ipv6Mode"/>
+        <result column="ip_scope" jdbcType="OTHER" property="ipScope"/>
+        <result column="is_enabled" jdbcType="BOOLEAN" property="isEnabled"/>
+        <result column="remark" jdbcType="VARCHAR" property="remark"/>
+        <result column="created_user_id" jdbcType="BIGINT" property="createdUserId"/>
+        <result column="expire_time" jdbcType="TIMESTAMP" property="expireTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        user_id,
+        ipv4_mode,
+        ipv6_mode,
+        ip_scope,
+        is_enabled,
+        remark,
+        created_user_id,
+        expire_time,
+        update_time
+    </sql>
+    <resultMap id="UserIpStrategyVOMap" type="com.doj.model.UserIpStrategy">
+        <id property="userId" column="user_id"/>
+        <result property="ipv4Mode" column="ipv4_mode"/>
+        <result property="ipv6Mode" column="ipv6_mode"/>
+        <result property="ipScope" column="ip_scope"/>
+        <result property="isEnabled" column="is_enabled"/>
+        <collection property="whitelist" ofType="com.doj.model.IpWhitelistEntry">
+            <result property="ipCidr" column="ip_cidr"/>
+            <result property="ipType" column="ip_type"/>
+        </collection>
+    </resultMap>
+    <select id="getUserIpStrategyById" resultMap="UserIpStrategyVOMap">
+        SELECT uis.user_id, uis.ipv4_mode, uis.ipv6_mode,uis.ip_scope, uis.is_enabled, uiw.ip_cidr, uiw.ip_type
+        FROM user_ip_strategy AS uis
+                 LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
+        WHERE uis.user_id = #{id}
+    </select>
+
+    <select id="getUserIpStrategyByUsername" resultMap="UserIpStrategyVOMap">
+        SELECT uis.user_id, uis.ipv4_mode, uis.ipv6_mode,uis.ip_scope, uis.is_enabled, uiw.ip_cidr, uiw.ip_type
+        FROM user_ip_strategy AS uis
+                 LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
+                 LEFT JOIN user_info AS u ON uis.user_id = u.id
+        WHERE u.username = #{username}
+    </select>
+</mapper>

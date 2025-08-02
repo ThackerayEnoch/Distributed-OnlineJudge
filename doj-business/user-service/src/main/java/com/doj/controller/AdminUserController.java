@@ -103,6 +103,7 @@ public class AdminUserController {
      * @author ThackerayEnoch
      * @since 2025/3/30 16:03
      **/
+    @Deprecated
     @PostMapping("/admin/user/enable")
     @PreAuthorize("hasAuthority('user:enable')")
     public String enableUser(@Valid @RequestBody List<EnableUser> users) {

@@ -1,0 +1,38 @@
+package com.doj.domain;
+
+import java.util.Date;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class UserIpWhitelist {
+    /**
+    * 记录ID
+    */
+    private Long id;
+
+    /**
+    * 用户ID
+    */
+    private Long userId;
+
+    /**
+    * 单个IP或CIDR（如 192.168.1.1 / 192.168.0.0/16 / 2001:db8::/32）
+    */
+    private String ipCidr;
+
+    /**
+    * IP类型
+    */
+    private Object ipType;
+
+    /**
+    * 修改时间
+    */
+    private Date updateTime;
+}

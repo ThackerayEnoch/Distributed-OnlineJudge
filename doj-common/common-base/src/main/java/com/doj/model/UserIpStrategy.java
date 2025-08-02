@@ -1,6 +1,7 @@
 package com.doj.model;
 
 import com.doj.enums.IpMode;
+import com.doj.enums.IpScope;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -18,8 +19,9 @@ import java.util.List;
 @AllArgsConstructor
 public class UserIpStrategy {
     private Long userId;
-    private Boolean status;
+    private Boolean isEnabled;
     private IpMode ipv4Mode;
     private IpMode ipv6Mode;
+    private IpScope ipScope;
     private List<IpWhitelistEntry> whitelist;
 }

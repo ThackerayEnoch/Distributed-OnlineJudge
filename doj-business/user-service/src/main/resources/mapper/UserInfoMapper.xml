@@ -86,4 +86,12 @@
         ORDER BY ui.id DESC
         LIMIT #{offset}, #{limit};
     </select>
+
+    <select id="searchUserWhitelist" resultType="com.doj.pojo.vo.SearchUsersVO">
+        SELECT id, username, nickname
+        FROM user_info
+        WHERE LOWER(username) LIKE CONCAT(LOWER(#{content}), '%')
+           OR LOWER(nickname) LIKE CONCAT('%', LOWER(#{content}), '%')
+        LIMIT 20;
+    </select>
 </mapper>

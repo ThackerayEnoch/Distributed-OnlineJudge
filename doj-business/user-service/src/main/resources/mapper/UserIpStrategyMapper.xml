@@ -16,12 +16,20 @@
     </resultMap>
     <sql id="Base_Column_List">
         <!--@mbg.generated-->
-        user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time, remark,ip_scope,expire_time
+        user_id,
+        ipv4_mode,
+        ipv6_mode,
+        `is_enabled`,
+        created_user_id,
+        update_time,
+        remark,
+        ip_scope,
+        expire_time
     </sql>
     <insert id="batchInsert" parameterType="map">
         <!--@mbg.generated-->
         insert into user_ip_strategy
-            (user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time,ip_scope)
+        (user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time, ip_scope)
         values
         <foreach collection="list" item="item" separator=",">
             (#{item.userId,jdbcType=BIGINT}, #{item.ipv4Mode,jdbcType=OTHER}, #{item.ipv6Mode,jdbcType=OTHER},
@@ -40,7 +48,8 @@
         <result property="createdUserId" column="created_user_id"/>
         <result property="updateTime" column="update_time"/>
         <result property="expireTime" column="expire_time"/>
-
+        <result property="username" column="username"/>
+        <result property="createdUsername" column="createdUsername"/>
         <collection property="whitelist" ofType="com.doj.model.IpWhitelistEntry">
             <result property="ipCidr" column="ip_cidr"/>
             <result property="ipType" column="ip_type"/>
@@ -58,7 +67,10 @@
             </if>
             <if test="content != null and content != ''">
                 AND (u.nickname LIKE CONCAT(#{content}, '%')
-                     OR u.username LIKE CONCAT(#{content}, '%'))
+                    OR u.username LIKE CONCAT(#{content}, '%'))
+            </if>
+            <if test="filter != null and filter == 'own'">
+                AND uis.created_user_id = #{userId}
             </if>
         </where>
     </select>
@@ -66,6 +78,8 @@
     <select id="getWhitelists" resultMap="UserIpStrategyVOMap">
         SELECT uis.user_id,
                u.nickname,
+               u.username,
+               uc.nickname AS createdUsername,
                uis.remark,
                uis.ipv4_mode,
                uis.ipv6_mode,
@@ -77,6 +91,7 @@
                uiw.ip_cidr,
                uiw.ip_type
         FROM user_ip_strategy AS uis
+                 LEFT JOIN user_info AS uc ON uc.id = uis.created_user_id
                  LEFT JOIN user_info AS u ON uis.user_id = u.id
                  LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
         <where>
@@ -87,8 +102,11 @@
                 AND (u.nickname LIKE CONCAT(#{content}, '%')
                     OR u.username LIKE CONCAT(#{content}, '%'))
             </if>
+            <if test="filter != null and filter == 'own'">
+                AND uis.created_user_id = #{userId}
+            </if>
         </where>
         ORDER BY uis.user_id
-        LIMIT 20 OFFSET #{offset}
+        LIMIT 10 OFFSET #{offset}
     </select>
 </mapper>

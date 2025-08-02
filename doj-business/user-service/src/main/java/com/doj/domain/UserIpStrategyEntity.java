@@ -2,6 +2,10 @@ package com.doj.domain;
 
 import java.util.Date;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import com.doj.enums.IpMode;
 import com.doj.enums.IpScope;
 import lombok.AllArgsConstructor;
@@ -13,10 +17,12 @@ import lombok.NoArgsConstructor;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@TableName("user_ip_strategy")
 public class UserIpStrategyEntity {
     /**
     * 用户ID
     */
+    @TableId(type = IdType.AUTO)
     private Long userId;
 
     private IpMode ipv4Mode;

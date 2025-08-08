@@ -32,20 +32,28 @@
         <result property="ipv6Mode" column="ipv6_mode"/>
         <result property="ipScope" column="ip_scope"/>
         <result property="isEnabled" column="is_enabled"/>
+        <result property="expireTime" column="expire_time"/>
         <collection property="whitelist" ofType="com.doj.model.IpWhitelistEntry">
             <result property="ipCidr" column="ip_cidr"/>
             <result property="ipType" column="ip_type"/>
         </collection>
     </resultMap>
     <select id="getUserIpStrategyById" resultMap="UserIpStrategyVOMap">
-        SELECT uis.user_id, uis.ipv4_mode, uis.ipv6_mode,uis.ip_scope, uis.is_enabled, uiw.ip_cidr, uiw.ip_type
+        SELECT uis.user_id,
+               uis.ipv4_mode,
+               uis.ipv6_mode,
+               uis.ip_scope,
+               uis.expire_time,
+               uis.is_enabled,
+               uiw.ip_cidr,
+               uiw.ip_type
         FROM user_ip_strategy AS uis
                  LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
         WHERE uis.user_id = #{id}
     </select>
 
     <select id="getUserIpStrategyByUsername" resultMap="UserIpStrategyVOMap">
-        SELECT uis.user_id, uis.ipv4_mode, uis.ipv6_mode,uis.ip_scope, uis.is_enabled, uiw.ip_cidr, uiw.ip_type
+        SELECT uis.user_id, uis.ipv4_mode, uis.ipv6_mode,uis.ip_scope,uis.expire_time, uis.is_enabled, uiw.ip_cidr, uiw.ip_type
         FROM user_ip_strategy AS uis
                  LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
                  LEFT JOIN user_info AS u ON uis.user_id = u.id

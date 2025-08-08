@@ -34,6 +34,5 @@ public class UserWhitelistDTO {
     private List<String> ipv6;
     @Length(max = 255)
     private String remark;
-    @Min(0)
     private Long expireTime;
 }

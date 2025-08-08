@@ -29,12 +29,13 @@
     <insert id="batchInsert" parameterType="map">
         <!--@mbg.generated-->
         insert into user_ip_strategy
-        (user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time, ip_scope)
+        (user_id, ipv4_mode, ipv6_mode, `is_enabled`, created_user_id, update_time, ip_scope,expire_time,remark)
         values
         <foreach collection="list" item="item" separator=",">
             (#{item.userId,jdbcType=BIGINT}, #{item.ipv4Mode,jdbcType=OTHER}, #{item.ipv6Mode,jdbcType=OTHER},
              #{item.isEnabled,jdbcType=TINYINT}, #{item.createdUserId,jdbcType=BIGINT},
-             #{item.updateTime,jdbcType=TIMESTAMP})
+             #{item.updateTime,jdbcType=TIMESTAMP}, #{item.ipScope,jdbcType=OTHER},#{item.expireTime,jdbcType=TIMESTAMP},
+             #{item.remark,jdbcType=VARCHAR})
         </foreach>
     </insert>
     <resultMap id="UserIpStrategyVOMap" type="com.doj.pojo.vo.UserIpStrategyVO">
@@ -90,23 +91,36 @@
                uis.expire_time,
                uiw.ip_cidr,
                uiw.ip_type
-        FROM user_ip_strategy AS uis
+        FROM (
+            SELECT uis.user_id,
+                   uis.remark,
+                   uis.ipv4_mode,
+                   uis.ipv6_mode,
+                   uis.ip_scope,
+                   uis.is_enabled,
+                   uis.created_user_id,
+                   uis.update_time,
+                   uis.expire_time
+            FROM user_ip_strategy AS uis
+                     LEFT JOIN user_info AS u ON uis.user_id = u.id
+            <where>
+                <if test="status != null and status != 2">
+                    AND uis.is_enabled = #{status}
+                </if>
+                <if test="content != null and content != ''">
+                    AND (u.nickname LIKE CONCAT(#{content}, '%')
+                        OR u.username LIKE CONCAT(#{content}, '%'))
+                </if>
+                <if test="filter != null and filter == 'own'">
+                    AND uis.created_user_id = #{userId}
+                </if>
+            </where>
+            ORDER BY uis.user_id
+            LIMIT 10 OFFSET #{offset}
+        ) AS uis
                  LEFT JOIN user_info AS uc ON uc.id = uis.created_user_id
                  LEFT JOIN user_info AS u ON uis.user_id = u.id
                  LEFT JOIN user_ip_whitelist AS uiw ON uis.user_id = uiw.user_id
-        <where>
-            <if test="status != null and status != 2">
-                AND uis.is_enabled = #{status}
-            </if>
-            <if test="content != null and content != ''">
-                AND (u.nickname LIKE CONCAT(#{content}, '%')
-                    OR u.username LIKE CONCAT(#{content}, '%'))
-            </if>
-            <if test="filter != null and filter == 'own'">
-                AND uis.created_user_id = #{userId}
-            </if>
-        </where>
-        ORDER BY uis.user_id
-        LIMIT 10 OFFSET #{offset}
+        ORDER BY uis.user_id, uiw.ip_cidr
     </select>
 </mapper>

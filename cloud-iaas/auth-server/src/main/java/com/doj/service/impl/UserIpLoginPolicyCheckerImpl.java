@@ -1,8 +1,5 @@
 package com.doj.service.impl;
 
-import cn.hutool.core.net.NetUtil;
-import com.alibaba.cloud.nacos.util.InetIPv6Utils;
-import com.doj.domain.UserIpWhitelist;
 import com.doj.enums.IpMode;
 import com.doj.enums.IpScope;
 import com.doj.mapper.UserIpStrategyMapper;
@@ -16,10 +13,7 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.stereotype.Service;
 
-import java.net.Inet4Address;
-import java.net.Inet6Address;
-import java.net.InetAddress;
-import java.net.UnknownHostException;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -70,7 +64,11 @@ public class UserIpLoginPolicyCheckerImpl implements UserIpLoginPolicyChecker {
         if (strategy == null || !strategy.getIsEnabled()) {
             return true;
         }
-
+        // 检查策略是否已过期
+        if (strategy.getExpireTime() != null && strategy.getExpireTime().compareTo(new Date()) <= 0) {
+            log.info("用户IP策略已过期，允许登录");
+            return true;
+        }
         // 验证IP地址格式并获取版本信息
         String ipVersion = NetworkUtil.getIpVersion(ipAddress);
         if ("INVALID".equals(ipVersion)) {

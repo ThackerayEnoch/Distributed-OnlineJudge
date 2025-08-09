@@ -1,5 +1,6 @@
 package com.doj.controller;
 
+import com.doj.annotation.RequireProblemAdminAccess;
 import com.doj.domain.ProblemCase;
 import com.doj.exception.APIException;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
@@ -36,6 +37,7 @@ public class AdminTestcaseController {
      **/
     @GetMapping("/admin/testcases/{pid}")
     @PreAuthorize("@Perm.hasPermissionPrefix('problem:view')")
+    @RequireProblemAdminAccess(problemId = "#pid")
     public List<ProblemCase> getTestcases(@PathVariable Long pid) {
         return adminTestCaseService.getTestcases(pid);
     }
@@ -62,6 +64,7 @@ public class AdminTestcaseController {
      **/
     @PostMapping("/admin/testcase/upload")
     @PreAuthorize("hasAuthority('problem:testcase:create')")
+    @RequireProblemAdminAccess(problemId = "#id")
     public String uploadMultipleFiles(@RequestParam("id") @NotNull Long id , @NotEmpty @RequestParam("type") String type , @RequestPart("files") MultipartFile[] files) {
         return adminTestCaseService.uploadTestcase(id, type, files);
     }
@@ -75,6 +78,7 @@ public class AdminTestcaseController {
      **/
     @PutMapping("/admin/testcase/{tid}")
     @PreAuthorize("hasAuthority('problem:testcase:update')")
+    @RequireProblemAdminAccess(problemId = "#data.pid")
     public String updateTestcase(@PathVariable @NotNull Long tid, @RequestBody @Valid AdminCreateAndUpdateTestcaseDTO data) {
         return adminTestCaseService.updateTestcase(tid, data);
     }
@@ -87,6 +91,7 @@ public class AdminTestcaseController {
      * */
     @PostMapping("/admin/testcase")
     @PreAuthorize("hasAuthority('problem:testcase:create')")
+    @RequireProblemAdminAccess(problemId = "#data.pid")
     public String createTestcase(@RequestBody @Valid AdminCreateAndUpdateTestcaseDTO data) {
         return adminTestCaseService.createTestcase(data);
     }
@@ -111,6 +116,7 @@ public class AdminTestcaseController {
      **/
     @PutMapping("/admin/testcase/rename")
     @PreAuthorize("hasAuthority('problem:testcase:update')")
+    @RequireProblemAdminAccess(problemId = "#data.id")
     public String renameTestcase(@Valid @RequestBody AdminTestcaseRenameDTO data) {
         return adminTestCaseService.renameTestcase(data);
     }

@@ -6,12 +6,14 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 
 import java.util.Date;
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Accessors(chain = true)
 public class Problem {
     /**
      * 记录ID，从1000开始递增
@@ -143,6 +145,11 @@ public class Problem {
      * 是否默认开启该题目的测试样例结果查看
      */
     private Boolean openCaseResult;
+
+    /**
+     * 是否是远程题目
+     */
+    private Boolean isRemote;
 
     /**
      * 题目测试数据的版本号

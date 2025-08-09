@@ -1,12 +1,15 @@
 package com.doj.pojo.dto;
 
+import com.doj.domain.ProblemCase;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.experimental.Accessors;
 
 import java.util.List;
 
@@ -19,9 +22,10 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Accessors(chain = true)
 public class AdminCreateProblemDTO {
     private String displayId;
-    @NotEmpty(message = "标题不能为空")
+    @NotBlank(message = "标题不能为空")
     private String title;
     @NotNull(message = "时间限制不能为空")
     @Min(value = 1, message = "时间限制必须大于等于1")
@@ -65,5 +69,6 @@ public class AdminCreateProblemDTO {
     @NotNull(message = "必须选择是否允许查看测评点判题信息")
     private Boolean judgeCaseStatus;
     private List<Long> tags;
-
+    // 测试样例
+    private List<AdminCreateAndUpdateTestcaseDTO> problemCases;
 }

@@ -106,13 +106,10 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     @Transactional
     public String createProblem(AdminCreateProblemDTO problem) {
         // 题目DisplayId查询
-        if (ObjectUtils.isNotEmpty(problem.getDisplayId())) {
-            LambdaQueryWrapper<Problem> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(Problem::getDisplayId, problem.getDisplayId());
-            List<Problem> problems = problemMapper.selectList(queryWrapper);
-            if (!problems.isEmpty()) {
-                throw new APIException(ProblemEnum.PROBLEM_ALREADY_EXIST);
-            }
+        LambdaQueryWrapper<Problem> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Problem::getTitle, problem.getTitle());
+        if (problemMapper.exists(queryWrapper)) {
+            throw new APIException(ProblemEnum.PROBLEM_ALREADY_EXIST, "题目标题重复");
         }
         // 获取用户信息
         Long uid = AuthUtils.getLoginUserId();
@@ -228,6 +225,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE, "标签已存在");
             }
         }
+        String returnDisplayId;
         if (ObjectUtils.isNotEmpty(newProblem.getId())) {
             // 处理提交语言
             if (problem.getSelectedLanguages().isEmpty()) {
@@ -252,7 +250,6 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 newProblem.setDisplayId(problem.getDisplayId());
             } else {
                 newProblem.setDisplayId("P" + newProblem.getId());
-                problemMapper.updateById(newProblem);
             }
             // 更新displayId
             LambdaUpdateWrapper<Problem> updateWrapper = new LambdaUpdateWrapper<>();
@@ -260,12 +257,13 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                     .set(Problem::getDisplayId, newProblem.getDisplayId())
                     .set(Problem::getUpdateTime, new Date());
             problemMapper.update(null, updateWrapper);
+            returnDisplayId = newProblem.getDisplayId();
         } else {
             log.atError().log("创建题目后获取题目ID失败");
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
         }
 
-        return "创建成功";
+        return returnDisplayId ;
     }
 
     @Override
@@ -522,7 +520,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     @Override
     public String updateProblemTags(UpdateProblemTagsDTO dto) {
-        if(!problemMapper.exists(new LambdaQueryWrapper<Problem>().eq(Problem::getId, dto.getId()))){
+        if (!problemMapper.exists(new LambdaQueryWrapper<Problem>().eq(Problem::getId, dto.getId()))) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
         }
         List<TagVO> problemTags = labelsMapper.getTagsByPid(dto.getId());

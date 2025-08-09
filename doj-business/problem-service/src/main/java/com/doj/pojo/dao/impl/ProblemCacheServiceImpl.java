@@ -3,6 +3,7 @@ package com.doj.pojo.dao.impl;
 import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
+import com.doj.annotation.RequireProblemAdminAccess;
 import com.doj.constant.ContestConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
@@ -138,14 +139,9 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     }
 
     @Override
+    @RequireProblemAdminAccess(problemId = "#id")
     public void adminProblemAccessCheck(Long id) {
-        Long uid = AuthUtils.getLoginUserId();
-        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                .eq(Problem::getId, id)
-                .select(Problem::getCreatedUser, Problem::getId));
-        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权更新该题目");
-        }
+
     }
 
     @Override

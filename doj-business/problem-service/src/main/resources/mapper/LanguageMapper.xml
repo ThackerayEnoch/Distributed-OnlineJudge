@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.LanguageMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Language">
+    <!--@mbg.generated-->
+    <!--@Table `language`-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="content_type" jdbcType="VARCHAR" property="contentType" />
+    <result column="description" jdbcType="VARCHAR" property="description" />
+    <result column="name" jdbcType="VARCHAR" property="name" />
+    <result column="compile_command" jdbcType="LONGVARCHAR" property="compileCommand" />
+    <result column="template" jdbcType="LONGVARCHAR" property="template" />
+    <result column="code_template" jdbcType="LONGVARCHAR" property="codeTemplate" />
+    <result column="is_spj" jdbcType="BOOLEAN" property="isSpj" />
+    <result column="oj" jdbcType="VARCHAR" property="oj" />
+    <result column="seq" jdbcType="INTEGER" property="seq" />
+    <result column="gmt_create" jdbcType="TIMESTAMP" property="gmtCreate" />
+    <result column="gmt_modified" jdbcType="TIMESTAMP" property="gmtModified" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, content_type, description, `name`, compile_command, `template`, code_template, 
+    is_spj, oj, seq, gmt_create, gmt_modified
+  </sql>
+  <select id="selectByPrimaryKey" parameterType="java.lang.Long" resultMap="BaseResultMap">
+    <!--@mbg.generated-->
+    select 
+    <include refid="Base_Column_List" />
+    from `language`
+    where id = #{id,jdbcType=BIGINT}
+  </select>
+  <delete id="deleteByPrimaryKey" parameterType="java.lang.Long">
+    <!--@mbg.generated-->
+    delete from `language`
+    where id = #{id,jdbcType=BIGINT}
+  </delete>
+  <insert id="insert" keyColumn="id" keyProperty="id" parameterType="com.doj.domain.Language" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `language` (content_type, description, `name`, 
+      compile_command, `template`, code_template, 
+      is_spj, oj, seq, gmt_create, 
+      gmt_modified)
+    values (#{contentType,jdbcType=VARCHAR}, #{description,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR}, 
+      #{compileCommand,jdbcType=LONGVARCHAR}, #{template,jdbcType=LONGVARCHAR}, #{codeTemplate,jdbcType=LONGVARCHAR}, 
+      #{isSpj,jdbcType=BOOLEAN}, #{oj,jdbcType=VARCHAR}, #{seq,jdbcType=INTEGER}, #{gmtCreate,jdbcType=TIMESTAMP}, 
+      #{gmtModified,jdbcType=TIMESTAMP})
+  </insert>
+  <insert id="insertSelective" keyColumn="id" keyProperty="id" parameterType="com.doj.domain.Language" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into `language`
+    <trim prefix="(" suffix=")" suffixOverrides=",">
+      <if test="contentType != null">
+        content_type,
+      </if>
+      <if test="description != null">
+        description,
+      </if>
+      <if test="name != null">
+        `name`,
+      </if>
+      <if test="compileCommand != null">
+        compile_command,
+      </if>
+      <if test="template != null">
+        `template`,
+      </if>
+      <if test="codeTemplate != null">
+        code_template,
+      </if>
+      <if test="isSpj != null">
+        is_spj,
+      </if>
+      <if test="oj != null">
+        oj,
+      </if>
+      <if test="seq != null">
+        seq,
+      </if>
+      <if test="gmtCreate != null">
+        gmt_create,
+      </if>
+      <if test="gmtModified != null">
+        gmt_modified,
+      </if>
+    </trim>
+    <trim prefix="values (" suffix=")" suffixOverrides=",">
+      <if test="contentType != null">
+        #{contentType,jdbcType=VARCHAR},
+      </if>
+      <if test="description != null">
+        #{description,jdbcType=VARCHAR},
+      </if>
+      <if test="name != null">
+        #{name,jdbcType=VARCHAR},
+      </if>
+      <if test="compileCommand != null">
+        #{compileCommand,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="template != null">
+        #{template,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="codeTemplate != null">
+        #{codeTemplate,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="isSpj != null">
+        #{isSpj,jdbcType=BOOLEAN},
+      </if>
+      <if test="oj != null">
+        #{oj,jdbcType=VARCHAR},
+      </if>
+      <if test="seq != null">
+        #{seq,jdbcType=INTEGER},
+      </if>
+      <if test="gmtCreate != null">
+        #{gmtCreate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="gmtModified != null">
+        #{gmtModified,jdbcType=TIMESTAMP},
+      </if>
+    </trim>
+  </insert>
+  <update id="updateByPrimaryKeySelective" parameterType="com.doj.domain.Language">
+    <!--@mbg.generated-->
+    update `language`
+    <set>
+      <if test="contentType != null">
+        content_type = #{contentType,jdbcType=VARCHAR},
+      </if>
+      <if test="description != null">
+        description = #{description,jdbcType=VARCHAR},
+      </if>
+      <if test="name != null">
+        `name` = #{name,jdbcType=VARCHAR},
+      </if>
+      <if test="compileCommand != null">
+        compile_command = #{compileCommand,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="template != null">
+        `template` = #{template,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="codeTemplate != null">
+        code_template = #{codeTemplate,jdbcType=LONGVARCHAR},
+      </if>
+      <if test="isSpj != null">
+        is_spj = #{isSpj,jdbcType=BOOLEAN},
+      </if>
+      <if test="oj != null">
+        oj = #{oj,jdbcType=VARCHAR},
+      </if>
+      <if test="seq != null">
+        seq = #{seq,jdbcType=INTEGER},
+      </if>
+      <if test="gmtCreate != null">
+        gmt_create = #{gmtCreate,jdbcType=TIMESTAMP},
+      </if>
+      <if test="gmtModified != null">
+        gmt_modified = #{gmtModified,jdbcType=TIMESTAMP},
+      </if>
+    </set>
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+  <update id="updateByPrimaryKey" parameterType="com.doj.domain.Language">
+    <!--@mbg.generated-->
+    update `language`
+    set content_type = #{contentType,jdbcType=VARCHAR},
+      description = #{description,jdbcType=VARCHAR},
+      `name` = #{name,jdbcType=VARCHAR},
+      compile_command = #{compileCommand,jdbcType=LONGVARCHAR},
+      `template` = #{template,jdbcType=LONGVARCHAR},
+      code_template = #{codeTemplate,jdbcType=LONGVARCHAR},
+      is_spj = #{isSpj,jdbcType=BOOLEAN},
+      oj = #{oj,jdbcType=VARCHAR},
+      seq = #{seq,jdbcType=INTEGER},
+      gmt_create = #{gmtCreate,jdbcType=TIMESTAMP},
+      gmt_modified = #{gmtModified,jdbcType=TIMESTAMP}
+    where id = #{id,jdbcType=BIGINT}
+  </update>
+</mapper>

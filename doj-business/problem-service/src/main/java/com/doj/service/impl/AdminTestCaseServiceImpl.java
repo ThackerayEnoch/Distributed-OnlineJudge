@@ -60,7 +60,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     @Override
     public List<ProblemCase> getTestcases(Long pid) {
-        problemCacheService.adminProblemAccessCheck(pid);
         return problemCaseMapper.selectList(new LambdaQueryWrapper<ProblemCase>().eq(ProblemCase::getPid, pid));
     }
 
@@ -96,7 +95,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         if (!problemMapper.exists(new LambdaQueryWrapper<Problem>().eq(Problem::getId, id))) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在!");
         }
-        problemCacheService.adminProblemAccessCheck(id);
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        id + "/";
@@ -297,8 +295,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         if (ObjectUtils.isEmpty(testcase)) {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
         }
-        problemCacheService.adminProblemAccessCheck(testcase.getPid());
-        problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        testcase.getPid() + "/";
@@ -315,7 +311,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     @Override
     public String createTestcase(AdminCreateAndUpdateTestcaseDTO data) {
-        problemCacheService.adminProblemAccessCheck(data.getPid());
         List<ProblemCase> existTestcases = new LambdaQueryChainWrapper<>(problemCaseMapper)
                 .eq(ProblemCase::getPid, data.getPid())
                 .list();
@@ -395,7 +390,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         if (ObjectUtils.isEmpty(testcase)) {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
         }
-        problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
                                        testcase.getPid() + "/";

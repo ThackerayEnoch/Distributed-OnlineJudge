@@ -210,13 +210,13 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         Map<String, String> inputMap = new HashMap<>();
         Map<String, String> outputMap = new HashMap<>();
 
-        // 正则匹配 "xxx数字.(in|out)"
-        Pattern pattern = Pattern.compile("(.+?\\d+)\\.(in|out)$");
+        // 正则匹配 "xxx数字字母混合.(in|out)"
+        Pattern pattern = Pattern.compile("(.+?[\\w\\d]+)\\.(in|out)$");
 
         for (String filePath : savedFiles) {
             Matcher matcher = pattern.matcher(filePath);
             if (matcher.find()) {
-                // 提取 "xxx数字"
+                // 提取 "xxx数字字母混合"
                 String baseName = matcher.group(1);
                 // in 或 out
                 String fType = matcher.group(2);

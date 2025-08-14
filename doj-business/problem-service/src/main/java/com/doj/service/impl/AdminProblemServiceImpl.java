@@ -104,7 +104,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
     @Override
     @Transactional
-    public String createProblem(AdminCreateProblemDTO problem) {
+    public String createProblem(AdminCreateProblemDTO problem) throws APIException {
         // 题目DisplayId查询
         LambdaQueryWrapper<Problem> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Problem::getTitle, problem.getTitle());

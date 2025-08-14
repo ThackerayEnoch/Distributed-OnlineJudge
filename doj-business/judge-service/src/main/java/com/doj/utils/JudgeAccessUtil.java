@@ -41,10 +41,6 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class JudgeAccessUtil {
-    private final ContestMapper contestMapper;
-    private final ProblemMapper problemMapper;
-    private final ContestUserMapper contestUserMapper;
-    private final GroupUserMapper groupUserMapper;
     private final ProblemCacheService problemCacheService;
 
     public void validateSubmissionInfo(SubmitJudgeDTO judgeDto) {
@@ -77,14 +73,14 @@ public class JudgeAccessUtil {
         // 比赛时间校验
         if (ObjectUtils.isNotEmpty(judgeDto.getCid()) && judgeDto.getCid() != 0) {
             Contest contest = problemCacheService.contestTimeCache(judgeDto.getCid());
-            if(ObjectUtils.isEmpty(contest)){
+            if (ObjectUtils.isEmpty(contest)) {
                 throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
             }
             long currentTime = System.currentTimeMillis();
-            if(contest.getStartTime().after(new Date(currentTime))){
+            if (contest.getStartTime().after(new Date(currentTime))) {
                 throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
             }
-            if(contest.getEndTime().before(new Date(currentTime))){
+            if (contest.getEndTime().before(new Date(currentTime))) {
                 throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
             }
         }
@@ -92,12 +88,10 @@ public class JudgeAccessUtil {
         List<Integer> lids = problemCacheService.getLanguages(judgeDto.getPid(), judgeDto.getCid());
         Integer languageId = LanguageNumberConstants.NAME_ID_MAP.get(judgeDto.getLanguage());
         if (ObjectUtils.isEmpty(languageId) || !lids.contains(languageId)) {
-            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "比赛不支持该语言");
+            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "该题目或比赛不支持此语言");
         }
         // 题目权限校验，隐藏题目不支持普通用户提交，OI模式和特判和交互正在开发中，不支持提交
-        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode)
-                .eq(Problem::getId, judgeDto.getPid()));
+        Problem problem = problemCacheService.problemPermissionCache(judgeDto.getPid());
         if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "隐藏题目不支持提交");
         }
@@ -107,6 +101,10 @@ public class JudgeAccessUtil {
         }
         if (Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_SPJ) || Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_INTERACTIVE)) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "特判和交互判题正在开发中，暂不支持提交");
+        }
+        // 题目是否含有评测文件
+        if(!problemCacheService.problemExistTestCase(judgeDto.getPid())) {
+            throw new APIException(ProblemEnum.PROBLEM_NOT_EXIST_TEST_CASE, "题目没有评测文件，无法提交");
         }
     }
 }

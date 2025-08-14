@@ -1,23 +1,19 @@
 package com.doj.service.impl;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.file.FileWriter;
 import cn.hutool.core.lang.Pair;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.XmlUtil;
-import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.constant.Constants;
 import com.doj.constant.FileConstants;
 import com.doj.domain.Language;
 import com.doj.domain.Problem;
-import com.doj.domain.ProblemCase;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.ProblemMapper;
 import com.doj.pojo.dao.LanguageMapperService;
-import com.doj.pojo.dao.ProblemLanguageEntityMapper;
 import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
 import com.doj.pojo.dto.AdminCreateProblemDTO;
 import com.doj.pojo.dto.AdminCreateProblemSampleDTO;
@@ -25,15 +21,13 @@ import com.doj.pojo.vo.ProblemImportResultVO;
 import com.doj.service.AdminProblemService;
 import com.doj.service.AdminTagService;
 import com.doj.service.AdminTestCaseService;
-import com.doj.service.TagService;
 import com.doj.util.AuthUtils;
-import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
-import org.springframework.util.StringUtils;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -55,27 +49,16 @@ import java.util.*;
  */
 @Slf4j
 @Service
-@Transactional
 @RequiredArgsConstructor
 public class ImportFpsProblemManager {
     private final AdminProblemService adminProblemService;
-    private final AdminTagService adminTagService;
     private final AdminTestCaseService adminTestCaseService;
+    private final AdminTagService adminTagService;
     private final ProblemMapper problemMapper;
     private final LanguageMapperService languageMapperService;
 
     private final static List<String> TIME_UNITS = Arrays.asList("ms", "s");
     private final static List<String> MEMORY_UNITS = Arrays.asList("kb", "mb");
-    private static final Map<String, String> FPS_MAPHOJ = new HashMap<String, String>() {
-        {
-            put("Python", "Python3");
-            put("Go", "Golang");
-            put("C", "C");
-            put("C++", "C++");
-            put("Java", "Java");
-            put("C#", "C#");
-        }
-    };
 
     /**
      * zip文件导入题目 仅超级管理员可操作
@@ -106,36 +89,49 @@ public class ImportFpsProblemManager {
         } else {
             List<ProblemImportResultVO> resultVOList = new ArrayList<>();
             for (AdminCreateProblemDTO problemDto : problemDTOList) {
-                StringBuilder sb = new StringBuilder();
-                try {
-                    String displayId = adminProblemService.createProblem(problemDto);
-                    Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                            .eq(Problem::getDisplayId, displayId)
-                            .select(Problem::getId));
-                    if (problem == null) {
-                        sb.append("不应存在的题目创建异常，请联系管理员处理！");
-                        continue;
-                    }
-                    // 保存测试样例
-                    for (AdminCreateAndUpdateTestcaseDTO dto : problemDto.getProblemCases()) {
-                        dto.setPid(problem.getId());
-                        adminTestCaseService.createTestcase(dto);
-                    }
-                } catch (APIException e) {
-                    sb.append(e.getMessage());
-                } catch (Exception e) {
-                    log.error("", e);
-                    sb.append(e.getMessage());
-                }
-                ProblemImportResultVO resultVO = ProblemImportResultVO.builder()
-                        .title(problemDto.getTitle())
-                        .result(true)
-                        .message(null)
-                        .build();
-                resultVOList.add(resultVO);
+                resultVOList.add(importSingleProblem(problemDto));
             }
             return resultVOList;
         }
+    }
+
+    /**
+     * 导入单个题目，每个题目使用独立事务
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public ProblemImportResultVO importSingleProblem(AdminCreateProblemDTO problemDto) {
+        StringBuilder sb = new StringBuilder();
+        boolean success = false;
+
+        try {
+            String displayId = adminProblemService.createProblem(problemDto);
+            Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                    .eq(Problem::getDisplayId, displayId)
+                    .select(Problem::getId));
+            if (problem == null) {
+                sb.append("不应存在的题目创建异常，请联系管理员处理！");
+            } else {
+                // 保存测试样例
+                for (AdminCreateAndUpdateTestcaseDTO dto : problemDto.getProblemCases()) {
+                    dto.setPid(problem.getId());
+                    adminTestCaseService.createTestcase(dto);
+                }
+                success = true;
+                sb.append("题目导入成功");
+            }
+        } catch (APIException e) {
+            sb.append(e.getMessage());
+            log.warn("导入题目失败: {}, 错误: {}", problemDto.getTitle(), e.getMessage());
+        } catch (Exception e) {
+            sb.append("系统异常: ").append(e.getMessage());
+            log.error("导入题目异常: {}", problemDto.getTitle(), e);
+        }
+
+        return ProblemImportResultVO.builder()
+                .title(problemDto.getTitle())
+                .result(success)
+                .message(sb.toString())
+                .build();
     }
 
     private List<Pair<AdminCreateProblemDTO, String>> parseFps(InputStream inputStream, Long uid) throws APIException {
@@ -194,8 +190,8 @@ public class ImportFpsProblemManager {
                 byte[] decode = Base64.getDecoder().decode(base64);
                 String fileName = IdUtil.fastSimpleUUID() + "." + split[split.length - 1];
 
-                FileUtil.writeBytes(decode, FileConstants.MARKDOWN_FILE_BASE_PATH + File.separator + fileName);
-                srcMapUrl.put(src, FileConstants.PROBLEM_FILE_BASE_PATH + File.separator + fileName);
+                FileUtil.writeBytes(decode, FileConstants.BASE_FOLDER_PATH + FileConstants.PROBLEM_FILE_BASE_PATH + File.separator + fileName);
+                srcMapUrl.put(src, FileConstants.PROBLEM_IMAGE_PREFIX_URL + "/" + fileName);
             }
 
             Element descriptionElement = XmlUtil.getElement(item, "description");
@@ -251,6 +247,7 @@ public class ImportFpsProblemManager {
                         .score(100)
                         .subtask(0)
                         .build();
+                samples.add(sample);
             }
             // 设置到problem对象中
             problem.setSamples(samples);
@@ -293,9 +290,19 @@ public class ImportFpsProblemManager {
                 problemCases.add(problemCase);
             }
             if (problemCases.isEmpty()) {
-                sb.append("警告：未成功导入测试用例，请检查xml文件或进入题目测试点管理处导入测试点压缩包！");
+                sb.append("警告：未成功导入测试用例，请检查xml文件或进入题目测试点管理���导入测试点压缩包！");
             }
             problem.setProblemCases(problemCases);
+            // Source -> Tag
+            Element sourceElement = XmlUtil.getElement(item, "source");
+            String source = sourceElement.getTextContent();
+            if (source != null && !source.isEmpty()) {
+                // 尝试将source转换为标签
+                List<Long> tagIds = adminTagService.importConvertTags(List.of(source.split(" ")));
+                if (!tagIds.isEmpty()) {
+                    problem.setTags(tagIds);
+                }
+            }
             String mode = Constants.JudgeMode.DEFAULT.getMode();
             if (problem.getSpjLanguage() != null) {
                 mode = Constants.JudgeMode.SPJ.getMode();

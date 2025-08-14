@@ -10,6 +10,7 @@ import com.doj.exception.APIException;
 import com.doj.mapper.LabelsMapper;
 import com.doj.mapper.ProblemMapper;
 import com.doj.mapper.ProblemTagMapper;
+import com.doj.pojo.dao.LabelsMapperService;
 import com.doj.pojo.dao.ProblemTagCacheService;
 import com.doj.pojo.dto.AdminCreateAndUpdateTagDTO;
 import com.doj.pojo.vo.TagVO;
@@ -19,7 +20,8 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 描述
@@ -33,9 +35,38 @@ import java.util.List;
 public class AdminTagServiceImpl implements AdminTagService {
 
     private final LabelsMapper labelsMapper;
+    private final LabelsMapperService labelsMapperService;
     private final ProblemTagMapper problemTagMapper;
     private final ProblemMapper problemMapper;
     private final ProblemTagCacheService problemTagCacheService;
+
+    // 济南大学主题色板（包含UJN蓝）
+    private static final String[] COLOR_PALETTE = {
+        "#8b5cf6",  // 深紫
+        "#6366f1",  // 靛蓝
+        "#d946ef",  // 紫红
+        "#a855f7",  // 学士服紫
+        "#ef4444",  // 警戒红
+        "#64748b",  // 石板灰
+        "#f472b6",  // 粉红
+        "#14b8a6",  // 蓝绿
+        "#06b6d4",  // 青色
+        "#10b981",  // 翡翠绿
+        "#22c55e",  // 成功绿
+        "#0ea5e9",  // 天空蓝
+        "#f59e0b",  // 琥珀黄
+        "#eab308",  // 黄金黄
+        "#84cc16"   // 酸橙绿
+    };
+
+    private final Random random = new Random();
+
+    /**
+     * 随机获取一个颜色
+     */
+    private String getRandomColor() {
+        return COLOR_PALETTE[random.nextInt(COLOR_PALETTE.length)];
+    }
 
     @Override
     public List<TagVO> getTags(String content) {
@@ -119,6 +150,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                 .map(tagId -> ProblemTag.builder()
                         .problemId(id)
                         .labelId(tagId)
+                        .createTime(new Date())
                         .build())
                 .toList();
         problemTagCacheService.saveBatch(problemTags);
@@ -168,5 +200,83 @@ public class AdminTagServiceImpl implements AdminTagService {
                 .eq(ProblemTag::getProblemId, id)
                 .eq(ProblemTag::getLabelId, lid));
         return "删除成功";
+    }
+
+    @Override
+    public List<Long> importConvertTags(List<String> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return List.of();
+        }
+
+        // 去重输入标签并去除前后空格
+        List<String> distinctTags = tags.stream()
+                .map(String::trim)
+                .filter(tag -> !tag.isEmpty())
+                .distinct()
+                .toList();
+
+        if (distinctTags.isEmpty()) {
+            return List.of();
+        }
+
+        // 查询已存在的标签
+        List<Labels> existingLabels = labelsMapper.selectList(new LambdaQueryWrapper<Labels>()
+                .in(Labels::getName, distinctTags)
+                .select(Labels::getId, Labels::getName));
+
+        // 使用Set提高查找性能，存储时也去除空格
+        Set<String> existingNames = existingLabels.stream()
+                .map(Labels::getName)
+                .map(String::trim)
+                .collect(Collectors.toSet());
+
+        List<Long> allIds = new ArrayList<>(existingLabels.stream()
+                .map(Labels::getId)
+                .toList());
+
+        // 筛选出需要创建的新标签，对比时去除前后空格
+        List<String> newTags = distinctTags.stream()
+                .filter(tag -> !existingNames.contains(tag.trim()))
+                .toList();
+
+        // 如果有新标签需要创建
+        if (!newTags.isEmpty()) {
+            List<Labels> newLabels = newTags.stream()
+                    .map(tag -> Labels.builder()
+                            .name(tag.trim())
+                            .color(getRandomColor())
+                            .build())
+                    .toList();
+
+            // 批量插入新标签
+            try {
+                labelsMapperService.saveBatch(newLabels);
+                // 查询新插入标签的ID
+                allIds.addAll(newLabels.stream()
+                        .map(Labels::getId)
+                        .toList());
+            } catch (Exception e) {
+                // 如果批量插入失败，回退到单个插入
+                for (String tagName : newTags) {
+                    try {
+                        Labels label = Labels.builder()
+                                .name(tagName.trim())
+                                .color(getRandomColor())
+                                .build();
+                        labelsMapper.insert(label);
+                        allIds.add(label.getId());
+                    } catch (DuplicateKeyException ex) {
+                        // 并发情况下标签可能已被其他线程创建，查询获取ID
+                        Labels existingLabel = labelsMapper.selectOne(new LambdaQueryWrapper<Labels>()
+                                .eq(Labels::getName, tagName.trim()));
+                        if (existingLabel != null) {
+                            allIds.add(existingLabel.getId());
+                        }
+                    }
+                }
+            }
+        }
+
+        return allIds;
     }
 }

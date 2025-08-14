@@ -17,7 +17,7 @@ public interface FileConstants {
 
     String PROBLEM_TESTCASE_FOLDER_PREFIX = "problem_";
 
-    String MARKDOWN_FILE_BASE_PATH = BASE_FOLDER_PATH + "file" + File.separator + "markdown";
+    String PROBLEM_IMAGE_PREFIX_URL = "/api/p/problem/upload";
     String TMP_FILE_BASE_PATH = BASE_FOLDER_PATH + "file" + File.separator + "tmp";
 
     String ISSUE_FILE_BASE_PATH = "issue" + File.separator + "file";

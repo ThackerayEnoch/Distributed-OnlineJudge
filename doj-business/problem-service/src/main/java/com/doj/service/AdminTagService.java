@@ -22,4 +22,6 @@ public interface AdminTagService {
     String updateTagToProblem(Long id, List<Long> tagIds);
 
     String deleteTagToProblem(Long id, Long lid);
+
+    List<Long> importConvertTags(List<String> tags);
 }

@@ -6,10 +6,8 @@ import com.doj.service.ProblemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 
 /**
@@ -20,7 +18,6 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@Transactional
 @RequiredArgsConstructor
 public class ImportProblemServiceImpl implements ImportProblemService {
 
@@ -29,7 +26,6 @@ public class ImportProblemServiceImpl implements ImportProblemService {
     @Override
     public List<ProblemImportResultVO> importFPSProblem(MultipartFile file) {
         return importFpsProblemManager.importFPSProblem(file);
-
     }
 
     @Override

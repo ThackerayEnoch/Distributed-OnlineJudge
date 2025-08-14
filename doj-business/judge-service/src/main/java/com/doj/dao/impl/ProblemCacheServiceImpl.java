@@ -1,15 +1,15 @@
 package com.doj.dao.impl;
 
+import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.doj.constant.ContestConstants;
+import com.doj.constant.FileConstants;
 import com.doj.dao.ProblemCacheService;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
-import com.doj.pojo.domain.Contest;
-import com.doj.pojo.domain.ContestProblem;
-import com.doj.pojo.domain.ContestUser;
+import com.doj.pojo.domain.*;
 import com.doj.pojo.mapper.*;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
@@ -32,14 +32,19 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ContestMapper contestMapper;
     private final ContestUserMapper contestUserMapper;
     private final ProblemLanguageMapper problemLanguageMapper;
+    private final ProblemMapper problemMapper;
     private final ContestLanguageMapper contestLanguageMapper;
     private final GroupUserMapper groupUserMapper;
+    private final ProblemCaseMapper problemCaseMapper;
 
     @Override
     @Cacheable(value = "submitUserAccessCheck", key = "#contestId + ':' + #problemId + ':' + #userId")
     public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
         Set<String> perms = AuthUtils.getLoginUserPerms();
         Pair<Boolean, APIException> pair = new Pair<>(true, null);
+        if (perms != null && !perms.contains("contest:view:all")) {
+            return pair;
+        }
         if (!ObjectUtils.isEmpty(contestId) && contestId != 0) {
             // 比赛非可见
             Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
@@ -60,12 +65,12 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                     .eq(ContestUser::getContestId, contestId)
                     .eq(ContestUser::getUserId, userId));
             boolean groupExist = groupUserMapper.exist(contestId, userId);
-            if (!userExist && !groupExist && !perms.contains("contest:view:all")) {
+            if (!userExist && !groupExist) {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
             }
         } else {
             // 题目被即将开始的或进行中比赛使用
-            if (contestProblemMapper.isUsed(problemId) && !perms.contains("contest:view:all")) {
+            if (contestProblemMapper.isUsed(problemId)) {
                 return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED));
             }
         }
@@ -101,12 +106,41 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         }
         return new Pair<>(true, null);
     }
+
+    @Override
+    @Cacheable(value = "problemPermissionCache", key = "#problemId")
+    public Problem problemPermissionCache(Long problemId) {
+        return problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode)
+                .eq(Problem::getId, problemId));
+    }
+
+    @Override
+    @Cacheable(value = "problemExistTestCase", key = "#problemId")
+    public Boolean problemExistTestCase(Long problemId) {
+        // 检查数据库中的测试用例数量
+        Long testCaseCount = problemCaseMapper.selectCount(
+                new LambdaQueryWrapper<ProblemCase>().eq(ProblemCase::getPid, problemId)
+        );
+
+        // 检查文件系统中的测试用例文件数量
+        String testCasePath = FileConstants.TESTCASE_FOLDER_PATH + FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX + problemId;
+        int fileCount = 0;
+        if (FileUtil.exist(testCasePath) && FileUtil.isDirectory(testCasePath)) {
+            // 获取目录下所有文件的数量（不包括子目录）
+            fileCount = FileUtil.listFileNames(testCasePath).size();
+        }
+
+        // 数据库有记录或文件系统中有文件都认为存在测试用例
+        return testCaseCount > 0 && fileCount > 0;
+    }
+
     @Override
     @Cacheable(value = "contestTimeCache", key = "#contestId")
-    public Contest contestTimeCache(Long contestId){
+    public Contest contestTimeCache(Long contestId) {
         return contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
                 .eq(Contest::getId, contestId)
-                .select(Contest::getStartTime,Contest::getEndTime));
+                .select(Contest::getStartTime, Contest::getEndTime));
     }
 
     @Override

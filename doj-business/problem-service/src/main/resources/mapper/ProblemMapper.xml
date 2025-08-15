@@ -186,13 +186,14 @@
                p.is_remove_end_blank,
                p.user_extra_file,
                p.open_case_result,
+               p.created_user,
                p.modified_user,
                u.nickname,
                p.create_time,
                p.update_time
         FROM problem p
                  LEFT JOIN user_info as u
-                           ON p.modified_user = u.id
+                           ON p.created_user = u.id
         WHERE p.id = #{id}
     </select>
 

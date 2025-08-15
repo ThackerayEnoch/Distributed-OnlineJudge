@@ -1,13 +1,12 @@
 package com.doj.controller;
 
+import com.doj.pojo.dto.ImportRemoteProblemDTO;
 import com.doj.pojo.vo.ProblemImportResultVO;
 import com.doj.service.ImportProblemService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
@@ -24,6 +23,12 @@ import java.util.List;
 public class ImportProblemController {
 
     private final ImportProblemService importProblemService;
+
+    @PostMapping("/admin/problem/import-remote")
+    @PreAuthorize("hasAuthority('problem:create')")
+    public List<ProblemImportResultVO> importRemote(@Valid @RequestBody List<ImportRemoteProblemDTO> data){
+        return importProblemService.importRemoteProblem(data);
+    }
 
     /**
      * 导入FPS格式题目

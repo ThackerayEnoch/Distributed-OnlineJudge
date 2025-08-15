@@ -101,6 +101,8 @@ public class ProblemVO {
      * 最新修改题目的用户(uid)
      */
     private Integer modifiedUser;
+
+    private Integer createdUser;
     /**
      * 竞赛下允许提交语言
      */

@@ -1,0 +1,80 @@
+package com.doj.strategy.impl;
+
+import cn.hutool.core.util.ReUtil;
+import com.alibaba.fastjson2.JSONObject;
+import com.doj.constant.ProblemConstants;
+import com.doj.constant.ProblemSourceConstants;
+import com.doj.constant.RemoteOJConstants;
+import com.doj.domain.Problem;
+import com.doj.pojo.bo.RemoteProblemInfoBO;
+import com.doj.strategy.ProblemStrategy;
+import com.doj.util.AuthUtils;
+import com.doj.util.JsoupUtils;
+import org.jsoup.Connection;
+import org.jsoup.nodes.Document;
+import org.springframework.util.Assert;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Date;
+
+/**
+ * @author ThackerayEnoch
+ * @since 2025/8/14 22:43
+ */
+public class HDUProblemStrategy extends ProblemStrategy {
+    public static final String JUDGE_NAME = "HDU";
+    public static final String HOST = "http://acm.hdu.edu.cn";
+    public static final String PROBLEM_URL = "/showproblem.php?pid=%s";
+
+    /**
+     * @param problemId String的原因是因为某些题库题号不是纯数字
+     * @return 返回Problem对象
+     */
+    @Override
+    public RemoteProblemInfoBO getProblemInfo(String problemId, Long uid) throws Exception {
+        // 验证题号是否符合规范
+        Assert.isTrue(problemId.matches("[1-9]\\d*"), "HDU题号格式错误！");
+        Problem info = new Problem();
+        String url = HOST + String.format(PROBLEM_URL, problemId);
+        Connection connection = JsoupUtils.getConnectionFromUrl(url, null, null);
+        Document document = JsoupUtils.getDocument(connection, null);
+        String html = document.html();
+        info.setDisplayId(JUDGE_NAME + "-" + problemId);
+        info.setTitle(ReUtil.get("color:#1A5CC8\">([\\s\\S]*?)</h1>", html, 1).trim());
+        info.setTimeLimit(Integer.parseInt(ReUtil.get("(\\d*) MS", html, 1)));
+        info.setMemoryLimit(Integer.parseInt(ReUtil.get("/(\\d*) K", html, 1)) / 1024);
+        info.setDescription(ReUtil.get(">Problem Description</div> <div class=.*?>([\\s\\S]*?)</div>", html, 1)
+                .replaceAll("src=\"[./]*", "src=\"" + HOST + "/"));
+        info.setInput(ReUtil.get(">Input</div> <div class=.*?>([\\s\\S]*?)</div>", html, 1));
+        info.setOutput(ReUtil.get(">Output</div> <div class=.*?>([\\s\\S]*?)</div>", html, 1));
+        JSONObject inputJson = new JSONObject();
+        JSONObject outputJson = new JSONObject();
+        inputJson.put("0", ReUtil.get(">Sample Input</div><div .*?,monospace;\">([\\s\\S]*?)</div></pre>", html, 1));
+        outputJson.put("0", ReUtil.get(">Sample Output</div><div .*?,monospace;\">([\\s\\S]*?)</div></pre>", html, 1));
+        info.setInputExamples(inputJson.toJSONString());
+        info.setOutputExamples(outputJson.toJSONString());
+        info.setHint(ReUtil.get(">Hint</div>[\\s\\S]*?<div[^>]*>([\\s\\S]*?)</div>", html, 1));
+        info.setIsRemote(true);
+        info.setSource(ProblemSourceConstants.HDU);
+
+        info.setType(ProblemConstants.PROBLEM_TYPE_ACM)
+                .setAuth(ProblemConstants.PROBLEM_AUTH_PUBLIC)
+                .setJudgeMode(ProblemConstants.PROBLEM_JUDGE_MODE_DEFAULT)
+                .setJudgeCaseMode(ProblemConstants.PROBLEM_JUDGE_CASE_MODE_ERGODIC_WITHOUT_ERROR)
+                .setCreatedUser(uid)
+                .setModifiedUser(uid)
+                .setOpenCaseResult(false)
+                .setIsRemoveEndBlank(false)
+                .setIsGroup(false)
+                .setIsRemote(true)
+                .setCreateTime(new Date())
+                .setUpdateTime(new Date())
+                .setDifficulty(1);
+
+        return new RemoteProblemInfoBO()
+                .setProblem(info)
+                .setTagList(Arrays.asList("HDU", "远程判题"))
+                .setRemoteOJ(RemoteOJConstants.HDU);
+    }
+}

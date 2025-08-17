@@ -2,6 +2,8 @@ package com.doj.pojo.vo;
 
 import lombok.Data;
 
+import java.io.Serializable;
+
 /**
  * 描述
  *
@@ -9,7 +11,7 @@ import lombok.Data;
  * @since 2025/7/26 21:51
  */
 @Data
-public class ContestListVO {
+public class ContestListVO implements Serializable {
     private Long id;
     private Long uid;
     private String nickname;

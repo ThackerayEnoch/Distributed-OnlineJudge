@@ -13,6 +13,7 @@ import static com.doj.constant.LanguageConstants.*;
  */
 public class LanguageNumberConstants {
     public static Map<String, Integer> NAME_ID_MAP = new HashMap<>();
+    public static Map<String, Integer> REMOTE_NAME_ID_MAP = new HashMap<>();
 
     static {
         NAME_ID_MAP.put(C, 1);
@@ -23,5 +24,12 @@ public class LanguageNumberConstants {
         NAME_ID_MAP.put(CPP_17_WITH_O2, 6);
         NAME_ID_MAP.put(JAVA, 9);
         NAME_ID_MAP.put(PYTHON3, 10);
+        REMOTE_NAME_ID_MAP.put(HDU_GCC, 19);
+        REMOTE_NAME_ID_MAP.put(HDU_GPP, 20);
+        REMOTE_NAME_ID_MAP.put(HDU_CPP, 21);
+        REMOTE_NAME_ID_MAP.put(HDU_C, 22);
+        REMOTE_NAME_ID_MAP.put(HDU_PASCAL, 23);
+        REMOTE_NAME_ID_MAP.put(HDU_JAVA, 24);
+        REMOTE_NAME_ID_MAP.put(HDU_CSHARP, 25);
     }
 }

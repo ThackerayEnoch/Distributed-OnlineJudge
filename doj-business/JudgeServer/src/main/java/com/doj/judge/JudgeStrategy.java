@@ -53,6 +53,9 @@ public class JudgeStrategy {
         // 编译好的临时代码文件id
         String userFileId = null;
         try {
+            if(problem == null) {
+                throw new SystemError("Problem is null", "", "");
+            }
             // 对用户源代码进行编译 获取tmpfs中的fileId
             LanguageConfig languageConfig = languageConfigLoader.getLanguageConfigByName(judge.getLanguage());
             // 有的语言可能不支持编译, 目前有js、php不支持编译

@@ -55,10 +55,7 @@ public class StatusServiceImpl implements StatusService {
         Set<String> perms= AuthUtils.getLoginUserPerms();
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
         if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())&&!perms.contains("judge:view:all")) {
-            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
-            if (!check.getKey()) {
-                throw check.getValue();
-            }
+            problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
         }
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
         Long id = statusListDTO.getUserId();
@@ -109,10 +106,7 @@ public class StatusServiceImpl implements StatusService {
         Long uid = AuthUtils.getLoginUserId();
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
         if (ObjectUtils.isNotEmpty(statusListDTO.getContestId())) {
-            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
-            if (!check.getKey()) {
-                throw check.getValue();
-            }
+            problemCacheService.contestAccessCheck(statusListDTO.getContestId(), uid);
         }
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("judge:view:all");
         Long id = statusListDTO.getUserId();
@@ -149,10 +143,7 @@ public class StatusServiceImpl implements StatusService {
         StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
         // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
         if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() != 0) {
-            Pair<Boolean, APIException> check = problemCacheService.contestAccessCheck(judge.getCId(), uid);
-            if (!check.getKey()) {
-                throw check.getValue();
-            }
+            problemCacheService.contestAccessCheck(judge.getCId(), uid);
         }else{
             // 题目被即将开始的或进行中比赛使用
             if (contestProblemMapper.isUsed(judge.getPId()) && !perms.contains("contest:view:all")) {

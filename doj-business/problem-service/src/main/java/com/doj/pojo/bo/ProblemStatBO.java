@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
+
 /**
  * 描述
  *
@@ -15,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class ProblemStatBO {
+public class ProblemStatBO implements Serializable {
     private Integer totalSubmission;
     private Integer solvedCount;
     private Boolean isSolved;

@@ -6,6 +6,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.doj.cache.CacheService;
 import com.doj.constant.*;
 import com.doj.dao.JudgeEntityService;
 import com.doj.dao.UserInfoEntityService;
@@ -62,6 +63,7 @@ public class JudgeServiceImpl implements JudgeService {
     private final ContestRecordMapper contestRecordMapper;
     private final ContestProblemMapper contestProblemMapper;
     private final JudgeCaseMapper judgeCaseMapper;
+    private final CacheService cacheService;
     @Value("${judge.token}")
     private String judgeToken;
 
@@ -73,9 +75,7 @@ public class JudgeServiceImpl implements JudgeService {
         // 获取用户ID
         Long uid = AuthUtils.getLoginUserId();
         // 数据库查询用户信息和获取请求Request
-        UserInfo userInfo = userInfoEntityService.getBaseMapper().selectOne(new LambdaQueryWrapper<UserInfo>()
-                .select(UserInfo::getNickname)
-                .eq(UserInfo::getId, uid));
+        String nickname = cacheService.getUserNickname(uid);
         // 构建Judge实体
         Judge judge = new Judge()
                 .setPId(judgeDto.getPid())
@@ -83,7 +83,7 @@ public class JudgeServiceImpl implements JudgeService {
                 .setCid(judgeDto.getCid())
                 .setGid(judgeDto.getGid())
                 .setDisplayPid("P" + judgeDto.getPid())
-                .setNickname(userInfo.getNickname())
+                .setNickname(nickname)
                 .setStatus(Constants.Judge.STATUS_PENDING.getStatus())
                 .setShare(false)
                 .setIsRejudge(false)
@@ -118,19 +118,12 @@ public class JudgeServiceImpl implements JudgeService {
     }
 
     public void initContestRecord(Judge judge) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                .select(Contest::getStartTime)
-                .eq(Contest::getId, judge.getCid()));
-        ContestProblem contestProblem = contestProblemMapper.selectOne(new LambdaQueryWrapper<ContestProblem>()
-                .select(ContestProblem::getDisplayId)
-                .eq(ContestProblem::getContestId, judge.getCid())
-                .eq(ContestProblem::getProblemId, judge.getPId()));
-        long time = DateUtil.between(contest.getStartTime(), judge.getCreateTime(), DateUnit.SECOND);
+        long time = DateUtil.between(cacheService.getStartTime(judge.getCid()), judge.getCreateTime(), DateUnit.SECOND);
         ContestRecord contestRecord = ContestRecord.builder()
                 .contestId(judge.getCid())
                 .problemId(judge.getPId())
                 .userId(judge.getUId())
-                .cpid(contestProblem.getDisplayId())
+                .cpid(cacheService.getProblemInContestDisplayId(judge.getCid(), judge.getPId()))
                 .submitId(judge.getSubmitId())
                 .displayId(judge.getDisplayPid())
                 .nickname(judge.getNickname())

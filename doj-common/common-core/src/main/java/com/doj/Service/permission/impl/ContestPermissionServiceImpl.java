@@ -1,6 +1,7 @@
 package com.doj.Service.permission.impl;
 
 import com.doj.Service.permission.ContestPermissionService;
+import com.doj.Service.permission.PermExtraCacheService;
 import com.doj.domain.PermContest;
 import com.doj.domain.PermUser;
 import com.doj.enums.impl.CommonStatusEnum;
@@ -11,8 +12,13 @@ import com.doj.model.PermissionResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+
+import java.util.Date;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author ThackerayEnoch
@@ -25,6 +31,9 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
 
     private final PermissionMapper permissionMapper;
 
+    private final RedissonClient redissonClient;
+    private final PermExtraCacheService permExtraCacheService;
+
     /**
      * 判断用户是否有比赛访问权限
      *
@@ -33,18 +42,36 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
      * @return 是否有访问权限
      */
     @Override
-    @Cacheable(value = "contestAccess", key = "#contestId + '_' + #userId")
+    @Cacheable(value = "contestAccessPerm", key = "#contestId + '_' + #userId")
     public PermissionResult hasContestAccess(Long userId, Long contestId) {
-        PermissionResult result = new PermissionResult();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
-            return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+        String lockKey = "lock:contestAccess:" + contestId + ":" + userId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 2 秒，锁 TTL 5 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    PermissionResult result = new PermissionResult();
+                    if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
+                        return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+                    }
+                    PermUser user = permissionMapper.loadUserAccess(userId, contestId);
+                    result.setHasAccess(user.hasAccess());
+                    if (!user.hasAccess()) {
+                        result.setException(new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "禁止访问!"));
+                    }
+                    return result;
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestAccess锁超时: contestId={}, userId={}", contestId, userId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestAccess锁超时: contestId=" + contestId + ", userId=" + userId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取contestAccess锁被中断: contestId={}, userId={}", contestId, userId, e);
+            return new PermissionResult().setException(new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestAccess锁被中断: contestId=" + contestId + ", userId=" + userId));
         }
-        PermUser user = permissionMapper.loadUserAccess(userId, contestId);
-        result.setHasAccess(user.hasAccess());
-        if (!user.hasAccess()) {
-            result.setException(new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "禁止访问!"));
-        }
-        return result;
     }
 
     /**
@@ -55,24 +82,41 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
      * @return 是否有管理员权限
      */
     @Override
-    @Cacheable(value = "contestAdminAccess", key = "#contestId + '_' + #userId")
+    @Cacheable(value = "contestCreatorOrCollaboratorPerm", key = "#contestId + '_' + #userId")
     public PermissionResult isContestCreatorOrCollaborator(Long userId, Long contestId) {
-        PermissionResult result = new PermissionResult();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
-            return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+        String lockKey = "lock:contestCreatorOrCollaboratorPerm:" + contestId + ":" + userId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 2 秒，锁 TTL 5 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    PermissionResult result = new PermissionResult();
+                    if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
+                        return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+                    }
+                    if (!permissionMapper.isCreatorOrCollaborator(contestId, userId)) {
+                        result.setHasAccess(false);
+                        result.setException(new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "禁止访问!"));
+                        return result;
+                    }
+                    return result.setHasAccess(true);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取isContestCreatorOrCollaborator锁超时: contestId={}, userId={}", contestId, userId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取isContestCreatorOrCollaborator锁超时: contestId=" + contestId + ", userId=" + userId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取isContestCreatorOrCollaborator锁被中断: contestId={}, userId={}", contestId, userId, e);
+            return new PermissionResult().setException(new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取isContestCreatorOrCollaborators锁被中断: contestId=" + contestId + ", userId=" + userId));
         }
-        if (!permissionMapper.isCreatorOrCollaborator(contestId, userId)) {
-            result.setHasAccess(false);
-            result.setException(new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "禁止访问!"));
-            return result;
-        }
-        return result.setHasAccess(true);
     }
 
     /**
      * 判断比赛是否在比赛时间内
      *
-     * @param userId    用户ID, 特殊用户如创建者,协助者,高阶管理员可直接访问。
      * @param contestId 比赛ID
      * @return 是否在比赛时间内
      */
@@ -82,7 +126,13 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
         if (ObjectUtils.isEmpty(contestId)) {
             return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
         }
-        if (!permissionMapper.contestTimeCheck(contestId)) {
+        Date startTime = permExtraCacheService.getContestStartTime(contestId);
+        if (ObjectUtils.isEmpty(startTime)) {
+            result.setHasAccess(false);
+            result.setException(new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
+            return result;
+        }
+        if (startTime.after(new Date())) {
             result.setHasAccess(false);
             result.setException(new APIException(ContestStatusEnum.CONTEST_NOT_START));
             return result;
@@ -99,16 +149,34 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
     @Override
     @Cacheable(value = "contestIsHide", key = "#contestId")
     public PermissionResult isContestHide(Long contestId) {
-        PermissionResult result = new PermissionResult();
-        if (ObjectUtils.isEmpty(contestId)) {
-            return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+        String lockKey = "lock:contestIsHide:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 2 秒，锁 TTL 5 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    PermissionResult result = new PermissionResult();
+                    if (ObjectUtils.isEmpty(contestId)) {
+                        return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
+                    }
+                    PermContest contest = permissionMapper.loadContestAccess(contestId);
+                    if (ObjectUtils.isEmpty(contest) || contest.getVisible() != 1) {
+                        result.setHasAccess(false);
+                        result.setException(new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
+                        return result;
+                    }
+                    return result.setHasAccess(true);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取isContestHide锁超时: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取isContestHide锁超时: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取isContestHide锁被中断: contestId={}", contestId, e);
+            return new PermissionResult().setException(new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取isContestHide锁被中断: contestId=" + contestId));
         }
-        PermContest contest = permissionMapper.loadContestAccess(contestId);
-        if (ObjectUtils.isEmpty(contest) || contest.getVisible() != 1) {
-            result.setHasAccess(false);
-            result.setException(new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
-            return result;
-        }
-        return result.setHasAccess(true);
     }
 }

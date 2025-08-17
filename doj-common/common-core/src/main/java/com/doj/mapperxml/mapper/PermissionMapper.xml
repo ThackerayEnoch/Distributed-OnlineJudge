@@ -19,21 +19,12 @@
         WHERE id = #{contestId}
     </select>
 
-    <select id="isCreatorOrCollaborator" resultType="java.lang.Boolean">
-        SELECT IF(cu.contest_id IS NOT NULL, 1, 0) AS isCreatorOrCollaborator
-        FROM (SELECT #{contestId} AS contest_id, #{userId} AS user_id) AS input
-                 LEFT JOIN
-             contest_user cu ON cu.contest_id = input.contest_id AND cu.user_id = input.user_id
-                 LEFT JOIN
-             contest c ON c.id = input.contest_id
-                 LEFT JOIN
-             contest_collaborator cc ON cc.contest_id = input.contest_id AND cc.user_id = input.user_id;
-    </select>
 
-    <select id="contestTimeCheck" resultType="java.lang.Boolean">
-        SELECT IF(NOW() >= start_time, 1, 0)
-        FROM contest
-        WHERE id = #{contestId}
+        <select id="isCreatorOrCollaborator" resultType="java.lang.Boolean">
+                 SELECT IF(c.uid = #{userId} OR cc.user_id IS NOT NULL, 1, 0) AS isCreatorOrCollaborator
+                 FROM contest c
+                          LEFT JOIN contest_collaborator cc ON cc.contest_id = c.id AND cc.user_id = #{userId}
+                 WHERE c.id = #{contestId}
     </select>
 
     <select id="isProblemVisible" resultType="java.lang.Boolean">
@@ -42,12 +33,13 @@
         WHERE id = #{problemId}
     </select>
 
-    <select id="hasProblemUsed" resultType="java.lang.Boolean">
-        SELECT IF(EXISTS(SELECT 1
-                         FROM contest_problem cp
-                                  JOIN contest c ON cp.contest_id = c.id
-                         WHERE cp.problem_id = #{problemId}
-                           AND NOW() BETWEEN c.start_time AND c.end_time), 0, 1) AS hasProblemUsed
+    <select id="hasProblemUsed" resultType="java.lang.Long">
+        SELECT IFNULL((SELECT c.id
+                       FROM contest_problem cp
+                                JOIN contest c ON cp.contest_id = c.id
+                       WHERE cp.problem_id = #{problemId}
+                         AND c.end_time > NOW()
+                       LIMIT 1), -1) AS hasProblemUsed
         FROM dual;
     </select>
 
@@ -56,4 +48,10 @@
        FROM problem
        WHERE id = #{problemId}
    </select>
+
+    <select id="loadContestTime" resultType="java.util.Date">
+        SELECT start_time
+        FROM contest
+        WHERE id = #{contestId}
+    </select>
 </mapper>

@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.doj.cache.CacheService;
 import com.doj.common.entity.Judge;
 import com.doj.common.entity.Problem;
 import com.doj.common.exception.SystemError;
@@ -46,6 +47,8 @@ public class JudgeServiceImpl implements JudgeService {
 
     @Autowired
     private RemoteJudgeContext remoteJudgeContext;
+    @Autowired
+    private CacheService cacheService;
 
     @Override
     public void judge(Judge judge) {
@@ -72,28 +75,7 @@ public class JudgeServiceImpl implements JudgeService {
         }
 
         // 进行判题操作
-        QueryWrapper<Problem> problemQueryWrapper = new QueryWrapper<>();
-        problemQueryWrapper.select("id",
-                        "type",
-                        "io_score",
-                        "difficulty",
-                        "judge_mode",
-                        "judge_case_mode",
-                        "time_limit",
-                        "memory_limit",
-                        "stack_limit",
-                        "user_extra_file",
-                        "judge_extra_file",
-                        "case_version",
-                        "spj_code",
-                        "spj_language",
-                        "display_id",
-                        "is_remove_end_blank",
-                        "is_file_io",
-                        "io_read_file_name",
-                        "io_write_file_name")
-                .eq("id", judge.getPId());
-        Problem problem = problemEntityService.getOne(problemQueryWrapper);
+        Problem problem = cacheService.getProblemJudgeInfo(judge.getPId());
         Judge finalJudgeRes = judgeContext.Judge(problem, judge);
 
         // 更新该次提交

@@ -1,6 +1,8 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireProblemAccess;
 import org.springframework.core.io.Resource;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemStatVO;
@@ -56,6 +58,8 @@ public class ProblemController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/problem/{problemId}")
+    @RequireContestAccess(contestId = "#contestId")
+    @RequireProblemAccess(problemId = "#problemId")
     ProblemVO getProblemById(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
         return problemService.getProblemById(problemId,contestId);
     }
@@ -68,6 +72,8 @@ public class ProblemController {
      * @since 2025/3/2 22:25
      **/
     @GetMapping("/problem/{problemId}/statistics")
+    @RequireContestAccess(contestId = "#contestId")
+    @RequireProblemAccess(problemId = "#problemId")
     ProblemStatVO getProblemStatistics(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
         return problemService.getProblemStatistics(problemId,contestId);
     }

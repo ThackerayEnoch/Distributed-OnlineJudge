@@ -21,13 +21,17 @@ import com.doj.util.AuthUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Date;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * 作业列表API的实现
@@ -41,12 +45,13 @@ import java.util.Objects;
 @AllArgsConstructor
 public class ContestListServiceImpl implements ContestListService {
     private final ContestUserMapper contestUserMapper;
-    private ContestMapper contestMapper;
+    private final ContestMapper contestMapper;
+    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedissonClient redissonClient;
     private final ContestCacheMapperService contestCacheMapperService;
 
     @Override
     public List<ContestListVO> getContests(int currentPage, String type, String content) {
-        Long uid = AuthUtils.getLoginUserId();
         // 类型异常
         if (!"all".equals(type) && !"own".equals(type)) {
             throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
@@ -59,22 +64,52 @@ public class ContestListServiceImpl implements ContestListService {
         if (currentPage < 0) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "偏移量非法");
         }
+        Long uid = AuthUtils.getLoginUserId();
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
-        return contestMapper.getContestList(currentPage, 20, type, uid, content, isAdmin);
+        List<ContestListVO> staticData = contestCacheMapperService.searchContestListStaticCache(content, isAdmin);
+        List<ContestListVO> userSolveData = contestCacheMapperService.searchContestListUserDataCache(type, content, uid, currentPage, isAdmin);
+        // 将userSolveData转换为Map，提高查找效率
+        Map<Long, Integer> userSolveMap = userSolveData.stream()
+                .collect(Collectors.toMap(ContestListVO::getId, ContestListVO::getSolved));
+        // 单循环遍历staticData并填充solved数据
+        return staticData.stream()
+                .filter(contest -> userSolveMap.containsKey(contest.getId()))
+                .peek(contest -> contest.setSolved(userSolveMap.get(contest.getId())))
+                .collect(Collectors.toList());
     }
 
     @Override
+    @Cacheable(value = "contestListCount", key = "#type + #content")
     public Integer getContestListCount(String type, String content) {
-        Long uid = AuthUtils.getLoginUserId();
-        if (!"all".equals(type) && !"own".equals(type)) {
-            throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
+        String lockKey = "contestListCount:" + type + ":" + content;
+        // 使用Redisson分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    Long uid = AuthUtils.getLoginUserId();
+                    if (!"all".equals(type) && !"own".equals(type)) {
+                        throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
+                    }
+                    // 搜索文本超长
+                    if (content.length() > AppConstants.getMaxSearchLength()) {
+                        throw new APIException(CommonStatusEnum.BAD_REQUEST, "请求失败，搜索内容过长");
+                    }
+                    boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
+                    return contestMapper.getContestListCount(type, uid, content, isAdmin);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestListCount锁失败: contestId={}, problemId={}", type, content);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestListCount锁失败: contestId=" + type + ", problemId=" + content);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取contestListCount锁时被中断: contestId={}, problemId={}", type, content, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestListCount锁时被中断: contestId=" + type + ", problemId=" + content);
         }
-        // 搜索文本超长
-        if (content.length() > AppConstants.getMaxSearchLength()) {
-            throw new APIException(CommonStatusEnum.BAD_REQUEST, "请求失败，搜索内容过长");
-        }
-        boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
-        return contestMapper.getContestListCount(type, uid, content, isAdmin);
     }
 
     @Override

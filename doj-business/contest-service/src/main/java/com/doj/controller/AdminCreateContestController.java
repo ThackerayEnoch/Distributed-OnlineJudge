@@ -93,7 +93,7 @@ public class AdminCreateContestController {
      **/
     @PutMapping("/admin/contest")
     @PreAuthorize("hasAuthority('contest:update')")
-    @RequireContestAdminAccess(contestId = "#id")
+    @RequireContestAdminAccess(contestId = "#data.id")
     public String updateAdminContest(@Valid @RequestBody CreateContestDTO data) {
         return adminCreateContestService.updateAdminContest(data);
     }
@@ -143,7 +143,7 @@ public class AdminCreateContestController {
      **/
     @GetMapping("/admin/contest/statistics")
     @PreAuthorize("@Perm.hasPermissionPrefix('contest:view')")
-    @RequireContestAdminAccess(contestId = "#id")
+    @RequireContestAdminAccess(contestId = "#cid")
     public StatVO getContestStatistics(@RequestParam Long cid) {
         return adminCreateContestService.getContestStatistics(cid);
     }
@@ -155,7 +155,7 @@ public class AdminCreateContestController {
      **/
     @PutMapping("/admin/contest/status")
     @PreAuthorize("hasAuthority('contest:update')")
-    @RequireContestAdminAccess(contestId = "#id")
+    @RequireContestAdminAccess(contestId = "#data.id")
     public String updateContestStatus(@Valid @RequestBody AdminContestStatusUpdateDTO data) {
         return adminCreateContestService.updateContestStatus(data);
     }

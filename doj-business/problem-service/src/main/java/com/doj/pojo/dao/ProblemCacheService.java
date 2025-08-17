@@ -2,7 +2,10 @@ package com.doj.pojo.dao;
 
 import cn.hutool.core.lang.Pair;
 import com.doj.domain.Contest;
+import com.doj.domain.Problem;
 import com.doj.exception.APIException;
+import com.doj.pojo.bo.ProblemStatBO;
+import com.doj.pojo.vo.ProblemVO;
 
 import java.util.List;
 
@@ -10,16 +13,15 @@ import java.util.List;
  * @author ThackerayEnoch
  */
 public interface ProblemCacheService {
-    Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId);
 
     List<Integer> getLanguages(Long problemId, Long contestId);
 
-    Pair<Boolean, APIException> contestTimeCheck(Long contestId);
+    ProblemVO getProblemCache(Long problemId);
 
-    Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId);
-    Contest contestTimeCache(Long contestId);
+    void contestAccessCheck(Long contestId, Long userId);
 
     void adminProblemAccessCheck(Long id);
 
-    boolean isCreatorOrCollaborator(Long contestId, Long uid);
+    ProblemStatBO getStatisticsCache(Long problemId, Long contestId);
+
 }

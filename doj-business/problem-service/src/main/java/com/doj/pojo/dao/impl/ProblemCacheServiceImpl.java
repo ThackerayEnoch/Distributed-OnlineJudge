@@ -3,160 +3,179 @@ package com.doj.pojo.dao.impl;
 import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
+import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireProblemAccess;
 import com.doj.annotation.RequireProblemAdminAccess;
 import com.doj.constant.ContestConstants;
 import com.doj.domain.*;
+import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
+import com.doj.pojo.bo.ProblemStatBO;
+import com.doj.pojo.dao.ContestCacheService;
 import com.doj.pojo.dao.ProblemCacheService;
+import com.doj.pojo.vo.ProblemVO;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author ThackerayEnoch
  * @since 2025/3/2 22:41
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ProblemCacheServiceImpl implements ProblemCacheService {
-    private final ContestProblemMapper contestProblemMapper;
     private final ProblemMapper problemMapper;
-    private final ContestMapper contestMapper;
-    private final ContestUserMapper contestUserMapper;
     private final ProblemLanguageMapper problemLanguageMapper;
     private final ContestLanguageMapper contestLanguageMapper;
-    private final GroupUserMapper groupUserMapper;
-    private final ContestCollaboratorMapper contestCollaboratorMapper;
+    private final RedissonClient redissonClient;
+    private final RedisTemplate<String, Object> redisTemplate;
+    private final ContestSolvedProblemMapper contestSolvedProblemMapper;
+    private final ProblemStatisticsMapper problemStatisticsMapper;
 
     @Override
-    @Cacheable(value = "userAccessCheck", key = "#contestId + ':' + #problemId + ':' + #userId")
-    public Pair<Boolean, APIException> userAccessCheck(Long problemId, Long contestId, Long userId) {
-        Set<String> perms = AuthUtils.getLoginUserPerms();
-        Pair<Boolean, APIException> pair = new Pair<>(true, null);
-        if (ObjectUtils.isNotEmpty(contestId)) {
-            // 比赛非可见
-            Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                    .eq(Contest::getId, contestId)
-                    .select(Contest::getVisible));
-            if (ObjectUtils.isEmpty(contest) || !contest.getVisible()) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
-            }
-            // 题目存在
-            boolean problemExist = contestProblemMapper.exists(new LambdaQueryWrapper<>(ContestProblem.class)
-                    .eq(ContestProblem::getContestId, contestId)
-                    .eq(ContestProblem::getProblemId, problemId));
-            if (!problemExist) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_PROBLEM_NOT_EXIST));
-            }
-            // 用户有权访问
-            boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
-                    .eq(ContestUser::getContestId, contestId)
-                    .eq(ContestUser::getUserId, userId));
-            boolean groupExist = groupUserMapper.exist(contestId, userId);
-            if (!userExist && !groupExist && !perms.contains("contest:view:all")) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
-            }
-        } else {
-            // 题目被即将开始的或进行中比赛使用
-            if (contestProblemMapper.isUsed(problemId) && !perms.contains("contest:view:all")) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED));
-            }
-        }
-        return pair;
-    }
-
-    @Override
-    @Cacheable(value = "getLanguages", key = "#problemId+ ':' + #contestId")
+    @Cacheable(value = "contestAndProblemLanguagesCache", key = "#problemId+ ':' + #contestId")
     public List<Integer> getLanguages(Long problemId, Long contestId) {
-        List<Integer> contestLanguages = new ArrayList<>();
-        if (ObjectUtils.isNotEmpty(contestId)) {
-            contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
-        }
-        List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
-        if (!contestLanguages.isEmpty()) {
-            problemLanguages.retainAll(contestLanguages);
-        }
-        return problemLanguages;
-    }
-
-    @Override
-    public Pair<Boolean, APIException> contestTimeCheck(Long contestId) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                .eq(Contest::getId, contestId)
-                .select(Contest::getStartTime));
-        // contest非空
-        if (ObjectUtils.isEmpty(contest)) {
-            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
-        }
-        long currentTime = System.currentTimeMillis();
-        if (contest.getStartTime().getTime() > currentTime) {
-            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_START));
-        }
-        return new Pair<>(true, null);
-    }
-
-    @Override
-    @Cacheable(value = "contestAccessCheck", key = "#contestId + ':' + #userId")
-    public Pair<Boolean, APIException> contestAccessCheck(Long contestId, Long userId) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                .eq(Contest::getId, contestId)
-                .select(Contest::getAuth, Contest::getUid));
-        if (ObjectUtils.isEmpty(contest)) {
-            return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_NOT_EXIST));
-        }
-        if (!Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PUBLIC)) {
-            Set<String> perms = AuthUtils.getLoginUserPerms();
-            boolean userExist = contestUserMapper.exists(new LambdaQueryWrapper<>(ContestUser.class)
-                    .eq(ContestUser::getContestId, contestId)
-                    .eq(ContestUser::getUserId, userId));
-            boolean groupExist = groupUserMapper.exist(contestId, userId);
-            boolean isCreator = contest.getUid().equals(userId);
-            boolean collaboratorExist = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
-                    .eq(ContestCollaborator::getContestId, contestId)
-                    .eq(ContestCollaborator::getUserId, userId));
-            if (!isCreator && !collaboratorExist && !userExist && !groupExist && !perms.contains("contest:view:all")) {
-                return new Pair<>(false, new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED));
+        String lockKey = "lock:contestAndProblemLanguagesCache:" + problemId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
+                    // 如果缓存未命中，执行数据库查询
+                    List<Integer> contestLanguages = new ArrayList<>();
+                    if (ObjectUtils.isNotEmpty(contestId)) {
+                        contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
+                    }
+                    List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
+                    if (!contestLanguages.isEmpty()) {
+                        problemLanguages.retainAll(contestLanguages);
+                    }
+                    return problemLanguages;
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestAndProblemLanguagesCache锁失败: " + problemId);
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestAndProblemLanguagesCache线程被异常中断: {}", problemId, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestAndProblemLanguagesCache线程被异常中断: " + problemId);
         }
-        return new Pair<>(true, null);
+
     }
 
     @Override
-    @Cacheable(value = "contestTimeCache", key = "#contestId")
-    public Contest contestTimeCache(Long contestId) {
-        return contestMapper.selectOne(new LambdaQueryWrapper<>(Contest.class)
-                .eq(Contest::getId, contestId)
-                .select(Contest::getStartTime, Contest::getEndTime));
+    @Cacheable(value = "problemCache", key = "#problemId")
+    public ProblemVO getProblemCache(Long problemId) {
+        String lockKey = "lock:problemCache:" + problemId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
+                    // 如果缓存未命中，执行数据库查询
+                    return problemMapper.getProblemById(problemId);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取problemCache锁失败: " + problemId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("problemCache线程被异常中断: {}", problemId, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "problemCache线程被异常中断: " + problemId);
+        }
     }
+
+    @Override
+    @RequireContestAccess(contestId = "#contestId")
+    public void contestAccessCheck(Long contestId, Long userId) {
+        // 使用切面进行权限校验
+    }
+
 
     @Override
     @RequireProblemAdminAccess(problemId = "#id")
     public void adminProblemAccessCheck(Long id) {
-
+        // 使用切面进行权限校验
     }
 
     @Override
-    @Cacheable(value = "isContestCreatorOrCollaborator", key = "#contestId + ':' + #uid")
-    public boolean isCreatorOrCollaborator(Long contestId, Long uid) {
-        Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
-                .eq(Contest::getId, contestId)
-                .select(Contest::getUid, Contest::getId));
-        if (ObjectUtils.isEmpty(contest)) {
-            return false;
+    public ProblemStatBO getStatisticsCache(Long problemId, Long contestId) {
+        String cacheKey = "statisticsCache:" + contestId + ":" + problemId;
+        String lockKey = "lock:statisticsCache:" + contestId + ":" + problemId;
+        ProblemStatBO cachedStat = (ProblemStatBO) redisTemplate.opsForValue().get(cacheKey);
+        if (cachedStat != null) {
+            return cachedStat;
         }
-        boolean isCreator = contest.getUid().equals(uid);
-        boolean isCollaborator = contestCollaboratorMapper.exists(new LambdaQueryWrapper<ContestCollaborator>()
-                .eq(ContestCollaborator::getContestId, contestId)
-                .eq(ContestCollaborator::getUserId, uid));
-        return isCollaborator || isCreator;
+        // 缓存未命中，获取分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 再次检查缓存（双检锁）
+                    cachedStat = (ProblemStatBO) redisTemplate.opsForValue().get(cacheKey);
+                    if (cachedStat != null) {
+                        return cachedStat;
+                    }
+                    cachedStat = ProblemStatBO.builder()
+                            .totalSubmission(0)
+                            .solvedCount(0)
+                            .isSolved(null)
+                            .score(0)
+                            .build();
+                    if (contestId != null && contestId > 0) {
+                        ContestSolvedProblem contestSolvedProblem = contestSolvedProblemMapper.selectOne(new LambdaQueryWrapper<ContestSolvedProblem>()
+                                .eq(ContestSolvedProblem::getContestId, contestId)
+                                .eq(ContestSolvedProblem::getProblemId, problemId));
+                        if (contestSolvedProblem != null) {
+                            cachedStat.setTotalSubmission(contestSolvedProblem.getTotal());
+                            cachedStat.setSolvedCount(contestSolvedProblem.getSolved());
+                        }
+                    } else {
+                        ProblemStatistics statistics = problemStatisticsMapper.selectOne(new LambdaQueryWrapper<ProblemStatistics>()
+                                .eq(ProblemStatistics::getProblemId, problemId)
+                                .select(ProblemStatistics::getSubmissionCount, ProblemStatistics::getAcCount));
+                        if (statistics != null) {
+                            cachedStat.setTotalSubmission(statistics.getSubmissionCount());
+                            cachedStat.setSolvedCount(statistics.getAcCount());
+                        }
+                    }
+                    // 写入缓存，设置 5 秒 TTL
+                    redisTemplate.opsForValue().set(cacheKey, cachedStat, 5, TimeUnit.SECONDS);
+                    return cachedStat;
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取StatisticsCache锁失败: contestId={}, problemId={}", contestId, problemId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取StatisticsCache锁失败: contestId=" + contestId + ", problemId=" + problemId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("StatisticsCache线程被意外中断: contestId={}, problemId={}", contestId, problemId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "StatisticsCache线程被意外中断: contestId=" + contestId + ", problemId=" + problemId);
+        }
     }
 }

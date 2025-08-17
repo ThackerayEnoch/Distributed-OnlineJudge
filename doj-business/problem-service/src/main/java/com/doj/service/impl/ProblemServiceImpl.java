@@ -2,14 +2,22 @@ package com.doj.service.impl;
 
 import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.doj.Service.FileService;
 import com.doj.constant.FileConstants;
+import com.doj.constant.JudgeConstants;
 import com.doj.domain.Contest;
+import com.doj.domain.ContestRecord;
+import com.doj.domain.UserSolvedProblem;
+import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.model.ImageData;
 import com.doj.pojo.dao.ProblemTagCacheService;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.TagService;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
@@ -28,12 +36,14 @@ import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Problem模块Service实现类
@@ -49,8 +59,9 @@ public class ProblemServiceImpl implements ProblemService {
     private final FileService fileService;
     private final ProblemMapper problemMapper;
     private final ProblemCacheService problemCacheService;
-    private final ProblemStatisticsMapper problemStatisticsMapper;
     private final TagService tagService;
+    private final ContestRecordMapper contestRecordMapper;
+    private final UserSolvedProblemMapper userSolvedProblemMapper;
 
     /**
      * 获取所有题目
@@ -84,36 +95,11 @@ public class ProblemServiceImpl implements ProblemService {
      * @since 2025/1/12 18:46
      **/
     @Override
+    @Cacheable(value = "getProblemByIdCache", key = "#problemId+ ':' + #contestId")
     public ProblemVO getProblemById(Long problemId, Long contestId) {
-        Long uid = AuthUtils.getLoginUserId();
-        Set<String> perms = AuthUtils.getLoginUserPerms();
-        if (!perms.contains("problem:view")) {
-            boolean isCreatorOrCollaborator = false;
-            if (ObjectUtils.isNotEmpty(contestId)) {
-                isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
-            }
-            Pair<Boolean, APIException> pair2 = problemCacheService.userAccessCheck(problemId, contestId, uid);
-            if (!pair2.getKey() && !isCreatorOrCollaborator) {
-                throw pair2.getValue();
-            }
-            if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
-                Contest contest = problemCacheService.contestTimeCache(contestId);
-                if (ObjectUtils.isEmpty(contest)) {
-                    throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
-                }
-                long currentTime = System.currentTimeMillis();
-                if (contest.getStartTime().after(new Date(currentTime))) {
-                    throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
-                }
-            }
-        }
-        ProblemVO result = problemMapper.getProblemById(problemId);
-        if (result.getAuth() != ProblemConstants.PROBLEM_AUTH_PUBLIC && !perms.contains("problem:view:all") && !perms.contains("problem:view")) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED);
-        }
+        ProblemVO result = problemCacheService.getProblemCache(problemId);
         List<Integer> problemLanguages = problemCacheService.getLanguages(problemId, contestId);
         result.setAllowLanguages(problemLanguages);
-        // 设置标签
         result.setTags(tagService.getTags(problemId));
         return result;
     }
@@ -127,32 +113,23 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public ProblemStatVO getProblemStatistics(Long problemId, Long contestId) {
         Long uid = AuthUtils.getLoginUserId();
-        Set<String> perms = AuthUtils.getLoginUserPerms();
-        Pair<Boolean, APIException> pair = problemCacheService.userAccessCheck(problemId, contestId, uid);
-        if (!pair.getKey()) {
-            throw pair.getValue();
-        }
-        boolean isCreatorOrCollaborator = false;
-        if (ObjectUtils.isNotEmpty(contestId)) {
-            isCreatorOrCollaborator = problemCacheService.isCreatorOrCollaborator(contestId, uid);
-        }
-        if (ObjectUtils.isNotEmpty(contestId) && !perms.contains("contest:view:all") && !isCreatorOrCollaborator) {
-            Pair<Boolean, APIException> pair2 = problemCacheService.contestTimeCheck(contestId);
-            if (!pair2.getKey()) {
-                throw pair.getValue();
-            }
-        }
         ProblemStatVO problemStatVO = ProblemStatVO.builder()
                 .totalSubmission(0)
                 .solvedCount(0)
                 .userScore(0)
                 .isSolved(null)
                 .build();
-        ProblemStatBO statistics;
-        if (ObjectUtils.isNotEmpty(contestId)) {
-            statistics = problemStatisticsMapper.getContestProblemStat(problemId, contestId, uid);
+        ProblemStatBO statistics = problemCacheService.getStatisticsCache(problemId, contestId);
+        if (contestId != null && contestId > 0) {
+            statistics.setIsSolved(contestRecordMapper.getContestUserStat(contestId, problemId, uid));
         } else {
-            statistics = problemStatisticsMapper.getProblemStat(problemId, uid);
+            UserSolvedProblem userSolvedProblem = userSolvedProblemMapper.selectOne(new LambdaQueryWrapper<UserSolvedProblem>()
+                    .eq(UserSolvedProblem::getProblemId, problemId)
+                    .eq(UserSolvedProblem::getUserId, uid)
+                    .select(UserSolvedProblem::getId, UserSolvedProblem::getScore, UserSolvedProblem::getIsSolved));
+            if (userSolvedProblem != null) {
+                statistics.setIsSolved(userSolvedProblem.getIsSolved());
+            }
         }
         if (ObjectUtils.isNotEmpty(statistics)) {
             problemStatVO.setTotalSubmission(statistics.getTotalSubmission());

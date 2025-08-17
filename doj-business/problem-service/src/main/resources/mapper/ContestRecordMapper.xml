@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestRecordMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestRecord">
+    <!--@mbg.generated-->
+    <!--@Table contest_record-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="cpid" jdbcType="INTEGER" property="cpid" />
+    <result column="nickname" jdbcType="CHAR" property="nickname" />
+    <result column="submit_id" jdbcType="INTEGER" property="submitId" />
+    <result column="display_id" jdbcType="CHAR" property="displayId" />
+    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="submit_time" jdbcType="TIMESTAMP" property="submitTime" />
+    <result column="time" jdbcType="INTEGER" property="time" />
+    <result column="score" jdbcType="INTEGER" property="score" />
+    <result column="use_time" jdbcType="INTEGER" property="useTime" />
+    <result column="checked" jdbcType="BOOLEAN" property="checked" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, contest_id, user_id, problem_id, cpid, nickname, submit_id, display_id, `status`, 
+    submit_time, `time`, score, use_time, `checked`, create_time, update_time
+  </sql>
+
+  <select id="getContestUserStat" resultType="java.lang.Boolean">
+       SELECT CASE
+               WHEN COUNT(cr.user_id) = 0 THEN NULL
+               WHEN MAX(cr.status) = 1 THEN true
+               ELSE false
+               END AS is_solved
+    FROM contest_record cr
+    WHERE cr.contest_id = #{contestId}
+      AND cr.problem_id = #{problemId}
+      AND cr.user_id = #{uid}
+  </select>
+</mapper>

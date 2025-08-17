@@ -1,6 +1,8 @@
 package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireProblemAccess;
 import com.doj.model.ResultData;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
@@ -39,6 +41,8 @@ public class JudgeController {
      * @since 2025/1/12 18:34
      **/
     @PostMapping( "/judge/submit")
+    @RequireContestAccess(contestId = "#judgeDto.cid")
+    @RequireProblemAccess(problemId = "#judgeDto.pid")
     public String submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         return judgeService.submitProblemJudge(judgeDto, request);
     }

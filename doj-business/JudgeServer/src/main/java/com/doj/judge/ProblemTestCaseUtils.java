@@ -15,6 +15,7 @@ import com.doj.dao.ProblemCaseEntityService;
 import com.doj.util.Constants;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import org.springframework.util.DigestUtils;
 import org.springframework.util.StringUtils;
@@ -186,6 +187,7 @@ public class ProblemTestCaseUtils {
     }
 
     // 获取指定题目的info数据
+    @Cacheable(value = "testCaseInfo", key = "#problemId + '-' + #testCasesDir + '-' + #version + '-' + #judgeMode + '-' + #judgeCaseMode")
     public JSONObject loadTestCaseInfo(Long problemId, String testCasesDir, String version, String judgeMode, String judgeCaseMode) throws SystemError {
         if (FileUtil.exist(testCasesDir + File.separator + "info")) {
             FileReader fileReader = new FileReader(testCasesDir + File.separator + "info", CharsetUtil.UTF_8);

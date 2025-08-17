@@ -4,14 +4,19 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
-import com.doj.enums.impl.ContestStatusEnum;
+import com.doj.enums.impl.CommonStatusEnum;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.dao.ContestCacheMapperService;
+import com.doj.pojo.vo.ContestListVO;
 import com.doj.pojo.vo.ContestSummaryVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.BoundHashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -26,6 +31,7 @@ import java.util.stream.Collectors;
  * @author ThackerayEnoch
  * @since 2025/3/8 21:59
  */
+@Slf4j
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -36,7 +42,8 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     private final UserInfoMapper userInfoMapper;
     private final ContestRecordMapper contestRecordMapper;
     private final GroupUserMapper groupUserMapper;
-    private final RedisTemplate<String, ContestRecord> redisTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
+    private final RedissonClient redissonClient;
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
     private final ContestGroupMapper contestGroupMapper;
@@ -45,47 +52,98 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     @Override
     @Cacheable(value = "contestInfo", key = "#contestId")
     public ContestSummaryVO contestStaticInfoCache(Long contestId) {
-        return contestMapper.getHomeworkSummary(contestId);
+        String lockKey = "lock:contestInfo:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    return contestMapper.getHomeworkSummary(contestId);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestInfo锁失败: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestInfo锁失败: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestInfo线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestInfo线程被意外中断: contestId=" + contestId);
+        }
     }
 
     @Override
     @Cacheable(value = "contestProblem", key = "#contestId")
     public List<ContestProblem> contestProblemCache(Long contestId) {
-        return contestProblemMapper.selectList(new LambdaQueryWrapper<ContestProblem>()
-                .eq(ContestProblem::getContestId, contestId)
-                .select(ContestProblem::getProblemId, ContestProblem::getDisplayId));
+        String lockKey = "lock:contestProblem:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    return contestProblemMapper.selectList(new LambdaQueryWrapper<ContestProblem>()
+                            .eq(ContestProblem::getContestId, contestId)
+                            .select(ContestProblem::getProblemId, ContestProblem::getDisplayId));
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestProblem锁失败: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestProblem锁失败: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestProblem线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestProblem线程被意外中断: contestId=" + contestId);
+        }
     }
 
     @Override
     @Cacheable(value = "contestUserInfo", key = "#contestId")
     public List<UserInfo> contestUserInfoCache(Long contestId) {
-        List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
-                .eq(ContestUser::getContestId, contestId)
-                .select(ContestUser::getUserId));
-        List<Long> groupUserIds = List.of();
-        // 用户组校验
-        List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
-                        .eq(ContestGroup::getContestId, contestId)
-                        .select(ContestGroup::getGroupId))
-                .stream()
-                .map(ContestGroup::getGroupId)
-                .toList();
-        if (ObjectUtils.isNotEmpty(groupIds)) {
-            groupUserIds = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
-                            .in(GroupUser::getGroupId, groupIds)
-                            .select(GroupUser::getUserId))
-                    .stream()
-                    .map(GroupUser::getUserId)
-                    .toList();
+        String lockKey = "lock:contestUserInfo:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
+                            .eq(ContestUser::getContestId, contestId)
+                            .select(ContestUser::getUserId));
+                    List<Long> groupUserIds = List.of();
+                    // 用户组校验
+                    List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
+                                    .eq(ContestGroup::getContestId, contestId)
+                                    .select(ContestGroup::getGroupId))
+                            .stream()
+                            .map(ContestGroup::getGroupId)
+                            .toList();
+                    if (ObjectUtils.isNotEmpty(groupIds)) {
+                        groupUserIds = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
+                                        .in(GroupUser::getGroupId, groupIds)
+                                        .select(GroupUser::getUserId))
+                                .stream()
+                                .map(GroupUser::getUserId)
+                                .toList();
+                    }
+                    if (!contestUsers.isEmpty()) {
+                        Set<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
+                        userIds.addAll(groupUserIds);
+                        return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
+                                .in(UserInfo::getId, userIds)
+                                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
+                    }
+                    return List.of();
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestUserInfo锁失败: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestUserInfo锁失败: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestUserInfo线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestUserInfo线程被意外中断: contestId=" + contestId);
         }
-        if (!contestUsers.isEmpty()) {
-            Set<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
-            userIds.addAll(groupUserIds);
-            return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
-                    .in(UserInfo::getId, userIds)
-                    .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
-        }
-        return List.of();
     }
 
     @Override
@@ -143,5 +201,76 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     @Override
     public void clearContestAccessCache(Long contestId, Long uid) {
         redisTemplate.delete("contestAccess::" + contestId + ":" + uid);
+    }
+
+    @Override
+    @Cacheable(value = "searchContestListStatic", key = "#searchContent + ':' + #isAdmin")
+    public List<ContestListVO> searchContestListStaticCache(String searchContent, boolean isAdmin) {
+        String lockKey = String.format("lock:searchContestListStaticCache:%s:%s", searchContent, isAdmin);
+        // 使用 Redisson 分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    return contestMapper.searchContestListStatic(searchContent, isAdmin);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取searchContestListStatic锁失败: content={}", searchContent);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取searchContestListStatic锁失败: content=" + searchContent);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("searchContestListStatic线程被意外中断: content={}", searchContent);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "searchContestListStatic线程被意外中断: content=" + searchContent);
+        }
+    }
+
+    @Override
+    public List<ContestListVO> searchContestListUserDataCache(String type, String searchContent, Long uid, Integer page, boolean isAdmin) {
+        String cacheKey = String.format("searchContestListUserData:%s:%d:%s:%d", type, page, searchContent, uid);
+        String lockKey = String.format("lock:searchContestListUserData:%s:%d:%s:%d", type, page, searchContent, uid);
+        Object cachedObj = redisTemplate.opsForValue().get(cacheKey);
+        if (cachedObj != null) {
+            ObjectMapper objectMapper = new ObjectMapper();
+            return objectMapper.convertValue(cachedObj,
+                    new TypeReference<>() {
+                    });
+        }
+        // 使用 Redisson 分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 再次获取缓存
+                    cachedObj = redisTemplate.opsForValue().get(cacheKey);
+                    if (cachedObj != null) {
+                        ObjectMapper objectMapper = new ObjectMapper();
+                        return objectMapper.convertValue(cachedObj,
+                                new TypeReference<>() {
+                                });
+                    }
+                    // 无缓存
+                    List<ContestListVO> contestList = contestMapper.searchContestListUserData(type, searchContent, uid, page, isAdmin);
+                    // 设置缓存，过期时间 2 分钟
+                    if (!contestList.isEmpty()) {
+                        redisTemplate.opsForValue().set(cacheKey, contestList, 2, TimeUnit.MINUTES);
+                        return contestList;
+                    }
+                    return List.of();
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取searchContestListUserData锁失败: {}", searchContent);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取searchContestListUserData锁失败" + searchContent);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("searchContestListUserData线程被意外中断: {}", searchContent);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "searchContestListUserData线程被意外中断" + searchContent);
+        }
     }
 }

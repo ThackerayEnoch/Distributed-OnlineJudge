@@ -167,4 +167,51 @@
         FROM contest_record
         WHERE contest_id = #{contestId}
     </select>
+
+    <select id="searchContestListStatic" resultType="com.doj.pojo.vo.ContestListVO">
+        SELECT c.id,
+               c.uid,
+               u.nickname,
+               c.title,
+               c.auth,
+               c.visible,
+               c.start_time,
+               c.end_time,
+               (SELECT COUNT(*)
+                FROM contest_problem cp
+                WHERE cp.contest_id = c.id) AS total
+        FROM contest AS c
+                 LEFT JOIN user_info AS u ON c.uid = u.id
+        WHERE c.visible = 1
+          AND c.title LIKE CONCAT('%', #{content}, '%')
+        <if test="!isAdmin">
+            AND c.auth != 2
+        </if>
+        ORDER BY c.id DESC
+    </select>
+
+    <select id="searchContestListUserData" resultType="com.doj.pojo.vo.ContestListVO">
+        SELECT c.id,
+               COALESCE((SELECT COUNT(DISTINCT problem_id)
+                         FROM contest_record cr
+                         WHERE cr.contest_id = c.id
+                           AND cr.status = 1
+                           AND cr.user_id = #{uid}), 0) AS solved
+        FROM contest AS c
+                 LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
+                 LEFT JOIN group_user AS gu ON gu.group_id = c.group_id AND gu.user_id = #{uid}
+        WHERE c.visible = 1
+        <if test="type == 'all' and !isAdmin">
+            AND c.auth != 2
+        </if>
+        <if test="type == 'own'">
+            AND (cu.user_id IS NOT NULL OR gu.user_id IS NOT NULL)
+               OR c.uid = #{uid}
+        </if>
+        <if test="content != null and content != ''">
+            AND c.title LIKE CONCAT('%', #{content}, '%')
+        </if>
+        ORDER BY c.id DESC
+        LIMIT #{page}, 20;
+    </select>
 </mapper>

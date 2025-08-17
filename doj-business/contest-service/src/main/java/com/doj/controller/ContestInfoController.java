@@ -1,6 +1,7 @@
 package com.doj.controller;
 
 import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireContestPreview;
 import com.doj.pojo.vo.ContestSummaryVO;
 import com.doj.pojo.vo.ContestProblemsVO;
 import com.doj.pojo.vo.Rank.RankVO;
@@ -34,7 +35,7 @@ public class ContestInfoController {
      * @author ThackerayEnoch
      **/
     @GetMapping("/contest/{id}")
-    @RequireContestAccess(contestId = "#id")
+    @RequireContestPreview(contestId = "#id")
     ContestSummaryVO getContestDetail(@PathVariable Long id) {
         return contestInfoService.getContestDetail(id);
     }

@@ -2,6 +2,7 @@ package com.doj.utils;
 
 import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.cache.CacheService;
 import com.doj.constant.ContestConstants;
 import com.doj.constant.LanguageConstants;
 import com.doj.constant.LanguageNumberConstants;
@@ -42,6 +43,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class JudgeAccessUtil {
     private final ProblemCacheService problemCacheService;
+    private final CacheService cacheService;
 
     public void validateSubmissionInfo(SubmitJudgeDTO judgeDto) {
         Long uid = AuthUtils.getLoginUserId();
@@ -80,6 +82,19 @@ public class JudgeAccessUtil {
         }
         if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "隐藏题目不支持提交");
+        }
+        // 时间校验
+        if (judgeDto.getCid() != null && judgeDto.getCid() > 0) {
+            Contest contest = cacheService.getContestTime(judgeDto.getCid());
+            if (ObjectUtils.isEmpty(contest)) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "比赛不存在或已被删除");
+            }
+            Date now = new Date();
+            if (now.before(contest.getStartTime())) {
+                throw new APIException(ContestStatusEnum.CONTEST_NOT_START);
+            } else if (now.after(contest.getEndTime())) {
+                throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
+            }
         }
         // 正在开发中的功能不支持提交
         if (problem.getType() == ProblemConstants.PROBLEM_TYPE_OI) {

@@ -20,11 +20,13 @@
     </select>
 
 
-        <select id="isCreatorOrCollaborator" resultType="java.lang.Boolean">
-                 SELECT IF(c.uid = #{userId} OR cc.user_id IS NOT NULL, 1, 0) AS isCreatorOrCollaborator
-                 FROM contest c
-                          LEFT JOIN contest_collaborator cc ON cc.contest_id = c.id AND cc.user_id = #{userId}
-                 WHERE c.id = #{contestId}
+    <select id="isCreatorOrCollaboratorPerm" resultType="java.lang.Boolean">
+        SELECT IF(c.uid = #{userId} OR EXISTS(SELECT 1
+                                              FROM contest_collaborator cc
+                                              WHERE cc.contest_id = #{contestId}
+                                                AND cc.user_id = #{userId}), 1, 0)
+        FROM contest c
+        WHERE c.id = #{contestId}
     </select>
 
     <select id="isProblemVisible" resultType="java.lang.Boolean">
@@ -43,11 +45,11 @@
         FROM dual;
     </select>
 
-   <select id="isCreator" resultType="java.lang.Boolean">
-       SELECT IF(created_user = #{userId}, 1, 0)
-       FROM problem
-       WHERE id = #{problemId}
-   </select>
+    <select id="isCreator" resultType="java.lang.Boolean">
+        SELECT IF(created_user = #{userId}, 1, 0)
+        FROM problem
+        WHERE id = #{problemId}
+    </select>
 
     <select id="loadContestTime" resultType="java.util.Date">
         SELECT start_time

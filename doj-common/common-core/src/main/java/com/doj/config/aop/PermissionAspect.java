@@ -2,10 +2,7 @@ package com.doj.config.aop;
 
 import com.doj.Service.permission.ContestPermissionService;
 import com.doj.Service.permission.ProblemPermissionService;
-import com.doj.annotation.RequireContestAccess;
-import com.doj.annotation.RequireContestAdminAccess;
-import com.doj.annotation.RequireProblemAccess;
-import com.doj.annotation.RequireProblemAdminAccess;
+import com.doj.annotation.*;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
@@ -50,7 +47,7 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long contestId = parseExpressionToLong(requireContestAccess.contestId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
+        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId) || contestId <= 0) {
             return;
         }
         // 非特权用户校验权限
@@ -156,6 +153,23 @@ public class PermissionAspect {
         } else {
             // 直接解析数字
             return Long.parseLong(expression);
+        }
+    }
+
+    @Before("@annotation(requireContestPreview)")
+    public void checkContestPreview(JoinPoint joinPoint, RequireContestPreview requireContestPreview) {
+        Long userId = AuthUtils.getLoginUserId();
+        Long contestId = parseExpressionToLong(requireContestPreview.contestId(), joinPoint);
+        Set<String> perm = AuthUtils.getLoginUserPerms();
+        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
+            return;
+        }
+        // 非特权用户校验权限
+        if (!perm.contains("contest:view:all") && !contestPermissionService.isContestCreatorOrCollaborator(userId, contestId).isHasAccess()) {
+            // 检查比赛是否隐藏，如隐藏直接禁止访问。
+            PermissionResult.checkResult(contestPermissionService.isContestHide(contestId));
+            // 检查是否是参与用户
+            PermissionResult.checkResult(contestPermissionService.hasContestAccess(userId, contestId));
         }
     }
 }

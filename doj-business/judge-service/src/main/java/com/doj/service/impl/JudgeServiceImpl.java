@@ -118,7 +118,7 @@ public class JudgeServiceImpl implements JudgeService {
     }
 
     public void initContestRecord(Judge judge) {
-        long time = DateUtil.between(cacheService.getStartTime(judge.getCid()), judge.getCreateTime(), DateUnit.SECOND);
+        long time = DateUtil.between(cacheService.getContestTime(judge.getCid()).getStartTime(), judge.getCreateTime(), DateUnit.SECOND);
         ContestRecord contestRecord = ContestRecord.builder()
                 .contestId(judge.getCid())
                 .problemId(judge.getPId())

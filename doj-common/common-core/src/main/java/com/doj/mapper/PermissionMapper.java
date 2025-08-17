@@ -4,7 +4,6 @@ import com.doj.domain.PermContest;
 import com.doj.domain.PermUser;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
-import org.springframework.security.core.parameters.P;
 
 import java.util.Date;
 
@@ -18,7 +17,7 @@ public interface PermissionMapper {
     PermUser loadUserAccess(@Param("userId")Long userId,@Param("contestId") Long contestId);
     PermContest loadContestAccess(@Param("contestId") Long contestId);
     Date loadContestTime(@Param("contestId") Long contestId);
-    Boolean isCreatorOrCollaborator(@Param("contestId") Long contestId, @Param("userId") Long userId);
+    Boolean isCreatorOrCollaboratorPerm(@Param("contestId") Long contestId, @Param("userId") Long userId);
     // Problem
     Boolean isProblemVisible(@Param("problemId") Long problemId);
     Long hasProblemUsed(@Param("problemId") Long problemId);

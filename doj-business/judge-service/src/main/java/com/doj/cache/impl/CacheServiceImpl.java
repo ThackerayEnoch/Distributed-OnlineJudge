@@ -44,9 +44,9 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
-    @Cacheable(value = "getStartTimeInJudge", key = "#contestId")
-    public Date getStartTime(Long contestId) {
-        String lockKey = "lock:getStartTimeInJudge:" + contestId;
+    @Cacheable(value = "getContestTimeInJudge", key = "#contestId")
+    public Contest getContestTime(Long contestId) {
+        String lockKey = "lock:getContestTimeInJudge:" + contestId;
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
@@ -54,12 +54,12 @@ public class CacheServiceImpl implements CacheService {
                 try {
                     Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                             .eq(Contest::getId, contestId)
-                            .select(Contest::getStartTime));
+                            .select(Contest::getStartTime,Contest::getEndTime));
                     if (contest == null) {
                         log.error("未找到比赛信息: contestId={}", contestId);
                         throw new APIException(CommonStatusEnum.NOT_FOUND, "未找到比赛信息: contestId=" + contestId);
                     }
-                    return contest.getStartTime();
+                    return contest;
                 } finally {
                     lock.unlock();
                 }

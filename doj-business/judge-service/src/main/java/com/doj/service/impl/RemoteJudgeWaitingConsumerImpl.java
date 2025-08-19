@@ -81,7 +81,6 @@ public class RemoteJudgeWaitingConsumerImpl implements RemoteJudgeWaitingConsume
                 judgeMapperService.updateOtherTable(judgeRequest.getJudge().getSubmitId(),
                         judgeRequest.getJudge().getCid(),
                         JudgeConstants.SUBMITTED_FAILED, "没有可用的远程OJ账户，无法处理判题请求");
-                Thread.sleep(5000);
             }
 
         } catch (Exception e) {

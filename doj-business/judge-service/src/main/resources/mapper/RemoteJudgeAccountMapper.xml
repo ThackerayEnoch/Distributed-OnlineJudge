@@ -18,4 +18,19 @@
     <!--@mbg.generated-->
     id, oj, username, `password`, `status`, creator, create_time, update_time,is_valid
   </sql>
+
+  <!-- 无锁查询可用账户 -->
+  <select id="getAvailableAccountWithoutLock" resultMap="BaseResultMap">
+    select <include refid="Base_Column_List" />
+    from remote_judge_account
+    where oj = #{remoteOjAccountType} and status = 1 and is_valid = 1
+    order by id
+  </select>
+
+  <!-- 原子性地尝试锁定账户（乐观锁） -->
+  <update id="tryLockAccountById">
+    update remote_judge_account
+    set status = 0, update_time = now()
+    where id = #{id} and status = 1 and is_valid = 1
+  </update>
 </mapper>

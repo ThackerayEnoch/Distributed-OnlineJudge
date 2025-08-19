@@ -16,4 +16,14 @@ public interface RemoteJudgeAccountMapper extends BaseMapper<com.doj.pojo.domain
 
     @Select("select exists(select 1 from `remote_judge_account` where `oj` = #{oj} and `is_valid` = 1)")
     boolean hasAccount(String oj);
+
+    /**
+     * 无锁查询可用账户
+     */
+    List<RemoteJudgeAccount> getAvailableAccountWithoutLock(String remoteOjAccountType);
+
+    /**
+     * 原子性地尝试锁定账户（乐观锁）
+     */
+    int tryLockAccountById(Long id);
 }

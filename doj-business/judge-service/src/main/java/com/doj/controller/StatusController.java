@@ -1,13 +1,14 @@
 package com.doj.controller;
 
-import com.alibaba.fastjson2.JSONObject;
+import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireProblemAccess;
 import com.doj.pojo.dto.StatusListDTO;
 import com.doj.pojo.vo.StatusDetailVO;
 import com.doj.pojo.vo.StatusVO;
 import com.doj.service.StatusService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +29,8 @@ public class StatusController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/statuses")
+    @RequireContestAccess(contestId = "#statusListDTO.contestId")
+    @RequireProblemAccess(problemId = "#statusListDTO.problemId")
     List<StatusVO> getAllStatus(@Valid @ModelAttribute StatusListDTO statusListDTO) {
         return statusService.getAllStatus(statusListDTO, 30);
     }
@@ -37,6 +40,8 @@ public class StatusController {
      * @since 2025/1/12 18:42
      **/
     @GetMapping("/status/count")
+    @RequireContestAccess(contestId = "#statusListDTO.contestId")
+    @RequireProblemAccess(problemId = "#statusListDTO.problemId")
     Integer getStatusCount(@Valid @ModelAttribute StatusListDTO statusListDTO) {
         return statusService.getStatusCount(statusListDTO);
     }
@@ -46,7 +51,7 @@ public class StatusController {
      * @since 2025/1/12 18:43
      **/
     @GetMapping("/status/{submitId}")
-    StatusDetailVO getStatusBySubmitId(@PathVariable Long submitId) {
+    StatusDetailVO getStatusBySubmitId(@NotNull @PathVariable Long submitId) {
         return statusService.getStatusBySubmitId(submitId);
     }
 }

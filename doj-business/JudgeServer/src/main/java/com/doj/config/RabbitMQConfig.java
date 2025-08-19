@@ -1,12 +1,12 @@
 package com.doj.config;
 
 import com.doj.dto.ToJudgeDTO;
-import org.springframework.amqp.core.AcknowledgeMode;
-import org.springframework.amqp.rabbit.annotation.EnableRabbit;
+import org.springframework.amqp.core.*;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.support.converter.DefaultJackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,7 +16,6 @@ import java.util.Map;
 /**
  * @author ThackerayEnoch
  */
-@EnableRabbit
 @Configuration
 public class RabbitMQConfig {
 
@@ -42,11 +41,10 @@ public class RabbitMQConfig {
         factory.setConnectionFactory(connectionFactory);
         factory.setAcknowledgeMode(AcknowledgeMode.MANUAL);
         factory.setMessageConverter(messageConverter);
-        // 限制每个消费者最多处理2条未确认消息
+        // 限制每个消费者最多处理1条未确认消息
         factory.setPrefetchCount(1);
         // 控制最大并发消费者数为CPU核心数的两倍
-        factory.setConcurrentConsumers(24);
+        factory.setConcurrentConsumers(Runtime.getRuntime().availableProcessors() * 2);
         return factory;
     }
-
 }

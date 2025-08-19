@@ -4,16 +4,18 @@
   <resultMap id="BaseResultMap" type="com.doj.pojo.domain.RemoteJudgeAccount">
     <!--@mbg.generated-->
     <!--@Table remote_judge_account-->
-    <id column="id" jdbcType="INTEGER" property="id" />
+    <id column="id" jdbcType="BIGINT" property="id" />
     <result column="oj" jdbcType="CHAR" property="oj" />
     <result column="username" jdbcType="CHAR" property="username" />
     <result column="password" jdbcType="CHAR" property="password" />
-    <result column="status" jdbcType="INTEGER" property="status" />
+    <result column="status" jdbcType="BOOLEAN" property="status" />
+    <result column="creator" jdbcType="BIGINT" property="creator" />
+    <result column="is_valid" jdbcType="TINYINT" property="isValid"/>
     <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
     <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
   </resultMap>
   <sql id="Base_Column_List">
     <!--@mbg.generated-->
-    id, oj, username, `password`, `status`, create_time, update_time
+    id, oj, username, `password`, `status`, creator, create_time, update_time,is_valid
   </sql>
 </mapper>

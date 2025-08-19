@@ -27,4 +27,22 @@ public class JudgeMQSenderImpl implements JudgeMQSender {
         rabbitTemplate.convertAndSend("JudgeTaskExchange", "JudgeTaskRouting", judgeRequest);
         log.atInfo().log("Sent judge request: " + judgeRequest.getJudge().getPId());
     }
+
+    @Override
+    public void sendRemoteJudgeRequest(ToJudgeDTO judgeRequest) {
+        rabbitTemplate.convertAndSend("RemoteJudgeTaskExchange", "RemoteJudgeTaskRouting", judgeRequest);
+        log.atInfo().log("Sent remote judge request: " + judgeRequest.getJudge().getPId());
+    }
+
+    @Override
+    public void sendRemoteJudgeWaitingRequest(ToJudgeDTO judgeRequest) {
+        rabbitTemplate.convertAndSend("RemoteJudgeWaitingExchange", "RemoteJudgeWaitingRouting", judgeRequest);
+        log.atInfo().log("Sent remote judge waiting request: " + judgeRequest.getJudge().getPId());
+    }
+
+    @Override
+    public void sendRemoteHighPriorityJudgeWaitingRequest(ToJudgeDTO judgeRequest) {
+        rabbitTemplate.convertAndSend("RemoteJudgeWaitingExchange", "RemoteJudgeWaitingRouting", judgeRequest);
+        log.atInfo().log("Sent high priority remote judge waiting request: " + judgeRequest.getJudge().getPId());
+    }
 }

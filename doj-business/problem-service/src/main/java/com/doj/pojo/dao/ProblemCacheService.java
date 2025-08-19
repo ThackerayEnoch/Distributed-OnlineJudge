@@ -18,8 +18,6 @@ public interface ProblemCacheService {
 
     ProblemVO getProblemCache(Long problemId);
 
-    void contestAccessCheck(Long contestId, Long userId);
-
     void adminProblemAccessCheck(Long id);
 
     ProblemStatBO getStatisticsCache(Long problemId, Long contestId);

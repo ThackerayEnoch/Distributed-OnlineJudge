@@ -75,6 +75,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                         .createTime(adminProblemBO.getCreateTime())
                         .modifier(adminProblemBO.getModifiedUser())
                         .updateTime(adminProblemBO.getUpdateTime())
+                        .isRemote(adminProblemBO.getIsRemote())
                         .status(adminProblemBO.getAuth())
                         .build())
                 .collect(Collectors.toList());
@@ -289,6 +290,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .stackLimit(problem.getStackLimit())
                 .description(problem.getDescription())
                 .input(problem.getInput())
+                .isRemote(problem.getIsRemote())
                 .output(problem.getOutput())
                 .inputExamples(problem.getInputExamples())
                 .outputExamples(problem.getOutputExamples())

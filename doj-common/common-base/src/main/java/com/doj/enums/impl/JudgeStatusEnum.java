@@ -14,7 +14,7 @@ public enum JudgeStatusEnum implements BaseStatusEnum {
     REJUDGE_TYPE_NOT_SUPPORT(12004,"重判类型不支持"),
     PARAM_REQUIRED(12005,"必要参数不能为空"),
     INVALID_PARAM(12006,"非法参数"),
-    ;
+    REMOTE_JUDGE_ACCOUNT_NOT_AVAILABLE(12007,"无可用远程账号" );
     @EnumValue
     private final int code;
     private final String name;

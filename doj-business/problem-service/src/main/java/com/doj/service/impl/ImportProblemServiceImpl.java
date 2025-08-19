@@ -56,7 +56,7 @@ public class ImportProblemServiceImpl implements ImportProblemService {
                     .select(Problem::getTitle, Problem::getId));
             if (problem != null) {
                 resultVO.setTitle(problem.getTitle());
-                resultVO.setResult(true);
+                resultVO.setResult(false);
                 resultVO.setMessage("题目已存在，跳过导入");
                 results.add(resultVO);
                 continue;

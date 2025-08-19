@@ -5,31 +5,19 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
-import java.util.List;
-
 /**
- *判题状态详情VO
+ * 单个测试点VO
  * @author ThackerayEnoch
- * @since 2025/1/12 13:19
+ * @since 2025/1/12 13:20
  */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Accessors(chain = true)
-public class StatusDetailVO {
-
+public class TestCaseVO {
     private Long id;
-    private Long pId;
     private Integer status;
     private Integer time;
     private Integer memory;
-    private Integer length;
     private Integer score;
-    private String title;
-    private String createTime;
-    private String nickname;
-    private String language;
-    private String code;
-    private String errorMessage;
-    private List<TestCaseVO> testcase;
 }

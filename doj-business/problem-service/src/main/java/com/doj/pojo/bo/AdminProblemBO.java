@@ -24,5 +24,6 @@ public class AdminProblemBO {
     private Date createTime;
     private String modifiedUser;
     private Date updateTime;
+    private Boolean isRemote;
     private Integer auth;
 }

@@ -41,7 +41,7 @@ public class RemoteJudgeContext {
         RemoteJudgeDTO remoteJudgeDTO = RemoteJudgeDTO.builder()
                 .judgeId(toJudgeDTO.getJudge().getSubmitId())
                 .uid(String.valueOf(toJudgeDTO.getJudge().getUId()))
-                .cid(Long.valueOf(toJudgeDTO.getJudge().getCid()))
+                .cid(toJudgeDTO.getJudge().getCid())
                 .pid(toJudgeDTO.getJudge().getPId())
                 .gid(toJudgeDTO.getJudge().getGid())
                 .username(toJudgeDTO.getUsername())

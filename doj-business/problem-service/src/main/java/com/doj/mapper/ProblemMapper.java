@@ -10,19 +10,14 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-
-/**
- * @author ThackerayEnoch
- * @since 2025/1/2 14:28
- */
 @Mapper
 public interface ProblemMapper extends BaseMapper<Problem> {
     // Problem Module
-    List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset,@Param("content") String content,
-                                                 @Param("limit") int limit,@Param("userId") long userId,
+    List<ProblemAndStatisticsVO> getProblemsPage(@Param("offset") int offset, @Param("content") String content,
+                                                 @Param("limit") int limit, @Param("userId") long userId,
                                                  @Param("tagIds") List<Long> tagIds);
 
-    int getProblemsCount(@Param("content") String content,@Param("tagIds") List<Long> tagIds);
+    int getProblemsCount(@Param("content") String content, @Param("tagIds") List<Long> tagIds);
 
     ProblemVO getProblemById(@Param("id") Long id);
 

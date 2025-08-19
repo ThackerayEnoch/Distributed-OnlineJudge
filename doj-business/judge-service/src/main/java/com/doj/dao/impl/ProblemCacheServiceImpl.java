@@ -4,6 +4,9 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
+import com.doj.annotation.RequireContestAccess;
+import com.doj.annotation.RequireProblemAccess;
+import com.doj.annotation.RequireProblemAdminAccess;
 import com.doj.constant.ContestConstants;
 import com.doj.constant.FileConstants;
 import com.doj.dao.ProblemCacheService;
@@ -39,6 +42,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final ContestLanguageMapper contestLanguageMapper;
     private final RedissonClient redissonClient;
     private final ProblemCaseMapper problemCaseMapper;
+    private final ContestMapper contestMapper;
 
     @Override
     @Cacheable(value = "getLanguages", key = "#problemId+ ':' + #contestId")
@@ -82,7 +86,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
                     return problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                            .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode)
+                            .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode,Problem::getIsRemote)
                             .eq(Problem::getId, problemId));
                 } finally {
                     lock.unlock();
@@ -126,7 +130,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                     lock.unlock();
                 }
             } else {
-                log.error("获取problemExistTestCase锁超时: problemId={}",problemId);
+                log.error("获取problemExistTestCase锁超时: problemId={}", problemId);
                 throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取problemExistTestCase锁超时: problemId=" + problemId);
             }
         } catch (InterruptedException e) {
@@ -135,4 +139,43 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "problemExistTestCase线程被意外中断: problemId=" + problemId);
         }
     }
+
+    @Override
+    @Cacheable(value = "contestStaticSimpleInfoCache", key = "#contestId")
+    public Contest contestStaticSimpleInfoCache(Long contestId) {
+        String lockKey = "lock:contestStaticSimpleInfoCache:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    // 查询比赛的基本信息
+                    return contestMapper.selectOne(new LambdaQueryWrapper<Contest>().eq(Contest::getId, contestId)
+                            .select(Contest::getCodeShare, Contest::getOpenCaseResult));
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestStaticSimpleInfoCache锁超时: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestStaticSimpleInfoCache锁超时: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestStaticSimpleInfoCache线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestStaticSimpleInfoCache线程被意外中断: contestId=" + contestId);
+        }
+    }
+
+    @Override
+    @RequireContestAccess(contestId = "#contestId")
+    public void contestAccessCheck(Long contestId, Long userId) {
+        // 使用切面进行权限校验
+    }
+
+    @Override
+    @RequireProblemAccess(problemId = "#problemId")
+    public void problemAccessCheck(Long problemId, Long userId) {
+        // 使用切面进行权限校验
+    }
+
 }

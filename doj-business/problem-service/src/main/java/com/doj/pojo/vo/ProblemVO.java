@@ -119,5 +119,7 @@ public class ProblemVO implements Serializable {
      */
     private Date updateTime;
 
+    private Boolean isRemote;
+
     private List<TagVO> tags;
 }

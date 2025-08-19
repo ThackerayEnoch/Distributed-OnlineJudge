@@ -1,41 +1,127 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.pojo.mapper.JudgeMapper">
-  <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Judge">
-    <!--@mbg.generated-->
-    <!--@Table judge-->
-    <id column="submit_id" jdbcType="BIGINT" property="submitId" />
-    <result column="display_pid" jdbcType="CHAR" property="displayPid" />
-    <result column="p_id" jdbcType="BIGINT" property="pId" />
-    <result column="u_id" jdbcType="BIGINT" property="uId" />
-    <result column="nickname" jdbcType="CHAR" property="nickname" />
-    <result column="status" jdbcType="INTEGER" property="status" />
-    <result column="share" jdbcType="TINYINT" property="share" />
-    <result column="error_message" jdbcType="LONGVARCHAR" property="errorMessage" />
-    <result column="time" jdbcType="INTEGER" property="time" />
-    <result column="memory" jdbcType="INTEGER" property="memory" />
-    <result column="length" jdbcType="INTEGER" property="length" />
-    <result column="code" jdbcType="LONGVARCHAR" property="code" />
-    <result column="language" jdbcType="CHAR" property="language" />
-    <result column="cpid" jdbcType="INTEGER" property="cpid" />
-    <result column="judger" jdbcType="CHAR" property="judger" />
-    <result column="ip" jdbcType="CHAR" property="ip" />
-    <result column="cid" jdbcType="INTEGER" property="cid" />
-    <result column="oi_rank_score" jdbcType="INTEGER" property="oiRankScore" />
-    <result column="score" jdbcType="INTEGER" property="score" />
-    <result column="gid" jdbcType="BIGINT" property="gid" />
-    <result column="vjudge_submit_id" jdbcType="BIGINT" property="vjudgeSubmitId" />
-    <result column="vjudge_username" jdbcType="VARCHAR" property="vjudgeUsername" />
-    <result column="vjudge_password" jdbcType="VARCHAR" property="vjudgePassword" />
-    <result column="is_manual" jdbcType="BOOLEAN" property="isManual" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    submit_id, display_pid, p_id, u_id, nickname, `status`, `share`, error_message, `time`, 
-    memory, `length`, code, `language`, cpid, judger, ip, cid, oi_rank_score, score, 
-    gid, vjudge_submit_id, vjudge_username, vjudge_password, is_manual, create_time, 
-    update_time
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.pojo.domain.Judge">
+        <!--@mbg.generated-->
+        <!--@Table judge-->
+        <id column="submit_id" jdbcType="BIGINT" property="submitId"/>
+        <result column="display_pid" jdbcType="CHAR" property="displayPid"/>
+        <result column="p_id" jdbcType="BIGINT" property="pId"/>
+        <result column="u_id" jdbcType="BIGINT" property="uId"/>
+        <result column="nickname" jdbcType="CHAR" property="nickname"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="share" jdbcType="BLOB" property="share"/>
+        <result column="error_message" jdbcType="BLOB" property="errorMessage"/>
+        <result column="time" jdbcType="INTEGER" property="time"/>
+        <result column="memory" jdbcType="INTEGER" property="memory"/>
+        <result column="length" jdbcType="INTEGER" property="length"/>
+        <result column="code" jdbcType="LONGVARCHAR" property="code"/>
+        <result column="language" jdbcType="CHAR" property="language"/>
+        <result column="cpid" jdbcType="INTEGER" property="cpid"/>
+        <result column="judger" jdbcType="CHAR" property="judger"/>
+        <result column="ip" jdbcType="CHAR" property="ip"/>
+        <result column="cid" jdbcType="INTEGER" property="cid"/>
+        <result column="oi_rank_score" jdbcType="INTEGER" property="oiRankScore"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <select id="getStatusPage" parameterType="java.util.Map" resultType="com.doj.pojo.vo.StatusVO">
+        SELECT j.submit_id,
+               p.title,
+               j.p_id,
+               j.u_id,
+               j.nickname,
+               j.status,
+               j.share,
+               j.time,
+               j.memory,
+               j.length,
+               j.language,
+               j.judger,
+               j.oi_rank_score,
+               j.create_time
+        FROM judge j
+                 LEFT JOIN problem p ON j.p_id = p.id
+        <trim prefix="WHERE" prefixOverrides="AND |OR">
+            <if test="contestId != null">
+                AND j.cid = #{contestId}
+            </if>
+            <if test="contestId == null and !isAdmin">
+                AND j.cid = 0
+            </if>
+            <if test="problemId != null">
+                AND j.p_id = #{problemId}
+            </if>
+            <if test="userId != null">
+                AND j.u_id = #{userId}
+            </if>
+            <if test="status != null and status.size() > 0">
+                AND j.status IN
+                <foreach item="item" index="index" collection="status" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </trim>
+        ORDER BY j.submit_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+
+    <select id="getStatusCount" resultType="int">
+        SELECT COUNT(submit_id)
+        FROM judge AS j
+        <trim prefix="WHERE" prefixOverrides="AND |OR">
+            <if test="contestId != null">
+                AND j.cid = #{contestId}
+            </if>
+            <if test="contestId == null and !isAdmin">
+                AND j.cid = 0
+            </if>
+            <if test="problemId != null">
+                AND j.p_id = #{problemId}
+            </if>
+            <if test="userId != null">
+                AND j.u_id = #{userId}
+            </if>
+            <if test="status != null and status.size() > 0">
+                AND j.status IN
+                <foreach item="item" index="index" collection="status" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </trim>
+    </select>
+
+    <select id="getJudgeBySubmitId" resultType="com.doj.pojo.dto.StatusDetailJudgeDTO">
+        SELECT j.submit_id AS id,
+               j.p_id      AS pId,
+               j.u_id      AS uId,
+               j.status,
+               j.time,
+               j.memory,
+               j.length,
+               j.score,
+               j.cid,
+               p.code_share,
+               p.open_case_result,
+               p.title,
+               j.create_time,
+               u.nickname,
+               j.language,
+               j.code,
+               j.error_message
+        FROM judge j
+                 LEFT JOIN
+             problem p ON j.p_id = p.id
+                 LEFT JOIN
+             user_info u ON j.u_id = u.id
+        WHERE j.submit_id = #{submitId}
+    </select>
+
+    <select id="getJudgeCasesBySubmitId" resultType="com.doj.pojo.domain.JudgeCase">
+        SELECT *
+        from judge_case
+        where submit_id = #{submitId}
+    </select>
 </mapper>

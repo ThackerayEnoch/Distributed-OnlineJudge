@@ -1,6 +1,8 @@
 package com.doj.pojo.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,7 +35,9 @@ public class CreateContestDTO {
     private Boolean visible;
     @NotNull(message = "必须选择是否开启查重")
     private Boolean duplicateCheck;
+    @NotEmpty(message = "必须选择至少一种编程语言")
     private List<Long> languages;
+    @NotEmpty(message = "必须选择至少一个题目")
     private List<AdminProblemDisplay> problems;
     private List<Long> groupIds;
     private List<Long> collaborators;

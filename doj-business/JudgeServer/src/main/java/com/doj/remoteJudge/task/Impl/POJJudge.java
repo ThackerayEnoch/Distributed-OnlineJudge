@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j(topic = "hoj")
 public class POJJudge extends RemoteJudgeStrategy {
-    public static final String HOST = "http://poj.org";
+    public static final String HOST = "https://poj.org";
     public static final String LOGIN_URL = "/login";
     public static final String SUBMIT_URL = "/submit";
     public static final String STATUS_URL = "/status?user_id=%s&problem_id=%s";

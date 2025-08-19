@@ -24,5 +24,6 @@ public class AdminProblemsVO {
     private Date createTime;
     private String modifier;
     private Date updateTime;
+    private Boolean isRemote;
     private Integer status;
 }

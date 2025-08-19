@@ -112,6 +112,12 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         if (data.getStartTime() > data.getEndTime()) {
             throw new APIException(ContestStatusEnum.DATE_FORMAT_ERROR, "开始时间不能大于结束时间");
         }
+        if(ObjectUtils.isEmpty(data.getProblems())){
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR,"请至少添加一道题目");
+        }
+        if(ObjectUtils.isEmpty(data.getLanguages())){
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR,"请至少添加一种语言");
+        }
         try {
             contestMapper.insert(homework);
         } catch (DuplicateKeyException e) {
@@ -119,7 +125,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         }
         // 保存用户组
         List<ContestGroup> groups = new ArrayList<>();
-        if (data.getGroupIds() != null) {
+        if (data.getGroupIds() != null && !data.getGroupIds().isEmpty()) {
             List<Long> ids = groupMapper.selectList(new LambdaQueryWrapper<Group>()
                             .in(Group::getId, data.getGroupIds())
                             .select(Group::getId)).stream()
@@ -159,19 +165,21 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         }
         // 保存用户
         List<ContestUser> users = new ArrayList<>();
-        List<UserInfo> userInfoList = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class).in(UserInfo::getUsername, data.getUsers()));
-        for (UserInfo user : userInfoList) {
-            ContestUser contestUser = ContestUser.builder()
-                    .contestId(homework.getId())
-                    .userId(user.getId())
-                    .createTime(new Date())
-                    .updateTime(new Date())
-                    .build();
-            users.add(contestUser);
+        if (data.getUsers() != null && !data.getUsers().isEmpty()) {
+            List<UserInfo> userInfoList = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class).in(UserInfo::getUsername, data.getUsers()));
+            for (UserInfo user : userInfoList) {
+                ContestUser contestUser = ContestUser.builder()
+                        .contestId(homework.getId())
+                        .userId(user.getId())
+                        .createTime(new Date())
+                        .updateTime(new Date())
+                        .build();
+                users.add(contestUser);
+            }
         }
         // 保存合作者
         List<ContestCollaborator> contestCollaborators = new ArrayList<>();
-        if (data.getCollaborators() != null) {
+        if (data.getCollaborators() != null && !data.getCollaborators().isEmpty()) {
             for (Long collaboratorId : data.getCollaborators()) {
                 ContestCollaborator contestCollaborator = ContestCollaborator.builder()
                         .contestId(homework.getId())

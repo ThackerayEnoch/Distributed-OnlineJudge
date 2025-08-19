@@ -107,12 +107,6 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         }
     }
 
-    @Override
-    @RequireContestAccess(contestId = "#contestId")
-    public void contestAccessCheck(Long contestId, Long userId) {
-        // 使用切面进行权限校验
-    }
-
 
     @Override
     @RequireProblemAdminAccess(problemId = "#id")

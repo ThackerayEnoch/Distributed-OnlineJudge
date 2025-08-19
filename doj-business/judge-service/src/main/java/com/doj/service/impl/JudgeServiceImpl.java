@@ -29,6 +29,7 @@ import com.doj.service.JudgeService;
 import com.doj.util.AuthUtils;
 import com.doj.utils.IpUtils;
 import com.doj.utils.JudgeAccessUtil;
+import com.doj.utils.RemoteAccountChooseUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -64,6 +65,7 @@ public class JudgeServiceImpl implements JudgeService {
     private final ContestProblemMapper contestProblemMapper;
     private final JudgeCaseMapper judgeCaseMapper;
     private final CacheService cacheService;
+    private final RemoteAccountChooseUtil remoteAccountChooseUtil;
     @Value("${judge.token}")
     private String judgeToken;
 
@@ -76,13 +78,14 @@ public class JudgeServiceImpl implements JudgeService {
         Long uid = AuthUtils.getLoginUserId();
         // 数据库查询用户信息和获取请求Request
         String nickname = cacheService.getUserNickname(uid);
+        String displayPid = cacheService.getProblemDisplayId(judgeDto.getPid());
         // 构建Judge实体
         Judge judge = new Judge()
                 .setPId(judgeDto.getPid())
                 .setUId(uid)
                 .setCid(judgeDto.getCid())
                 .setGid(judgeDto.getGid())
-                .setDisplayPid("P" + judgeDto.getPid())
+                .setDisplayPid(displayPid)
                 .setNickname(nickname)
                 .setStatus(Constants.Judge.STATUS_PENDING.getStatus())
                 .setShare(false)
@@ -97,7 +100,7 @@ public class JudgeServiceImpl implements JudgeService {
                 .setUpdateTime(new Date());
         // 保存到数据库
         judgeEntityService.save(judge);
-        if (judge.getCid() != 0) {
+        if (judge.getCid() > 0) {
             // 初始化比赛记录
             initContestRecord(judge);
         }
@@ -112,6 +115,14 @@ public class JudgeServiceImpl implements JudgeService {
                 .judgeServerIp(null)
                 .judgeServerPort(null)
                 .build();
+        if (judgeDto.getIsRemote()) {
+            toJudgeDTO.setRemoteJudgeProblem(displayPid);
+            if (!cacheService.hasRemoteJudgeAccount(displayPid.split("-")[0])) {
+                throw new APIException(JudgeStatusEnum.REMOTE_JUDGE_ACCOUNT_NOT_AVAILABLE);
+            }
+            judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);
+            return "提交成功";
+        }
         // 发送评测任务
         judgeMQSender.sendJudgeRequest(toJudgeDTO);
         return "提交成功";

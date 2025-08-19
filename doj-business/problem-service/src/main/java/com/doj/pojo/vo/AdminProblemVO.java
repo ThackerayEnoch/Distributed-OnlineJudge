@@ -161,6 +161,7 @@ public class AdminProblemVO {
      *
      */
     private Boolean isGroup;
+    private Boolean isRemote;
 
     /**
      *

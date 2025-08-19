@@ -6,12 +6,11 @@ import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
-
 /**
- * @Author: Himit_ZH
- * @Date: 2021/2/4 22:29
- * @Description:
- */
+ * 判题请求传输实体类
+ * @author ThackerayEnoch
+ * @since 2025/1/10 15:00
+ **/
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)

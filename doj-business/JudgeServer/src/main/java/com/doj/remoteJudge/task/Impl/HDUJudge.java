@@ -26,14 +26,14 @@ import java.util.regex.Pattern;
 
 @Slf4j(topic = "hoj")
 public class HDUJudge extends RemoteJudgeStrategy {
-    public static final String HOST = "http://acm.hdu.edu.cn";
+    public static final String HOST = "https://acm.hdu.edu.cn";
     public static final String LOGIN_URL = "/userloginex.php?action=login";
     public static final String SUBMIT_URL = "/submit.php?action=submit";
     public static final String STATUS_URL = "/status.php?user=%s&pid=%s";
     public static final String QUERY_URL = "/status.php?first=%d";
     public static final String ERROR_URL = "/viewerror.php?rid=%d";
     // TODO 添加结果对应的状态
-    private static final Map<String, Constants.Judge> statusTypeMap = new HashMap<String, Constants.Judge>() {
+    private static final Map<String, Constants.Judge> statusTypeMap = new HashMap<>() {
         {
             put("Submitted", Constants.Judge.STATUS_PENDING);
             put("Accepted", Constants.Judge.STATUS_ACCEPTED);
@@ -179,7 +179,7 @@ public class HDUJudge extends RemoteJudgeStrategy {
         HttpResponse response = request.form(MapUtil
                         .builder(new HashMap<String, Object>())
                         .put("username", remoteJudgeDTO.getUsername())
-                        .put("login", "Sign In")
+                        .put("login", "Sign+In")
                         .put("userpass", remoteJudgeDTO.getPassword()).map())
                 .execute();
         if (response.getStatus() != 302) {
@@ -187,6 +187,7 @@ public class HDUJudge extends RemoteJudgeStrategy {
         }
         remoteJudgeDTO.setLoginStatus(response.getStatus());
         remoteJudgeDTO.setCookies(response.getCookies());
+        log.atError().log("[HDU] Login successfully! The cookies are: {}", response.getCookies());
     }
 
     @Override

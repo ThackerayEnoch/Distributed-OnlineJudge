@@ -95,8 +95,8 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long problemId = parseExpressionToLong(requireProblemAccess.problemId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(problemId)) {
-            throw new APIException(CommonStatusEnum.BAD_REQUEST, "权限校验参数不可为空!");
+        if (ObjectUtils.isEmpty(problemId) || problemId < 1000) {
+            return;
         }
         // 非特权用户校验权限
         if (!perm.contains("problem:view:all") && !problemPermissionService.hasProblemAdminAccess(userId, problemId).isHasAccess()) {

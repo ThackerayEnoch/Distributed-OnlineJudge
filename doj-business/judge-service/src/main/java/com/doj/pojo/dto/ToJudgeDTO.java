@@ -1,6 +1,7 @@
 package com.doj.pojo.dto;
 
 import com.doj.pojo.domain.Judge;
+import com.doj.pojo.domain.RemoteJudgeAccount;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -40,6 +41,7 @@ public class ToJudgeDTO implements Serializable {
      *  是否为远程判题重判，仅限于已有远程OJ的提交id的重判
      */
     private Boolean isHasSubmitIdRemoteReJudge;
+
 
     /**
      *  远程判题所用账号

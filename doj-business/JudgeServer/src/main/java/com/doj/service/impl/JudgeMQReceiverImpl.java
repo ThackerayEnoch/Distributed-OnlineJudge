@@ -25,7 +25,7 @@ import java.util.Objects;
  */
 @Slf4j
 @Service
-@RabbitListener(queues = "JudgeTaskQueue")//监听的队列名称 TestDirectQueue
+@RabbitListener(queues = "JudgeTaskQueue",ackMode = "MANUAL")//监听的队列名称 TestDirectQueue
 public class JudgeMQReceiverImpl implements JudgeMQReceiver {
 
     @Value("${hoj.judge.token}")

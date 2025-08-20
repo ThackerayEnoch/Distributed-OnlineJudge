@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.RemoteJudgeAccountMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.RemoteJudgeAccount">
+    <!--@mbg.generated-->
+    <!--@Table remote_judge_account-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="oj" jdbcType="CHAR" property="oj" />
+    <result column="username" jdbcType="CHAR" property="username" />
+    <result column="password" jdbcType="CHAR" property="password" />
+    <result column="status" jdbcType="BOOLEAN" property="status" />
+    <result column="is_valid" jdbcType="BOOLEAN" property="isValid" />
+    <result column="is_private" jdbcType="BOOLEAN" property="isPrivate" />
+    <result column="creator" jdbcType="BIGINT" property="creator" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, oj, username, `password`, `status`, is_valid, is_private, creator, create_time, 
+    update_time
+  </sql>
+
+  <select id="getRemoteJudgeAccounts" resultType="com.doj.pojo.vo.RemoteJudgeAccountVO">
+            SELECT r.id,
+             r.oj,
+             r.username,
+             r.status,
+             r.is_valid,
+             r.is_private,
+             r.create_time,
+             u.nickname AS creator
+      FROM remote_judge_account AS r
+               LEFT JOIN user_info AS u ON r.creator = u.id
+      <where>
+          <if test="username != null and username != ''">
+              AND r.username LIKE CONCAT(#{username}, '%')
+          </if>
+          <if test="oj != null and oj != ''">
+              AND r.oj = #{oj}
+          </if>
+          <if test="status != null and (status == 1 or status == 0)">
+              AND r.is_valid = #{status}
+          </if>
+          <if test="privateStatus != null and (privateStatus == 1 or privateStatus == 0)">
+              AND r.is_private = #{privateStatus}
+          </if>
+      </where>
+      LIMIT 20 OFFSET #{offset}
+    </select>
+
+  <select id="getRemoteJudgeAccountCounts" resultType="java.lang.Integer">
+      SELECT COUNT(*)
+      FROM remote_judge_account AS r
+      <where>
+          <if test="username != null and username != ''">
+              AND r.username LIKE CONCAT(#{username}, '%')
+          </if>
+          <if test="oj != null and oj != ''">
+              AND r.oj = #{oj}
+          </if>
+          <if test="status != null and (status == 1 or status == 0)">
+              AND r.is_valid = #{status}
+          </if>
+          <if test="privateStatus != null and (privateStatus == 1 or privateStatus == 0)">
+              AND r.is_private = #{privateStatus}
+          </if>
+      </where>
+  </select>
+</mapper>

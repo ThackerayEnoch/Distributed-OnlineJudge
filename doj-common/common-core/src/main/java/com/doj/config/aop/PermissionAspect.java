@@ -1,7 +1,7 @@
 package com.doj.config.aop;
 
-import com.doj.Service.permission.ContestPermissionService;
-import com.doj.Service.permission.ProblemPermissionService;
+import com.doj.service.permission.ContestPermissionService;
+import com.doj.service.permission.ProblemPermissionService;
 import com.doj.annotation.*;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;

@@ -24,6 +24,15 @@ public enum IssueStatusEnum implements BaseStatusEnum {
     private final int code;
     private final String name;
 
+    public static String getStrByCode(Integer status) {
+        for (IssueStatusEnum value : IssueStatusEnum.values()) {
+            if (value.getCode() == status) {
+                return value.getName();
+            }
+        }
+        return null;
+    }
+
     @Override
     public int getCode() {
         return code;

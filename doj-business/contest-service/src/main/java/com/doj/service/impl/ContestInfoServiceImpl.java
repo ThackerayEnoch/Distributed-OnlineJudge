@@ -1,6 +1,6 @@
 package com.doj.service.impl;
 
-import com.doj.Service.FileService;
+import com.doj.service.FileService;
 import com.doj.constant.FileConstants;
 import com.doj.domain.ContestProblem;
 import com.doj.domain.ContestRecord;
@@ -10,7 +10,6 @@ import com.doj.exception.APIException;
 import com.doj.mapper.ContestProblemMapper;
 import com.doj.model.ImageData;
 import com.doj.pojo.dao.ContestCacheMapperService;
-import com.doj.pojo.vo.ContestListVO;
 import com.doj.pojo.vo.ContestProblemsVO;
 import com.doj.pojo.vo.ContestSummaryVO;
 import com.doj.pojo.vo.Rank.ProblemData;
@@ -20,8 +19,6 @@ import com.doj.pojo.vo.Rank.UserProblemData;
 import com.doj.service.ContestInfoService;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
@@ -36,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * 比赛详情API实现
@@ -62,42 +60,47 @@ public class ContestInfoServiceImpl implements ContestInfoService {
 
     @Override
     public List<ContestProblemsVO> getContestProblems(Long contestId) {
-        String lockKey = "lock:contestProblemList" + contestId;
-        String cacheKey = "contestProblemList:" + contestId;
-        Object cachedObj = redisTemplate.opsForValue().get(cacheKey);
-        if (cachedObj != null) {
-            ObjectMapper objectMapper = new ObjectMapper();
-            return objectMapper.convertValue(cachedObj,
-                    new TypeReference<>() {
-                    });
+        List<ContestProblemsVO> contestProblemsVOS = contestCacheMapperService.getContestProblemsStatic(contestId);
+        List<ContestProblemsVO> problemStat = contestCacheMapperService.getContestProblemStat(contestId);
+        List<ContestProblemsVO> userSolved = contestProblemMapper.getUserSolvedProblems(AuthUtils.getLoginUserId(), contestId);
+
+        // 将 problemStat 转换为 Map，以 problemId 为 key
+        Map<Long, ContestProblemsVO> statMap = problemStat.stream()
+                .collect(Collectors.toMap(ContestProblemsVO::getProblemId, stat -> stat));
+
+        // 将 userSolved 转换为 Map，以 problemId 为 key，保留完整的解决状态
+        // 注意：使用HashMap允许null值，而不是Collectors.toMap
+        Map<Long, Boolean> userSolvedMap = new HashMap<>();
+        for (ContestProblemsVO vo : userSolved) {
+            userSolvedMap.put(vo.getProblemId(), vo.getIsSolved());
         }
-        RLock lock = redissonClient.getLock(lockKey);
-        try {
-            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
-                try {
-                    cachedObj = redisTemplate.opsForValue().get(cacheKey);
-                    if (cachedObj != null) {
-                        ObjectMapper objectMapper = new ObjectMapper();
-                        return objectMapper.convertValue(cachedObj,
-                                new TypeReference<>() {
-                                });
+
+        // 拼装数据
+        return contestProblemsVOS.stream()
+                .map(problem -> {
+                    ContestProblemsVO result = new ContestProblemsVO();
+                    // 1. 设置基本信息 (displayId, title, problemId)
+                    result.setDisplayId(problem.getDisplayId());
+                    result.setTitle(problem.getTitle());
+                    result.setProblemId(problem.getProblemId());
+
+                    // 2. 设置统计信息 (totalSubmit, totalSolved)
+                    ContestProblemsVO stat = statMap.get(problem.getProblemId());
+                    if (stat != null) {
+                        result.setTotalSubmit(stat.getTotalSubmit());
+                        result.setTotalSolved(stat.getTotalSolved());
+                    } else {
+                        result.setTotalSubmit(0);
+                        result.setTotalSolved(0);
                     }
-                    List<ContestProblemsVO> result = contestProblemMapper.getContestProblems(contestId, AuthUtils.getLoginUserId());
-                    redisTemplate.opsForValue().set(cacheKey, result, 30, TimeUnit.SECONDS);
+
+                    // 3. 设置用户解决状态 (isSolved)
+                    // 直接从userSolvedMap获取，保持原始状态：true(AC)、false(WA)��null(未提交)
+                    result.setIsSolved(userSolvedMap.get(problem.getProblemId()));
+
                     return result;
-                } finally {
-                    lock.unlock();
-                }
-            } else {
-                log.error("获取ContestProblemList锁失败: contestId={}", contestId);
-                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取ContestProblemList锁失败: contestId=" + contestId);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("ContestProblemList线程被意外中断: contestId={}", contestId);
-            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "ContestProblemList线程被意外中断: contestId=" + contestId);
-        }
+                })
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -129,7 +132,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                                     .build())
                             .toList();
                     // 形成Map<Long,Integer>的题目ID和题目序号的映射
-                    // 获取用户信息(有缓存)
+                    // 获取用户信息(有缓���)
                     List<UserInfo> userInfos = contestCacheMapperService.contestUserInfoCache(contestId);
                     // 获取用户做题记录(实时+缓存)
                     ArrayList<ContestRecord> contestRecords = new ArrayList<>(contestCacheMapperService.contestRecordCache(contestId));

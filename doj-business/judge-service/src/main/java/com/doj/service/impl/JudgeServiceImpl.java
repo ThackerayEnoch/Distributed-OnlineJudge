@@ -78,17 +78,17 @@ public class JudgeServiceImpl implements JudgeService {
         Long uid = AuthUtils.getLoginUserId();
         // 数据库查询用户信息和获取请求Request
         String nickname = cacheService.getUserNickname(uid);
-        String displayPid = cacheService.getProblemDisplayId(judgeDto.getPid());
+        Problem problem = cacheService.getProblemSimpleStaticInfo(judgeDto.getPid());
         // 构建Judge实体
         Judge judge = new Judge()
                 .setPId(judgeDto.getPid())
                 .setUId(uid)
                 .setCid(judgeDto.getCid())
                 .setGid(judgeDto.getGid())
-                .setDisplayPid(displayPid)
+                .setDisplayPid(problem.getDisplayId())
                 .setNickname(nickname)
                 .setStatus(Constants.Judge.STATUS_PENDING.getStatus())
-                .setShare(false)
+                .setShare(problem.getCodeShare())
                 .setIsRejudge(false)
                 .setTime(0)
                 .setMemory(0)
@@ -116,8 +116,8 @@ public class JudgeServiceImpl implements JudgeService {
                 .judgeServerPort(null)
                 .build();
         if (judgeDto.getIsRemote()) {
-            toJudgeDTO.setRemoteJudgeProblem(displayPid);
-            if (!cacheService.hasRemoteJudgeAccount(displayPid.split("-")[0])) {
+            toJudgeDTO.setRemoteJudgeProblem(problem.getDisplayId());
+            if (!cacheService.hasRemoteJudgeAccount(problem.getDisplayId().split("-")[0])) {
                 throw new APIException(JudgeStatusEnum.REMOTE_JUDGE_ACCOUNT_NOT_AVAILABLE);
             }
             judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);

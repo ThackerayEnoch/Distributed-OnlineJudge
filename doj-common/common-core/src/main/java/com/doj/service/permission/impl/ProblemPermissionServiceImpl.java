@@ -1,6 +1,6 @@
-package com.doj.Service.permission.impl;
+package com.doj.service.permission.impl;
 
-import com.doj.Service.permission.ProblemPermissionService;
+import com.doj.service.permission.ProblemPermissionService;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.enums.impl.ProblemEnum;

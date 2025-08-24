@@ -23,4 +23,140 @@
                     LEFT JOIN user_role AS ur ON u.id = ur.uid
         WHERE issue_id = #{id}
     </select>
+     <select id="loadMailUnreadMessages" resultType="com.doj.pojo.vo.SimpleMessageVO">
+        SELECT mm.id, mm.subject, mm.content, u.nickname AS author, mm.priority, mm.is_read, mm.create_time
+        FROM mail_message AS mm
+                 LEFT JOIN user_info AS u ON mm.user_id = u.id
+        WHERE mm.receiver = #{userId}
+          AND mm.is_read = 0
+          AND mm.type = 'EMAIL'
+    </select>
+
+    <select id="loadUnreadNotifications" resultType="com.doj.pojo.vo.SimpleMessageVO">
+        SELECT mm.id, mm.subject, LEFT(mm.content, 30) AS content, u.nickname AS author, mm.priority, mm.is_read, mm.create_time
+        FROM mail_message AS mm
+                 LEFT JOIN user_info AS u ON mm.user_id = u.id
+        WHERE mm.receiver = #{userId}
+          AND mm.is_read = 0
+          AND mm.type = 'NOTIFICATION'
+    </select>
+
+    <select id="loadAllNotifications" resultType="com.doj.pojo.vo.NotificationVO">
+        SELECT mm.subject
+             , mm.content
+             , mm.id
+             , u.nickname                         AS author
+             , mm.receiver                        AS toId
+             , mm.priority
+             , mm.is_read
+             , 1 AS isNotification
+             , mm.create_time
+             , IF(mm.status = 'SENT', 1, 0)       AS isSent
+        FROM mail_message AS mm
+                 LEFT JOIN user_info AS u ON mm.user_id = u.id
+        WHERE mm.receiver = #{userId}
+          AND mm.type = 'NOTIFICATION'
+        <if test="searchContent != null and searchContent != ''">
+            AND (mm.subject LIKE CONCAT('%', #{searchContent}, '%'))
+        </if>
+        <if test="read != 2">
+            AND mm.is_read = #{read}
+        </if>
+        LIMIT 20 OFFSET #{offset}
+    </select>
+
+    <select id="getNotificationsCount" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM mail_message AS mm
+        WHERE mm.receiver = #{userId}
+          AND mm.type = 'NOTIFICATION'
+          <if test="searchContent != null and searchContent != ''">
+            AND (mm.subject LIKE CONCAT('%', #{searchContent}, '%'))
+          </if>
+          <if test="read != 2">
+            AND mm.is_read = #{read}
+          </if>
+    </select>
+
+    <select id="loadAllMails" resultType="com.doj.pojo.vo.MailVO">
+        SELECT mm.id
+             , mm.parent_id
+             , mm.user_id
+             , mm.receiver
+             , u.nickname  AS author
+             , u2.nickname AS receiverNickname
+             , mm.content
+             , mm.subject
+             , mm.is_read
+             , IF(mm.status = 'SENT', 1, 0)
+             , mm.priority
+             , mm.create_time
+        FROM mail_message AS mm
+                 LEFT JOIN user_info as u ON mm.user_id = u.id
+                 LEFT JOIN user_info AS u2 ON mm.receiver = u2.id
+        WHERE mm.type = 'EMAIL'
+          AND (mm.user_id = #{userId} OR mm.receiver = #{userId})
+          AND mm.parent_id IS NULL
+        <if test="read != 2">
+            AND mm.is_read = #{read}
+        </if>
+        <if test="searchContent != null and searchContent != ''">
+            AND mm.subject LIKE CONCAT('%', #{searchContent}, '%')
+        </if>
+        LIMIT 20 OFFSET #{offset}
+    </select>
+
+    <select id="loadAllMailsCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM mail_message AS mm
+        WHERE mm.type = 'EMAIL'
+          AND (mm.user_id = #{userId} OR mm.receiver = #{userId})
+          AND mm.parent_id IS NULL
+        <if test="read != 2">
+            AND mm.is_read = #{read}
+        </if>
+        <if test="searchContent != null and searchContent != ''">
+            AND mm.subject LIKE CONCAT('%', #{searchContent}, '%')
+        </if>
+    </select>
+
+    <select id="getParent" resultType="com.doj.pojo.bo.MailBO">
+        SELECT mm.id
+             , mm.parent_id
+             , mm.user_id
+             , mm.receiver
+             , u.nickname  AS author
+             , u2.nickname AS receiverNickname
+             , mm.content
+             , mm.subject
+             , mm.is_read
+             , IF(mm.status = 'SENT', 1, 0) AS isSent
+             , mm.type
+             , mm.priority
+             , mm.create_time
+        FROM mail_message AS mm
+                 LEFT JOIN user_info as u ON mm.user_id = u.id
+                 LEFT JOIN user_info AS u2 ON mm.receiver = u2.id
+        WHERE mm.id = #{id}
+    </select>
+
+    <select id="getChildMail" resultType="com.doj.pojo.bo.MailBO">
+        SELECT mm.id
+             , mm.parent_id
+             , mm.user_id
+             , mm.receiver
+             , u.nickname  AS author
+             , u2.nickname AS receiverNickname
+             , mm.content
+             , mm.subject
+             , mm.is_read
+             , IF(mm.status = 'SENT', 1, 0) AS isSent
+             , mm.type
+             , mm.priority
+             , mm.create_time
+        FROM mail_message AS mm
+                 LEFT JOIN user_info as u ON mm.user_id = u.id
+                 LEFT JOIN user_info AS u2 ON mm.receiver = u2.id
+        WHERE mm.parent_id = #{id}
+    </select>
 </mapper>

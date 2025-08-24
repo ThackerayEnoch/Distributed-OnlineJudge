@@ -129,23 +129,21 @@ public class StatusServiceImpl implements StatusService {
         }
         List<JudgeCase> cases = new ArrayList<>();
         boolean finalOpenCase = false;
+        boolean finalCodeShare = false;
         // 设置是否查询测试点和代码。若比赛开启查看测试点结果，则查询测试点，代码相同，作业优先级高于题目。
         if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() > 0) {
             Contest contest = problemCacheService.contestStaticSimpleInfoCache(judge.getCId());
-            if (contest.getOpenCaseResult() || perms.contains("judge:view:all")) {
-                cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
-                finalOpenCase = true;
-            }
-            if (!contest.getCodeShare() && !perms.contains("judge:view:all") && !Objects.equals(uid, judge.getUId())) {
-                judge.setCode("");
-            }
+            finalCodeShare = contest.getCodeShare() || perms.contains("judge:view:all") || Objects.equals(uid, judge.getUId());
+            finalOpenCase = contest.getCodeShare() || perms.contains("judge:view:all");
         } else {
-            if (judge.getOpenCaseResult() || perms.contains("judge:view:all")) {
-                cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
-            }
-            if (!judge.getCodeShare() && !perms.contains("judge:view:all") && !Objects.equals(uid, judge.getUId())) {
-                judge.setCode("");
-            }
+            finalOpenCase = judge.getOpenCaseResult() || perms.contains("judge:view:all");
+            finalCodeShare = judge.getCodeShare() || perms.contains("judge:view:all") || Objects.equals(uid, judge.getUId());
+        }
+        if (finalOpenCase) {
+            cases = judgeMapper.getJudgeCasesBySubmitId(submitId);
+        }
+        if (!finalCodeShare) {
+            judge.setCode("");
         }
         // 是否是远程判题
         Problem problem = problemCacheService.problemPermissionCache(judge.getPId());
@@ -174,6 +172,7 @@ public class StatusServiceImpl implements StatusService {
                 .setCreateTime(judge.getCreateTime())
                 .setNickname(judge.getNickname())
                 .setOpenCase(finalOpenCase)
+                .setCodeShare(finalCodeShare)
                 .setIsRemote(isRemote)
                 .setCode(judge.getCode())
                 .setErrorMessage(judge.getErrorMessage())

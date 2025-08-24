@@ -1,4 +1,4 @@
-package com.doj.Service;
+package com.doj.service;
 
 import com.doj.model.ImageData;
 

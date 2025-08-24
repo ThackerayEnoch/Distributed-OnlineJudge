@@ -56,10 +56,10 @@ public class JudgeAccessUtil {
             throw new APIException(JudgeStatusEnum.PARAM_REQUIRED);
         }
         if (judgeDto.getCode().getBytes(StandardCharsets.UTF_8).length < 20) {
-            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "代码长度不能小于20");
+            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "代码长度不能小于20B");
         }
         if (judgeDto.getCode().getBytes(StandardCharsets.UTF_8).length > 65565) {
-            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "代码长度不能大于65565");
+            throw new APIException(JudgeStatusEnum.INVALID_PARAM, "代码长度不能大于65565B");
         }
         if (!LanguageConstants.getAllLanguages().contains(judgeDto.getLanguage())) {
             throw new APIException(JudgeStatusEnum.INVALID_PARAM, "不支持的语言");
@@ -75,14 +75,6 @@ public class JudgeAccessUtil {
         if (ObjectUtils.isEmpty(languageId) || !lids.contains(languageId)) {
             throw new APIException(JudgeStatusEnum.INVALID_PARAM, "该题目或比赛不支持此语言");
         }
-        // 题目权限校验，隐藏题目不支持普通用户提交，OI模式和特判和交互正在开发中，不支持提交
-        Problem problem = problemCacheService.problemPermissionCache(judgeDto.getPid());
-        if (ObjectUtils.isEmpty(problem)) {
-            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在或已被删除");
-        }
-        if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) && !perm.contains("judge:submit:all")) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "隐藏题目不支持提交");
-        }
         // 时间校验
         if (judgeDto.getCid() != null && judgeDto.getCid() > 0) {
             Contest contest = cacheService.getContestTime(judgeDto.getCid());
@@ -95,6 +87,15 @@ public class JudgeAccessUtil {
             } else if (now.after(contest.getEndTime())) {
                 throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
             }
+        }
+        // 题目权限校验，隐藏题目不支持普通用户提交，OI模式和特判和交互正在开发中，不支持提交
+        Problem problem = problemCacheService.problemPermissionCache(judgeDto.getPid());
+        if (ObjectUtils.isEmpty(problem)) {
+            throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在或已被删除");
+        }
+        if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) &&
+            !perm.contains("judge:submit:all") && !(judgeDto.getCid() != null && judgeDto.getCid() > 0)) {
+            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "隐藏题目不支持提交");
         }
         // 正在开发中的功能不支持提交
         if (problem.getType() == ProblemConstants.PROBLEM_TYPE_OI) {

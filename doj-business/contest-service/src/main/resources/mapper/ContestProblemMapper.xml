@@ -90,9 +90,10 @@
                cp.problem_id,
                CASE
                    WHEN COUNT(cus.user_id) = 0 THEN NULL
-                   WHEN MAX(cus.status) = 1 THEN 1
-                   ELSE 0
-                   END                 AS is_solved, -- 确保无数据返回 NULL，存在 AC 记录则返回 1，否则 0-- 保证无数据时返回 NULL
+                   WHEN COUNT(cus.user_id) > 0 AND MAX(cus.status) = 1 THEN 1
+                   WHEN COUNT(cus.user_id) > 0 AND MAX(cus.status) != 1 THEN 0
+                   ELSE NULL
+                   END                 AS is_solved,
                COALESCE(csp.total, 0)  AS totalSubmit,
                COALESCE(csp.solved, 0) AS totalSolved,
                problem.title
@@ -115,4 +116,32 @@
         WHERE cp.contest_id = #{contestId}
     </select>
 
+    <select id="selectContestProblems" resultType="com.doj.pojo.vo.ContestProblemsVO">
+                SELECT cp.display_id, p.title, cp.problem_id
+        FROM contest_problem AS cp
+                 LEFT JOIN problem AS p ON cp.problem_id = p.id
+        WHERE cp.contest_id = #{contestId}
+    </select>
+
+    <select id="getProblemStat" resultType="com.doj.pojo.vo.ContestProblemsVO">
+        SELECT problem_id, solved AS totalSolved, total AS totalSubmit
+        FROM contest_solved_problem
+        WHERE contest_id = #{contestId}
+    </select>
+
+    <select id="getUserSolvedProblems" resultType="com.doj.pojo.vo.ContestProblemsVO">
+        SELECT cp.problem_id,
+               CASE
+                   WHEN COUNT(cr.id) = 0 THEN NULL
+                   WHEN COUNT(cr.id) > 0 AND MAX(cr.status) = 1 THEN 1
+                   WHEN COUNT(cr.id) > 0 AND MAX(cr.status) != 1 THEN 0
+                   ELSE NULL
+                   END AS is_solved
+        FROM contest_problem AS cp
+                 LEFT JOIN contest_record AS cr ON cp.contest_id = cr.contest_id
+                                                AND cp.problem_id = cr.problem_id
+                                                AND cr.user_id = #{userId}
+        WHERE cp.contest_id = #{contestId}
+        GROUP BY cp.problem_id
+    </select>
 </mapper>

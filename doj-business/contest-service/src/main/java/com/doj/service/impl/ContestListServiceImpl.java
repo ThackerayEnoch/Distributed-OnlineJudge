@@ -1,7 +1,6 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.doj.Service.FileService;
 import com.doj.constant.AppConstants;
 import com.doj.constant.ContestConstants;
 import com.doj.domain.Contest;
@@ -10,7 +9,6 @@ import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.ContestMapper;
-import com.doj.mapper.ContestProblemMapper;
 import com.doj.mapper.ContestUserMapper;
 import com.doj.pojo.dao.ContestCacheMapperService;
 import com.doj.pojo.dto.JoinContestDTO;

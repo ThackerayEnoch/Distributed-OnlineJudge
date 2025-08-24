@@ -1,4 +1,4 @@
-package com.doj.Service.permission;
+package com.doj.service.permission;
 
 import java.util.Date;
 

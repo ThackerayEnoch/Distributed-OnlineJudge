@@ -32,6 +32,7 @@ public class StatusDetailVO {
     private String code;
     private String errorMessage;
     private Boolean openCase;
+    private Boolean codeShare;
     private Boolean isRemote;
     private List<TestCaseVO> testcase;
 }

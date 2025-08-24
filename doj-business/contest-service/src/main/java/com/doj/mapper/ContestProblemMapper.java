@@ -30,4 +30,10 @@ public interface ContestProblemMapper extends BaseMapper<ContestProblem> {
     List<ContestProblemsVO> getContestProblems(@Param("contestId") Long contestId, @Param("userId") Long userId);
 
     List<AdminProblemDisplay> selectProblems(Long id);
+
+    List<ContestProblemsVO> selectContestProblems(Long contestId);
+
+    List<ContestProblemsVO> getProblemStat(Long contestId);
+
+    List<ContestProblemsVO> getUserSolvedProblems(Long userId, Long contestId);
 }

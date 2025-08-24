@@ -1,29 +1,15 @@
 package com.doj.service.impl;
 
-import cn.hutool.core.lang.Pair;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
-import com.doj.Service.FileService;
+import com.doj.service.FileService;
 import com.doj.constant.FileConstants;
-import com.doj.constant.JudgeConstants;
-import com.doj.domain.Contest;
-import com.doj.domain.ContestRecord;
 import com.doj.domain.UserSolvedProblem;
-import com.doj.enums.impl.CommonStatusEnum;
-import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.model.ImageData;
-import com.doj.pojo.dao.ProblemTagCacheService;
-import com.doj.pojo.vo.TagVO;
 import com.doj.service.TagService;
-import org.redisson.api.RLock;
-import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import com.doj.constant.ProblemConstants;
-import com.doj.enums.impl.ProblemEnum;
-import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.bo.ProblemStatBO;
 import com.doj.pojo.dao.ProblemCacheService;
@@ -36,14 +22,12 @@ import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Problem模块Service实现类

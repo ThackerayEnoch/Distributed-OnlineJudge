@@ -107,37 +107,6 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
-    @Cacheable(value = "getProblemDisplayId", key = "#pid")
-    public String getProblemDisplayId(Long pid) {
-        String lockKey = "lock:getProblemDisplayId:" + pid;
-        RLock lock = redissonClient.getLock(lockKey);
-        try {
-            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
-                try {
-                    Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                            .eq(Problem::getId, pid)
-                            .select(Problem::getDisplayId));
-                    if (problem == null) {
-                        log.error("未找到题目显示ID: pid={}", pid);
-                        throw new APIException(CommonStatusEnum.NOT_FOUND, "未找到题目显示ID: pid=" + pid);
-                    }
-                    return problem.getDisplayId();
-                } finally {
-                    lock.unlock();
-                }
-            } else {
-                log.error("获取题目显示ID锁失败: pid={}", pid);
-                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目显示ID锁失败: pid=" + pid);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("获取题目显示ID锁被中断: pid={}", pid, e);
-            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目显示ID锁被中断: pid=" + pid);
-        }
-    }
-
-    @Override
     @Cacheable(value = "hasRemoteJudgeAccount", key = "#oj")
     public Boolean hasRemoteJudgeAccount(String oj) {
         String lockKey = "lock:hasRemoteJudgeAccount:" + oj;
@@ -158,6 +127,36 @@ public class CacheServiceImpl implements CacheService {
             Thread.currentThread().interrupt();
             log.error("获取远程OJ账户锁被中断: oj={}", oj, e);
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取远程OJ账户锁被中断: oj=" + oj);
+        }
+    }
+
+    @Override
+    public Problem getProblemSimpleStaticInfo(Long pid) {
+        String lockKey = "lock:getProblemSimpleStaticInfo:" + pid;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
+                            .eq(Problem::getId, pid)
+                            .select(Problem::getDisplayId,Problem::getCodeShare));
+                    if (problem == null) {
+                        log.error("未找到题目显示ID: pid={}", pid);
+                        throw new APIException(CommonStatusEnum.NOT_FOUND, "未找到题目显示ID: pid=" + pid);
+                    }
+                    return problem;
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取题目显示ID锁失败: pid={}", pid);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目显示ID锁失败: pid=" + pid);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取题目显示ID锁被中断: pid={}", pid, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目显示ID锁被中断: pid=" + pid);
         }
     }
 }

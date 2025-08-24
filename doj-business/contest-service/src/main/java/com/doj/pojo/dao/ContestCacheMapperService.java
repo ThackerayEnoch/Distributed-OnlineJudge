@@ -6,6 +6,7 @@ import com.doj.domain.ContestProblem;
 import com.doj.domain.ContestRecord;
 import com.doj.domain.UserInfo;
 import com.doj.pojo.vo.ContestListVO;
+import com.doj.pojo.vo.ContestProblemsVO;
 import com.doj.pojo.vo.ContestSummaryVO;
 
 import java.util.List;
@@ -92,4 +93,7 @@ public interface ContestCacheMapperService extends IService<Contest> {
     List<ContestListVO> searchContestListStaticCache(String searchContent, boolean isAdmin);
 
     List<ContestListVO> searchContestListUserDataCache(String type, String searchContent, Long uid, Integer page, boolean isAdmin);
+
+    List<ContestProblemsVO> getContestProblemsStatic(Long contestId);
+    List<ContestProblemsVO> getContestProblemStat(Long contestId);
 }

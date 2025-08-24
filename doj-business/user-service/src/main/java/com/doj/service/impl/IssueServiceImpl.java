@@ -1,7 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.doj.Service.FileService;
+import com.doj.service.FileService;
 import com.doj.constant.FileConstants;
 import com.doj.constant.IssueConstants;
 import com.doj.domain.*;
@@ -16,13 +16,14 @@ import com.doj.pojo.vo.CommentVO;
 import com.doj.pojo.vo.IssueVO;
 import com.doj.pojo.vo.IssuesVO;
 import com.doj.service.IssueService;
+import com.doj.service.MessageService;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -45,10 +46,11 @@ public class IssueServiceImpl implements IssueService {
     private final IssuesMapper issuesMapper;
     private final IssueLabelMapper issueLabelMapper;
     private final CommentsMapper commentsMapper;
-    private final IssueTimelineMapper issueTimelineMapper;
     private final UserInfoMapper userInfoMapper;
     private final IssueLabelMapperService issueLabelMapperService;
     private final LabelsMapper labelsMapper;
+    private final MessageService messageService;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public List<IssuesVO> getAllIssues(Integer offset, Integer priority, Integer[] status, Integer type) {
@@ -85,7 +87,7 @@ public class IssueServiceImpl implements IssueService {
                 .visible(issue.getVisible())
                 .labels(labels)
                 .comments(comments)
-        //         .issueTimelines(timelines)
+                //         .issueTimelines(timelines)
                 .build();
     }
 
@@ -127,7 +129,7 @@ public class IssueServiceImpl implements IssueService {
     public CommentVO appendMessage(Long id, String message) {
         Issues issue = issuesMapper.selectOne(new LambdaQueryWrapper<Issues>()
                 .eq(Issues::getId, id)
-                .select(Issues::getStatus, Issues::getVisible)
+                .select(Issues::getStatus, Issues::getVisible, Issues::getUserId,Issues::getTitle)
         );
         if (ObjectUtils.isEmpty(issue)) {
             throw new APIException(IssueStatusEnum.ISSUE_NOT_FOUND);
@@ -150,6 +152,12 @@ public class IssueServiceImpl implements IssueService {
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
                 .select(UserInfo::getNickname));
+        if(!Objects.equals(uid, issue.getUserId())) {
+            String subject = "您的问题" + issue.getTitle() + "有了新的回复";
+            String content = userInfo.getNickname() + "回复了您的问题：\n" + message;
+            messageService.sendNotificationMessage(issue.getUserId(), subject, content);
+            redisTemplate.delete("unreadNotifications:"+issue.getUserId());
+        }
         return CommentVO.builder()
                 .id(comments.getId())
                 .author(userInfo.getNickname())
@@ -175,6 +183,7 @@ public class IssueServiceImpl implements IssueService {
             throw new APIException(IssueStatusEnum.ISSUE_NOT_FOUND);
         }
         issue.setId(id);
+        issue.setVisible(visible);
         issuesMapper.updateById(issue);
     }
 
@@ -192,6 +201,9 @@ public class IssueServiceImpl implements IssueService {
         issue.setId(id);
         issue.setStatus(status);
         issuesMapper.updateById(issue);
+        String subject = "您的问题" + issue.getTitle() + "状态已更新";
+        String content = "您的问题状态已更新为：" + IssueStatusEnum.getStrByCode(status);
+        messageService.sendNotificationMessage(issue.getUserId(), subject, content);
     }
 
     @Override
@@ -204,7 +216,7 @@ public class IssueServiceImpl implements IssueService {
 
     @Override
     public ResponseEntity<Resource> getImage(String filename) {
-        ImageData imageData = fileService.getCachedImageData(FileConstants.ISSUE_FILE_BASE_PATH,filename);
+        ImageData imageData = fileService.getCachedImageData(FileConstants.ISSUE_FILE_BASE_PATH, filename);
         ByteArrayResource resource = new ByteArrayResource(imageData.getContent());
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(FileUtils.getImageContentType(filename)))

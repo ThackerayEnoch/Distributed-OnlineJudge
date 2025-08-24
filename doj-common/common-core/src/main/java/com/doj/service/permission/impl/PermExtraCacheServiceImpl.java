@@ -1,6 +1,6 @@
-package com.doj.Service.permission.impl;
+package com.doj.service.permission.impl;
 
-import com.doj.Service.permission.PermExtraCacheService;
+import com.doj.service.permission.PermExtraCacheService;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.PermissionMapper;

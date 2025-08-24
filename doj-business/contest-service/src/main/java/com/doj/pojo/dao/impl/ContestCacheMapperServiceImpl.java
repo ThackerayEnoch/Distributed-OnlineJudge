@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.CommonStatusEnum;
+import com.doj.pojo.vo.ContestProblemsVO;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
@@ -200,7 +201,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
 
     @Override
     public void clearContestAccessCache(Long contestId, Long uid) {
-        redisTemplate.delete("contestAccess::" + contestId + ":" + uid);
+        redisTemplate.delete("contestAccessPerm::" + contestId + ":" + uid);
     }
 
     @Override
@@ -271,6 +272,73 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
             Thread.currentThread().interrupt();
             log.error("searchContestListUserData线程被意外中断: {}", searchContent);
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "searchContestListUserData线程被意外中断" + searchContent);
+        }
+    }
+
+    @Override
+    @Cacheable(value = "contestProblemsStatic", key = "#contestId")
+    public List<ContestProblemsVO> getContestProblemsStatic(Long contestId) {
+        String lockKey = "lock:contestProblemsStatic:" + contestId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    return contestProblemMapper.selectContestProblems(contestId);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestProblemsStatic锁失败: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestProblemsStatic锁失败: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestProblemsStatic线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestProblemsStatic线程被意外中断: contestId=" + contestId);
+        }
+    }
+
+    @Override
+    public List<ContestProblemsVO> getContestProblemStat(Long contestId) {
+        String cacheKey = "contestProblemSolvedStat:" + contestId;
+        String lockKey = "lock:contestProblemSolvedStat:" + contestId;
+        Object cachedObj = redisTemplate.opsForValue().get(cacheKey);
+        if (cachedObj != null) {
+            ObjectMapper objectMapper = new ObjectMapper();
+            return objectMapper.convertValue(cachedObj, new TypeReference<>() {});
+        }
+
+        // 使用 Redisson 分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 5 秒，锁 TTL 10 秒
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+                try {
+                    // 再次获取缓存
+                    cachedObj = redisTemplate.opsForValue().get(cacheKey);
+                    if (cachedObj != null) {
+                        ObjectMapper objectMapper = new ObjectMapper();
+                        return objectMapper.convertValue(cachedObj, new TypeReference<>() {});
+                    }
+                    // 无缓存
+                    List<ContestProblemsVO> problemStatList = contestProblemMapper.getProblemStat(contestId);
+                    // 设置缓存，过期时间 2 分钟
+                    if (!problemStatList.isEmpty()) {
+                        redisTemplate.opsForValue().set(cacheKey, problemStatList, 10, TimeUnit.SECONDS);
+                        return problemStatList;
+                    }
+                    return List.of();
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取contestProblemStat锁失败: contestId={}", contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取contestProblemStat锁失败: contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("contestProblemStat线程被意外中断: contestId={}", contestId);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestProblemStat线程被意外中断: contestId=" + contestId);
         }
     }
 }

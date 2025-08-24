@@ -1,7 +1,7 @@
-package com.doj.Service.permission.impl;
+package com.doj.service.permission.impl;
 
-import com.doj.Service.permission.ContestPermissionService;
-import com.doj.Service.permission.PermExtraCacheService;
+import com.doj.service.permission.ContestPermissionService;
+import com.doj.service.permission.PermExtraCacheService;
 import com.doj.domain.PermContest;
 import com.doj.domain.PermUser;
 import com.doj.enums.impl.CommonStatusEnum;
@@ -42,7 +42,7 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
      * @return 是否有访问权限
      */
     @Override
-    @Cacheable(value = "contestAccessPerm", key = "#contestId + '_' + #userId")
+    @Cacheable(value = "contestAccessPerm", key = "#contestId + ':' + #userId")
     public PermissionResult hasContestAccess(Long userId, Long contestId) {
         String lockKey = "lock:contestAccess:" + contestId + ":" + userId;
         RLock lock = redissonClient.getLock(lockKey);

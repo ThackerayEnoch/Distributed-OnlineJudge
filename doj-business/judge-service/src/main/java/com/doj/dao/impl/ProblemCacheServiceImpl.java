@@ -86,7 +86,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
                     return problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                            .select(Problem::getAuth, Problem::getType, Problem::getJudgeMode,Problem::getIsRemote)
+                            .select(Problem::getAuth,Problem::getDisplayId, Problem::getType, Problem::getJudgeMode,Problem::getIsRemote)
                             .eq(Problem::getId, problemId));
                 } finally {
                     lock.unlock();

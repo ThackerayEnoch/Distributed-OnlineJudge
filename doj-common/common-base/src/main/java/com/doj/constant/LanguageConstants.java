@@ -23,6 +23,14 @@ public interface LanguageConstants {
     String HDU_PASCAL = "Pascal";
     String HDU_JAVA = "Java";
     String HDU_CSHARP = "C#";
+    // POJ语言常量
+    String POJ_GCC = "GCC";
+    String POJ_GPP = "G++";
+    String POJ_CPP = "C++";
+    String POJ_C = "C";
+    String POJ_PASCAL = "Pascal";
+    String POJ_JAVA = "Java";
+    String POJ_FORTRAN = "Fortran";
 
     static List<String> getAllLanguages() {
         return Arrays.asList(C, C_WITH_O2, CPP, CPP_WITH_O2, CPP_17, CPP_17_WITH_O2, JAVA, PYTHON3,

@@ -8,7 +8,6 @@ import com.doj.constant.RemoteOJConstants;
 import com.doj.domain.Problem;
 import com.doj.pojo.bo.RemoteProblemInfoBO;
 import com.doj.strategy.ProblemStrategy;
-import com.doj.util.AuthUtils;
 import com.doj.util.JsoupUtils;
 import org.jsoup.Connection;
 import org.jsoup.nodes.Document;

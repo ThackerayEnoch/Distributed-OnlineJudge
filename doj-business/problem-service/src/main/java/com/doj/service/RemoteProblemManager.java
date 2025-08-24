@@ -3,12 +3,14 @@ package com.doj.service;
 import cn.hutool.core.collection.CollectionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.doj.constant.RemoteOJConstants;
 import com.doj.domain.*;
 import com.doj.mapper.*;
 import com.doj.pojo.bo.RemoteProblemInfoBO;
 import com.doj.pojo.dao.ProblemLanguageEntityMapper;
 import com.doj.strategy.ProblemStrategy;
 import com.doj.strategy.impl.HDUProblemStrategy;
+import com.doj.strategy.impl.POJProblemStrategy;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -40,6 +42,10 @@ public class RemoteProblemManager {
             case "HDU":
                 problemStrategy = new HDUProblemStrategy();
                 break;
+            case "POJ":
+                problemStrategy = new POJProblemStrategy();
+                break;
+
             default:
                 throw new Exception("未知的OJ的名字，暂时不支持！");
         }

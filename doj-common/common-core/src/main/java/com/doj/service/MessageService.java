@@ -1,6 +1,9 @@
 package com.doj.service;
 
 import com.doj.domain.MailMessage;
+import com.doj.model.BatchNotification;
+
+import java.util.List;
 
 /**
  * 通用消息通知服务
@@ -31,5 +34,5 @@ public interface MessageService {
      **/
     MailMessage sendNotificationMessage(Long to, String subject, String content);
 
-
+    void batchSendNotification(List<BatchNotification> messages);
 }

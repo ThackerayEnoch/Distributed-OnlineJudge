@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestProblemMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestProblem">
+    <!--@mbg.generated-->
+    <!--@Table contest_problem-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="display_id" jdbcType="INTEGER" property="displayId" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="problem_id" jdbcType="BIGINT" property="problemId" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, display_id, contest_id, problem_id, create_time, update_time
+  </sql>
+</mapper>

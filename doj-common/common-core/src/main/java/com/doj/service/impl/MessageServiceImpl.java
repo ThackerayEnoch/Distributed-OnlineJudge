@@ -7,6 +7,7 @@ import com.doj.enums.MessageType;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.MailMessageMapper;
+import com.doj.model.BatchNotification;
 import com.doj.service.MessageService;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * @author ThackerayEnoch
@@ -65,6 +68,29 @@ public class MessageServiceImpl implements MessageService {
                 .build();
         mailMessageMapper.insert(mailMessage);
         return mailMessage;
+    }
+
+    @Override
+    public void batchSendNotification(List<BatchNotification> messages) {
+        List<MailMessage> mailMessages = new ArrayList<>();
+        for(BatchNotification batchNotification : messages) {
+            validateParameters(batchNotification.getReceiver(),batchNotification.getSubject(), batchNotification.getContent());
+            MailMessage mailMessage = MailMessage.builder()
+                // 0表示由系统发送
+                .userId(0L)
+                .receiver(batchNotification.getReceiver())
+                .subject(batchNotification.getSubject())
+                .content( batchNotification.getContent())
+                .type(MessageType.NOTIFICATION)
+                .priority(MessagePriority.HIGH)
+                .status(MessageStatus.PENDING)
+                .isRead(false)
+                .createTime(new Date())
+                .updateTime(new Date())
+                .build();
+            mailMessages.add(mailMessage);
+        }
+        mailMessageMapper.batchInsert(mailMessages);
     }
 
     private void validateParameters(Long to, String subject, String content) {

@@ -2,9 +2,6 @@ package com.doj.domain;
 
 import java.io.Serializable;
 import java.util.Date;
-
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,15 +12,17 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MailMessage implements Serializable {
-    @TableId(type = IdType.AUTO)
     private Long id;
+
+    /**
+     * 顶级父消息
+     */
+    private Long parentId;
 
     /**
      * 发送人 0表示系统
      */
     private Long userId;
-
-    private Long parentId;
 
     /**
      * 接收人
@@ -50,6 +49,9 @@ public class MailMessage implements Serializable {
      */
     private Object status;
 
+    /**
+     * 优先级，递增
+     */
     private Integer priority;
 
     /**

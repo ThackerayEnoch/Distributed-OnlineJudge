@@ -42,6 +42,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final UserInfoMapper userInfoMapper;
     private final UserRoleMapper userRoleMapper;
     private final UserInfoServiceMapper userInfoServiceMapper;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content) {
@@ -83,7 +84,6 @@ public class AdminUserServiceImpl implements AdminUserService {
             if (data.getPassword().length() < 8 || data.getPassword().length() > 20) {
                 throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
             }
-            PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
         }
         userInfoMapper.updateById(userInfo);
@@ -147,7 +147,6 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .collect(Collectors.toMap(UserInfo::getUsername, Function.identity()));
 
         // 3. 分离处理逻辑：使用分区操作优化流处理
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         Date now = new Date();
 
         Map<Boolean, List<AdminCreateUserInfoDTO>> partitionedData = data.stream()

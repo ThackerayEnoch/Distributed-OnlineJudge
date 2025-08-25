@@ -215,10 +215,10 @@ public class JudgeServiceImpl implements JudgeService {
             ToJudgeDTO toJudgeDTO = ToJudgeDTO.builder()
                     .judge(judge)
                     .token(judgeToken)
-                    .remoteJudgeProblem(null)
-                    .isHasSubmitIdRemoteReJudge(false)
-                    .username(null)
-                    .password(null)
+                    .remoteJudgeProblem(judge.getDisplayPid())
+                    .isHasSubmitIdRemoteReJudge(true)
+                    .username(judge.getVjudgeUsername())
+                    .password(judge.getVjudgePassword())
                     .judgeServerIp(null)
                     .judgeServerPort(null)
                     .build();
@@ -260,6 +260,9 @@ public class JudgeServiceImpl implements JudgeService {
         judgeCaseMapper.delete(new LambdaQueryWrapper<JudgeCase>()
                 .in(JudgeCase::getSubmitId, submitIds));
         for (ToJudgeDTO toJudgeDTO : toJudges) {
+            if(toJudgeDTO.getIsHasSubmitIdRemoteReJudge()){
+                judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);
+            }
             judgeMQSender.sendJudgeRequest(toJudgeDTO);
         }
         return "重判成功";

@@ -59,7 +59,7 @@ public class RemoteJudgeWaitingConsumerImpl implements RemoteJudgeWaitingConsume
             // 获取远程OJ类型
             String remoteOjAccountType = judgeRequest.getRemoteJudgeProblem().split("-")[0];
             String username = judgeRequest.getJudge().getVjudgeUsername();
-            Boolean isNeedAccountRejudge = judgeRequest.getIsHasSubmitIdRemoteReJudge();
+            Boolean isNeedAccountRejudge = judgeRequest.getIsHasSubmitIdRemoteReJudge() && "POJ".equals(remoteOjAccountType);
 
             // 尝试分配远程OJ账户（包含循环等待逻辑）
             RemoteJudgeAccount account = remoteAccountChooseUtil.chooseRemoteAccount(

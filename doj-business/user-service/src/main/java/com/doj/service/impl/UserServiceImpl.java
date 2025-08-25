@@ -32,6 +32,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -56,6 +57,7 @@ public class UserServiceImpl implements UserService {
     private final UserRoleMapper userRoleMapper;
     private final RedisTemplate<String, Object> redisTemplate;
     private final StringRedisTemplate stringRedisTemplate;
+    private final PasswordEncoder passwordEncoder;
     private final UserSolvedProblemMapper userSolvedProblemMapper;
 
     @Override
@@ -126,7 +128,6 @@ public class UserServiceImpl implements UserService {
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
                 .select(UserInfo::getPassword));
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         if (!passwordEncoder.matches(data.getOldPassword(), userInfo.getPassword())) {
             throw new APIException(UserStatusEnum.PASSWORD_ERROR, "原密码错误");
         }
@@ -149,7 +150,6 @@ public class UserServiceImpl implements UserService {
         if (userInfo.getIsLoggedIn()) {
             throw new APIException(UserStatusEnum.PASSWORD_ERROR, "您不是首次修改密码,请使用个人页面处的修改密码功能");
         }
-        BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         String noBlankPassword = StrUtil.cleanBlank(data.getPassword());
         userInfo.setPassword(passwordEncoder.encode(noBlankPassword));
         userInfo.setIsLoggedIn(true);

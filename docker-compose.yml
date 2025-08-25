@@ -190,6 +190,7 @@ services:
       networks:
         doj-network:
           ipv4_address: 192.168.100.100
+      restart: always
 
 volumes:
     doj-data:

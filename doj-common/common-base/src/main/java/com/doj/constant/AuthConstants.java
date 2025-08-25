@@ -48,6 +48,7 @@ public interface AuthConstants {
      */
     String MEMBER_LOGIN = "memberLogin";
     String HUSTOJ_LOGIN = "hustojLogin";
+    String OLD_LOGIN = "oldLogin";
 
     /**
      * TOKEN有效时长（单位：秒，1个小时）

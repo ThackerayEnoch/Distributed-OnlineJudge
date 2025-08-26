@@ -21,6 +21,8 @@ import com.doj.pojo.dto.CreateContestDTO;
 import com.doj.pojo.vo.*;
 import com.doj.pojo.vo.Statistics.*;
 import com.doj.service.AdminCreateContestService;
+import com.doj.service.manager.BaseRedisCacheManager;
+import com.doj.service.manager.ContestRedisCacheManager;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +62,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
     private final GroupUserMapper groupUserMapper;
     private final ContestGroupMapper contestGroupMapper;
     private final ContestCollaboratorMapper contestCollaboratorMapper;
+    private final ContestRedisCacheManager redisCacheManager;
 
     @Override
     public List<AdminParseUsers> createContestParseUser(List<String> usernames) {
@@ -112,11 +115,11 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         if (data.getStartTime() > data.getEndTime()) {
             throw new APIException(ContestStatusEnum.DATE_FORMAT_ERROR, "开始时间不能大于结束时间");
         }
-        if(ObjectUtils.isEmpty(data.getProblems())){
-            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR,"请至少添加一道题目");
+        if (ObjectUtils.isEmpty(data.getProblems())) {
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "请至少添加一道题目");
         }
-        if(ObjectUtils.isEmpty(data.getLanguages())){
-            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR,"请至少添加一种语言");
+        if (ObjectUtils.isEmpty(data.getLanguages())) {
+            throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, "请至少添加一种语言");
         }
         try {
             contestMapper.insert(homework);
@@ -165,16 +168,23 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         }
         // 保存用户
         List<ContestUser> users = new ArrayList<>();
-        if (data.getUsers() != null && !data.getUsers().isEmpty()) {
-            List<UserInfo> userInfoList = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class).in(UserInfo::getUsername, data.getUsers()));
-            for (UserInfo user : userInfoList) {
-                ContestUser contestUser = ContestUser.builder()
-                        .contestId(homework.getId())
-                        .userId(user.getId())
-                        .createTime(new Date())
-                        .updateTime(new Date())
-                        .build();
-                users.add(contestUser);
+        if (data.getUsers() != null) {
+            List<String> validUsers = data.getUsers().stream()
+                    .filter(username -> username != null && !username.trim().isEmpty())
+                    .toList();
+            if (!validUsers.isEmpty()) {
+                List<UserInfo> userInfoList = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class)
+                        .in(UserInfo::getUsername, validUsers)
+                        .select(UserInfo::getId));
+                for (UserInfo user : userInfoList) {
+                    ContestUser contestUser = ContestUser.builder()
+                            .contestId(homework.getId())
+                            .userId(user.getId())
+                            .createTime(new Date())
+                            .updateTime(new Date())
+                            .build();
+                    users.add(contestUser);
+                }
             }
         }
         // 保存合作者
@@ -211,14 +221,13 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         } catch (Exception e) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
-
+        redisCacheManager.clearAllSearchContestCache();
         return "创建成功";
     }
 
     @Override
     public AdminContestVO getAdminContest(Long id) {
         Contest contest = contestMapper.selectById(id);
-        Long uid = AuthUtils.getLoginUserId();
         if (contest == null) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "作业不存在");
         }
@@ -380,7 +389,9 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .collect(Collectors.toSet());
         List<UserInfo> addUserInfos = new ArrayList<>();
         if (!addUsernames.isEmpty()) {
-            addUserInfos = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class).in(UserInfo::getUsername, addUsernames));
+            addUserInfos = userInfoMapper.selectList(new LambdaQueryWrapper<>(UserInfo.class)
+                    .in(UserInfo::getUsername, addUsernames)
+                    .select(UserInfo::getId, UserInfo::getUsername));
         }
         List<Long> addUserIds = addUserInfos.stream()
                 .map(UserInfo::getId)
@@ -512,7 +523,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         } catch (Exception e) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
-
+        redisCacheManager.clearAllSearchContestCache();
         return "更新成功";
     }
 
@@ -701,6 +712,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .visible(data.getStatus())
                 .build();
         contestMapper.updateById(contest);
+        redisCacheManager.clearAllSearchContestCache();
         return "更新成功";
     }
 

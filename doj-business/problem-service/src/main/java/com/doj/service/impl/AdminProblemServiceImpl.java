@@ -26,6 +26,7 @@ import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminProblemService;
+import com.doj.service.manager.ProblemRedisCacheManager;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -60,6 +61,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     private final ProblemTagMapper problemTagMapper;
     private final ProblemTagCacheService problemTagCacheService;
     private final LabelsMapper labelsMapper;
+    private final ProblemRedisCacheManager problemRedisCacheManager;
 
 
     @Override
@@ -100,6 +102,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         } catch (EmptyResultDataAccessException e) {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND);
         }
+        problemRedisCacheManager.clearAllProblemCacheOnUpdate(id);
         return "更新成功";
     }
 
@@ -264,7 +267,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
         }
 
-        return returnDisplayId ;
+        return returnDisplayId;
     }
 
     @Override
@@ -495,7 +498,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED, e.getMessage());
         }
 
-
+        problemRedisCacheManager.clearAllProblemCacheOnUpdate(id);
         return "更新成功";
     }
 

@@ -523,7 +523,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         } catch (Exception e) {
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
-        redisCacheManager.clearAllSearchContestCache();
+        redisCacheManager.clearContestCacheOnUpdate(data.getId());
         return "更新成功";
     }
 
@@ -712,7 +712,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .visible(data.getStatus())
                 .build();
         contestMapper.updateById(contest);
-        redisCacheManager.clearAllSearchContestCache();
+        redisCacheManager.clearContestCacheOnUpdate(data.getId());
         return "更新成功";
     }
 

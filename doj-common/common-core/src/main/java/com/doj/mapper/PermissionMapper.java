@@ -6,6 +6,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Date;
+import java.util.List;
+import java.util.Set;
 
 /**
  * @author ThackerayEnoch
@@ -20,6 +22,6 @@ public interface PermissionMapper {
     Boolean isCreatorOrCollaboratorPerm(@Param("contestId") Long contestId, @Param("userId") Long userId);
     // Problem
     Boolean isProblemVisible(@Param("problemId") Long problemId);
-    Long hasProblemUsed(@Param("problemId") Long problemId);
+    Set<Long> hasProblemUsed(@Param("problemId") Long problemId);
     Boolean isCreator(@Param("userId") Long userId, @Param("problemId") Long problemId);
 }

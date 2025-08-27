@@ -64,7 +64,7 @@ public class ContestListServiceImpl implements ContestListService {
         }
         Long uid = AuthUtils.getLoginUserId();
         boolean isAdmin = AuthUtils.getLoginUserPerms().contains("contest:view:all");
-        List<ContestListVO> staticData = contestCacheMapperService.searchContestListStaticCache(content, isAdmin);
+        List<ContestListVO> staticData = contestCacheMapperService.searchContestListStaticCache(content);
         List<ContestListVO> userSolveData = contestCacheMapperService.searchContestListUserDataCache(type, content, uid, currentPage, isAdmin);
         // 将userSolveData转换为Map，提高查找效率
         Map<Long, Integer> userSolveMap = userSolveData.stream()
@@ -77,16 +77,25 @@ public class ContestListServiceImpl implements ContestListService {
     }
 
     @Override
-    @Cacheable(value = "contestListCount", key = "#type + #content")
     public Integer getContestListCount(String type, String content) {
-        String lockKey = "contestListCount:" + type + ":" + content;
+        Long uid = AuthUtils.getLoginUserId();
+        String cacheKey = "contestListCount:" + type + ":" + content + ":" + uid;
+        String lockKey = "lock:contestListCount:" + type + ":" + content + ":" + uid;
+        // 先尝试从Redis缓存中获取
+        Integer cachedCount = (Integer) redisTemplate.opsForValue().get(cacheKey);
+        if (cachedCount != null) {
+            return cachedCount;
+        }
         // 使用Redisson分布式锁
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
-                    Long uid = AuthUtils.getLoginUserId();
+                    cachedCount = (Integer) redisTemplate.opsForValue().get(cacheKey);
+                    if (cachedCount != null) {
+                        return cachedCount;
+                    }
                     if (!"all".equals(type) && !"own".equals(type)) {
                         throw new APIException(ContestStatusEnum.TYPE_NOT_SUPPORT);
                     }

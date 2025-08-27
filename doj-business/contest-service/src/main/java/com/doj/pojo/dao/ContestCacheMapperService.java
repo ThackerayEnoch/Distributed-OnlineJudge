@@ -85,12 +85,11 @@ public interface ContestCacheMapperService extends IService<Contest> {
      * 搜索比赛列表静态缓存
      *
      * @param searchContent 搜索内容
-     * @param isAdmin       是否为管理员
      * @return 比赛列表
      * @author ThackerayEnoch
      * @since 2025/7/28 20:15
      **/
-    List<ContestListVO> searchContestListStaticCache(String searchContent, boolean isAdmin);
+    List<ContestListVO> searchContestListStaticCache(String searchContent);
 
     List<ContestListVO> searchContestListUserDataCache(String type, String searchContent, Long uid, Integer page, boolean isAdmin);
 

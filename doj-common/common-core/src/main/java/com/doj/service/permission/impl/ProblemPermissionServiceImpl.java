@@ -14,6 +14,8 @@ import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -81,9 +83,10 @@ public class ProblemPermissionServiceImpl implements ProblemPermissionService {
             if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
                     PermissionResult result = new PermissionResult();
-                    Long id = permissionMapper.hasProblemUsed(problemId);
-                    if (id != -1) {
-                        result.setData(id);
+                    Set<Long> ids = permissionMapper.hasProblemUsed(problemId);
+                    ids.removeIf(id -> id.equals(-1L));
+                    if (!ids.isEmpty()) {
+                        result.setData(ids);
                         result.setHasAccess(false);
                         result.setException(new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED));
                         return result;

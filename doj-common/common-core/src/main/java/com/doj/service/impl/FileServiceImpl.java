@@ -1,9 +1,10 @@
-package com.doj.service;
+package com.doj.service.impl;
 
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.IssueStatusEnum;
 import com.doj.exception.APIException;
 import com.doj.model.ImageData;
+import com.doj.service.FileService;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

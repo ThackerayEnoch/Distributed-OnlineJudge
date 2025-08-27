@@ -15,6 +15,7 @@ import com.doj.pojo.dao.ProblemTagCacheService;
 import com.doj.pojo.dto.AdminCreateAndUpdateTagDTO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminTagService;
+import com.doj.service.manager.ProblemRedisCacheManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -40,23 +41,25 @@ public class AdminTagServiceImpl implements AdminTagService {
     private final ProblemMapper problemMapper;
     private final ProblemTagCacheService problemTagCacheService;
 
+    private final ProblemRedisCacheManager problemRedisCacheManager;
+
     // 济南大学主题色板（包含UJN蓝）
     private static final String[] COLOR_PALETTE = {
-        "#8b5cf6",  // 深紫
-        "#6366f1",  // 靛蓝
-        "#d946ef",  // 紫红
-        "#a855f7",  // 学士服紫
-        "#ef4444",  // 警戒红
-        "#64748b",  // 石板灰
-        "#f472b6",  // 粉红
-        "#14b8a6",  // 蓝绿
-        "#06b6d4",  // 青色
-        "#10b981",  // 翡翠绿
-        "#22c55e",  // 成功绿
-        "#0ea5e9",  // 天空蓝
-        "#f59e0b",  // 琥珀黄
-        "#eab308",  // 黄金黄
-        "#84cc16"   // 酸橙绿
+            "#8b5cf6",  // 深紫
+            "#6366f1",  // 靛蓝
+            "#d946ef",  // 紫红
+            "#a855f7",  // 学士服紫
+            "#ef4444",  // 警戒红
+            "#64748b",  // 石板灰
+            "#f472b6",  // 粉红
+            "#14b8a6",  // 蓝绿
+            "#06b6d4",  // 青色
+            "#10b981",  // 翡翠绿
+            "#22c55e",  // 成功绿
+            "#0ea5e9",  // 天空蓝
+            "#f59e0b",  // 琥珀黄
+            "#eab308",  // 黄金黄
+            "#84cc16"   // 酸橙绿
     };
 
     private final Random random = new Random();
@@ -91,6 +94,7 @@ public class AdminTagServiceImpl implements AdminTagService {
         } catch (DuplicateKeyException e) {
             throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE);
         }
+        problemRedisCacheManager.clearAllTagCache();
         return "创建成功";
     }
 
@@ -106,6 +110,7 @@ public class AdminTagServiceImpl implements AdminTagService {
         } catch (DuplicateKeyException e) {
             throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE);
         }
+        problemRedisCacheManager.clearAllTagCache();
         return "更新成功";
     }
 
@@ -123,6 +128,7 @@ public class AdminTagServiceImpl implements AdminTagService {
             problemTagMapper.delete(new LambdaQueryWrapper<ProblemTag>()
                     .eq(ProblemTag::getLabelId, id));
         }
+        problemRedisCacheManager.clearAllTagCache();
         return "删除成功";
     }
 
@@ -154,6 +160,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                         .build())
                 .toList();
         problemTagCacheService.saveBatch(problemTags);
+        problemRedisCacheManager.clearProblemTags(id);
         return "添加成功";
     }
 
@@ -191,6 +198,8 @@ public class AdminTagServiceImpl implements AdminTagService {
                         .build())
                 .toList();
         problemTagCacheService.saveBatch(newTags);
+        problemRedisCacheManager.clearProblemTags(id);
+        problemRedisCacheManager.clearAllTagCache();
         return "更新成功";
     }
 
@@ -199,6 +208,7 @@ public class AdminTagServiceImpl implements AdminTagService {
         problemTagMapper.delete(new LambdaQueryWrapper<ProblemTag>()
                 .eq(ProblemTag::getProblemId, id)
                 .eq(ProblemTag::getLabelId, lid));
+        problemRedisCacheManager.clearProblemTags(id);
         return "删除成功";
     }
 
@@ -276,7 +286,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                 }
             }
         }
-
+        problemRedisCacheManager.clearAllTagCache();
         return allIds;
     }
 }

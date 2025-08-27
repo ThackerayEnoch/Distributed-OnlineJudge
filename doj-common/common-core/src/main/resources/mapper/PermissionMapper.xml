@@ -35,15 +35,6 @@
         WHERE id = #{problemId}
     </select>
 
-    <select id="hasProblemUsed" resultType="java.lang.Long">
-        SELECT IFNULL((SELECT c.id
-                       FROM contest_problem cp
-                                JOIN contest c ON cp.contest_id = c.id
-                       WHERE cp.problem_id = #{problemId}
-                         AND c.end_time > NOW()
-                       LIMIT 1), -1) AS hasProblemUsed
-        FROM dual;
-    </select>
 
     <select id="isCreator" resultType="java.lang.Boolean">
         SELECT IF(created_user = #{userId}, 1, 0)
@@ -55,5 +46,15 @@
         SELECT start_time
         FROM contest
         WHERE id = #{contestId}
+    </select>
+
+    <select id="hasProblemUsed" resultType="java.lang.Long">
+        SELECT IFNULL((SELECT c.id
+                       FROM contest_problem cp
+                                JOIN contest c ON cp.contest_id = c.id
+                       WHERE cp.problem_id = #{problemId}
+                         AND c.end_time > NOW()
+                       LIMIT 1), -1) AS hasProblemUsed
+        FROM dual;
     </select>
 </mapper>

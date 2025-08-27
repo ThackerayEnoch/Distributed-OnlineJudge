@@ -194,7 +194,7 @@ public class IssueServiceImpl implements IssueService {
         }
         Issues issue = issuesMapper.selectOne(new LambdaQueryWrapper<Issues>()
                 .eq(Issues::getId, id)
-                .select(Issues::getStatus));
+                .select(Issues::getStatus, Issues::getUserId));
         if (ObjectUtils.isEmpty(issue)) {
             throw new APIException(IssueStatusEnum.ISSUE_NOT_FOUND);
         }

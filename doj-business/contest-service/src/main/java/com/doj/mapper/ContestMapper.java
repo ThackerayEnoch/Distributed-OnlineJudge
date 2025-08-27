@@ -29,7 +29,7 @@ public interface ContestMapper extends BaseMapper<Contest> {
 
     List<Long> getRealTimeSubmitIds(Long contestId);
 
-    List<ContestListVO> searchContestListStatic(@Param("content")String content,@Param("isAdmin") boolean isAdmin);
+    List<ContestListVO> searchContestListStatic(@Param("content")String content);
 
     List<ContestListVO> searchContestListUserData(@Param("type")String type, @Param("content")String content,@Param("uid") Long uid,@Param("page") Integer page,@Param("isAdmin") boolean isAdmin);
 }

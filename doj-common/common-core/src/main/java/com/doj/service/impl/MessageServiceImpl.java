@@ -95,7 +95,7 @@ public class MessageServiceImpl implements MessageService {
 
     private void validateParameters(Long to, String subject, String content) {
         if (to == null || subject == null || content == null) {
-            throw new APIException(CommonStatusEnum.BAD_REQUEST, "参数不能为空");
+            throw new APIException(CommonStatusEnum.BAD_REQUEST, "发送通知参数不能为空");
         }
         if (subject.isEmpty() || content.isEmpty()) {
             throw new IllegalArgumentException("主题和内容不能为空");

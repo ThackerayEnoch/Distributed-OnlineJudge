@@ -102,7 +102,18 @@ public class PermissionAspect {
         if (!perm.contains("problem:view:all") && !problemPermissionService.hasProblemAdminAccess(userId, problemId).isHasAccess()) {
             PermissionResult result = problemPermissionService.hasProblemUsed(problemId);
             if (!result.isHasAccess()) {
-                PermissionResult.checkResult(contestPermissionService.hasContestAccess(userId, (Long) result.getData()));
+                boolean isPassed = false;
+                for (Long contestId : (Set<Long>) result.getData()) {
+                    // 检查比赛是否隐藏，如隐藏直接禁止访问。
+                    if (contestPermissionService.isContestHide(contestId).isHasAccess() &&
+                        contestPermissionService.hasContestAccess(userId, contestId).isHasAccess()) {
+                        isPassed = true;
+                        break;
+                    }
+                }
+                if (!isPassed) {
+                    throw new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED, "题目被正在进行中的比赛使用，禁止访问!");
+                }
             }
             PermissionResult.checkResult(problemPermissionService.hasProblemAccess(userId, problemId));
         }

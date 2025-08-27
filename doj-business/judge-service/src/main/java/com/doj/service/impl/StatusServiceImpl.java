@@ -121,12 +121,7 @@ public class StatusServiceImpl implements StatusService {
         Long uid = AuthUtils.getLoginUserId();
         Set<String> perms = AuthUtils.getLoginUserPerms();
         StatusDetailJudgeDTO judge = judgeMapper.getJudgeBySubmitId(submitId);
-        // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
-        if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() > 0) {
-            problemCacheService.contestAccessCheck(judge.getCId(), uid);
-        } else {
-            problemCacheService.problemAccessCheck(judge.getPId(), uid);
-        }
+
         List<JudgeCase> cases = new ArrayList<>();
         boolean finalOpenCase = false;
         boolean finalCodeShare = false;
@@ -144,6 +139,15 @@ public class StatusServiceImpl implements StatusService {
         }
         if (!finalCodeShare) {
             judge.setCode("");
+        }
+        // 权限校验
+        if (!finalCodeShare && !Objects.equals(uid, judge.getUId())) {
+            // 若请求URL包含contestId 检查是否有权限访问比赛(包含权限检验)
+            if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() > 0) {
+                problemCacheService.contestAccessCheck(judge.getCId(), uid);
+            } else {
+                problemCacheService.problemAccessCheck(judge.getPId(), uid);
+            }
         }
         // 是否是远程判题
         Problem problem = problemCacheService.problemPermissionCache(judge.getPId());

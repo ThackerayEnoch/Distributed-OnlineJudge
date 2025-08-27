@@ -2,16 +2,23 @@ package com.doj.domain;
 
 import java.io.Serializable;
 import java.util.Date;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * @author ThackerayEnoch
+ */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
 public class MailMessage implements Serializable {
+    @TableId(type = IdType.AUTO)
     private Long id;
 
     /**

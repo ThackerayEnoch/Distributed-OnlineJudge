@@ -25,6 +25,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -154,10 +155,12 @@ public class UserMessageServiceImpl implements UserMessageService {
         Long uid = AuthUtils.getLoginUserId();
         List<MailVO> mailVOS = commentsMapper.loadAllMails(uid, offset, read, searchContent);
         List<Long> ids = new ArrayList<>(mailVOS.stream().map(MailVO::getId).toList());
-        List<Long> childIds = mailMessageMapper.selectList(new LambdaQueryWrapper<MailMessage>()
-                .in(MailMessage::getParentId, ids)
-                .select(MailMessage::getId)).stream().map(MailMessage::getId).toList();
-        ids.addAll(childIds);
+        if (ObjectUtils.isNotEmpty(ids)) {
+            List<Long> childIds = mailMessageMapper.selectList(new LambdaQueryWrapper<MailMessage>()
+                    .in(MailMessage::getParentId, ids)
+                    .select(MailMessage::getId)).stream().map(MailMessage::getId).toList();
+            ids.addAll(childIds);
+        }
         if (!ids.isEmpty()) {
             mailMessageMapper.update(new LambdaUpdateWrapper<MailMessage>()
                     .in(MailMessage::getId, ids)
@@ -204,12 +207,12 @@ public class UserMessageServiceImpl implements UserMessageService {
                 .eq(MailMessage::getReceiver, AuthUtils.getLoginUserId())
                 .set(MailMessage::getIsRead, true)
                 .set(MailMessage::getStatus, MessageStatus.SENT));
-        if(parent.getReceiver().equals(uid)) {
+        if (parent.getReceiver().equals(uid)) {
             parent.setIsRead(true);
             parent.setIsSent(true);
         }
-        for(MailBO mailBO : childMail) {
-            if(mailBO.getReceiver().equals(uid)) {
+        for (MailBO mailBO : childMail) {
+            if (mailBO.getReceiver().equals(uid)) {
                 mailBO.setIsRead(true);
                 mailBO.setIsSent(true);
             }

@@ -109,7 +109,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                     List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
                             .eq(ContestUser::getContestId, contestId)
                             .select(ContestUser::getUserId));
-                    List<Long> groupUserIds = List.of();
+                    Set<Long> userIds = new HashSet<>();
                     // 用户组校验
                     List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
                                     .eq(ContestGroup::getContestId, contestId)
@@ -118,21 +118,25 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                             .map(ContestGroup::getGroupId)
                             .toList();
                     if (ObjectUtils.isNotEmpty(groupIds)) {
-                        groupUserIds = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
+                        Set<Long> result = groupUserMapper.selectList(new LambdaQueryWrapper<GroupUser>()
                                         .in(GroupUser::getGroupId, groupIds)
                                         .select(GroupUser::getUserId))
                                 .stream()
                                 .map(GroupUser::getUserId)
-                                .toList();
+                                .collect(Collectors.toSet());
+                        if (ObjectUtils.isNotEmpty(result)) {
+                            userIds.addAll(result);
+                        }
                     }
                     if (!contestUsers.isEmpty()) {
-                        Set<Long> userIds = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
-                        userIds.addAll(groupUserIds);
-                        return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
-                                .in(UserInfo::getId, userIds)
-                                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
+                        Set<Long> result = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
+                        if (ObjectUtils.isNotEmpty(result)) {
+                            userIds.addAll(result);
+                        }
                     }
-                    return List.of();
+                    return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
+                            .in(UserInfo::getId, userIds)
+                            .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
                 } finally {
                     lock.unlock();
                 }
@@ -205,15 +209,15 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     }
 
     @Override
-    @Cacheable(value = "searchContestListStatic", key = "#searchContent + ':' + #isAdmin")
-    public List<ContestListVO> searchContestListStaticCache(String searchContent, boolean isAdmin) {
-        String lockKey = String.format("lock:searchContestListStaticCache:%s:%s", searchContent, isAdmin);
+    @Cacheable(value = "searchContestListStatic", key = "#searchContent")
+    public List<ContestListVO> searchContestListStaticCache(String searchContent) {
+        String lockKey = String.format("lock:searchContestListStaticCache:%s", searchContent);
         // 使用 Redisson 分布式锁
         RLock lock = redissonClient.getLock(lockKey);
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
-                    return contestMapper.searchContestListStatic(searchContent, isAdmin);
+                    return contestMapper.searchContestListStatic(searchContent);
                 } finally {
                     lock.unlock();
                 }
@@ -243,7 +247,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
                     // 再次获取缓存
                     cachedObj = redisTemplate.opsForValue().get(cacheKey);
@@ -305,7 +309,8 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         Object cachedObj = redisTemplate.opsForValue().get(cacheKey);
         if (cachedObj != null) {
             ObjectMapper objectMapper = new ObjectMapper();
-            return objectMapper.convertValue(cachedObj, new TypeReference<>() {});
+            return objectMapper.convertValue(cachedObj, new TypeReference<>() {
+            });
         }
 
         // 使用 Redisson 分布式锁
@@ -318,7 +323,8 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                     cachedObj = redisTemplate.opsForValue().get(cacheKey);
                     if (cachedObj != null) {
                         ObjectMapper objectMapper = new ObjectMapper();
-                        return objectMapper.convertValue(cachedObj, new TypeReference<>() {});
+                        return objectMapper.convertValue(cachedObj, new TypeReference<>() {
+                        });
                     }
                     // 无缓存
                     List<ContestProblemsVO> problemStatList = contestProblemMapper.getProblemStat(contestId);

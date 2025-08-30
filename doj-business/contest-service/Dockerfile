@@ -10,10 +10,10 @@ LABEL version="1.0"
 WORKDIR /app
 
 # 复制已经构建好的JAR文件
-COPY target/contest-service-1.0-SNAPSHOT.jar app.jar
+COPY target/contest-service-1.0-SNAPSHOT.jar contest-service.jar
 
 # 暴露端口
 EXPOSE 8082
 
 # 运行应用
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-jar", "contest-service.jar"]

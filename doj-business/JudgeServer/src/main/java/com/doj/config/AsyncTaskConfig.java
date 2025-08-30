@@ -19,11 +19,11 @@ public class AsyncTaskConfig implements AsyncConfigurer {
     public Executor getAsyncExecutor() {
         ThreadPoolTaskExecutor taskExecutor = new ThreadPoolTaskExecutor();
         // 线程池维护线程的最少数量
-        taskExecutor.setCorePoolSize(10);
+        taskExecutor.setCorePoolSize(16);
         // 线程池维护线程的最大数量
-        taskExecutor.setMaxPoolSize(50);
+        taskExecutor.setMaxPoolSize(32);
         // 缓存队列
-        taskExecutor.setQueueCapacity(200);
+        taskExecutor.setQueueCapacity(500);
         //活跃时间
         taskExecutor.setKeepAliveSeconds(10);
         // 对拒绝task的处理策略

@@ -216,7 +216,7 @@ public class JudgeServiceImpl implements JudgeService {
                     .judge(judge)
                     .token(judgeToken)
                     .remoteJudgeProblem(judge.getDisplayPid())
-                    .isHasSubmitIdRemoteReJudge(true)
+                    .isHasSubmitIdRemoteReJudge(ObjectUtils.isNotEmpty(judge.getVjudgeSubmitId()))
                     .username(judge.getVjudgeUsername())
                     .password(judge.getVjudgePassword())
                     .judgeServerIp(null)
@@ -260,10 +260,14 @@ public class JudgeServiceImpl implements JudgeService {
         judgeCaseMapper.delete(new LambdaQueryWrapper<JudgeCase>()
                 .in(JudgeCase::getSubmitId, submitIds));
         for (ToJudgeDTO toJudgeDTO : toJudges) {
-            if(toJudgeDTO.getIsHasSubmitIdRemoteReJudge()){
+            if (toJudgeDTO.getIsHasSubmitIdRemoteReJudge()) {
+                if (!cacheService.hasRemoteJudgeAccount(toJudgeDTO.getJudge().getDisplayPid().split("-")[0])) {
+                    continue;
+                }
                 judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);
+            } else {
+                judgeMQSender.sendJudgeRequest(toJudgeDTO);
             }
-            judgeMQSender.sendJudgeRequest(toJudgeDTO);
         }
         return "重判成功";
     }

@@ -74,7 +74,7 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long contestId = parseExpressionToLong(requireContestAdminAccess.contestId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
+        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)|| contestId <= 0) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!");
         }
         // 非特权用户校验权限
@@ -94,6 +94,7 @@ public class PermissionAspect {
     public void checkProblemAccess(JoinPoint joinPoint, RequireProblemAccess requireProblemAccess) {
         Long userId = AuthUtils.getLoginUserId();
         Long problemId = parseExpressionToLong(requireProblemAccess.problemId(), joinPoint);
+        Long contestId = parseExpressionToLong(requireProblemAccess.contestId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
         if (ObjectUtils.isEmpty(problemId) || problemId < 1000L) {
             return;
@@ -102,18 +103,11 @@ public class PermissionAspect {
         if (!perm.contains("problem:view:all") && !problemPermissionService.hasProblemAdminAccess(userId, problemId).isHasAccess()) {
             PermissionResult result = problemPermissionService.hasProblemUsed(problemId);
             if (!result.isHasAccess()) {
-                boolean isPassed = false;
-                for (Long contestId : (Set<Long>) result.getData()) {
-                    // 检查比赛是否隐藏，如隐藏直接禁止访问。
-                    if (contestPermissionService.isContestHide(contestId).isHasAccess() &&
-                        contestPermissionService.hasContestAccess(userId, contestId).isHasAccess()) {
-                        isPassed = true;
-                        break;
-                    }
-                }
-                if (!isPassed) {
+                if (contestId == null || contestId <= 0L) {
                     throw new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED, "题目被正在进行中的比赛使用，禁止访问!");
                 }
+                PermissionResult.checkResult(contestPermissionService.isContestHide(contestId));
+                PermissionResult.checkResult(contestPermissionService.hasContestAccess(userId, contestId));
             } else {
                 // 检查题目是否隐藏
                 PermissionResult.checkResult(problemPermissionService.hasProblemHide(problemId));
@@ -149,6 +143,9 @@ public class PermissionAspect {
      * @return 解析后的Long值
      */
     private Long parseExpressionToLong(String expression, JoinPoint joinPoint) {
+        if (expression == null || expression.trim().isEmpty()) {
+            return null;
+        }
         // 处理SpEL表达式
         if (expression.startsWith("#")) {
             Object[] args = joinPoint.getArgs();

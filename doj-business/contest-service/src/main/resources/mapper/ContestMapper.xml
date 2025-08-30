@@ -89,7 +89,8 @@
         SELECT COUNT(*)
         FROM contest AS c
         LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
-                 LEFT JOIN group_user AS gu ON gu.group_id = c.group_id AND gu.user_id = #{uid}
+                 LEFT JOIN contest_group AS cg ON cg.contest_id = c.id
+                 LEFT JOIN group_user AS gu ON gu.group_id = cg.group_id AND gu.user_id = #{uid}
                  LEFT JOIN contest_collaborator AS cc ON cc.contest_id = c.id AND cc.user_id = #{uid}
         WHERE visible = 1
         <if test="type == 'all' and !isAdmin">
@@ -200,7 +201,8 @@
                            AND cr.user_id = #{uid}), 0) AS solved
         FROM contest AS c
                  LEFT JOIN contest_user AS cu ON cu.contest_id = c.id AND cu.user_id = #{uid}
-                 LEFT JOIN group_user AS gu ON gu.group_id = c.group_id AND gu.user_id = #{uid}
+                 LEFT JOIN contest_group AS cg ON cg.contest_id = c.id
+                 LEFT JOIN group_user AS gu ON gu.group_id = cg.group_id AND gu.user_id = #{uid}
                  LEFT JOIN contest_collaborator AS cc ON cc.contest_id = c.id AND cc.user_id = #{uid}
         WHERE c.visible = 1
         <if test="type == 'all' and !isAdmin">

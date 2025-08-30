@@ -30,7 +30,7 @@ public class StatusController {
      **/
     @GetMapping("/statuses")
     @RequireContestAccess(contestId = "#statusListDTO.contestId")
-    @RequireProblemAccess(problemId = "#statusListDTO.problemId")
+    @RequireProblemAccess(problemId = "#statusListDTO.problemId", contestId = "#statusListDTO.contestId")
     List<StatusVO> getAllStatus(@Valid @ModelAttribute StatusListDTO statusListDTO) {
         return statusService.getAllStatus(statusListDTO, 30);
     }
@@ -41,7 +41,7 @@ public class StatusController {
      **/
     @GetMapping("/status/count")
     @RequireContestAccess(contestId = "#statusListDTO.contestId")
-    @RequireProblemAccess(problemId = "#statusListDTO.problemId")
+    @RequireProblemAccess(problemId = "#statusListDTO.problemId",contestId = "#statusListDTO.contestId")
     Integer getStatusCount(@Valid @ModelAttribute StatusListDTO statusListDTO) {
         return statusService.getStatusCount(statusListDTO);
     }

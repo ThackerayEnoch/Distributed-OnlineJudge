@@ -49,6 +49,7 @@ public class MemberLoginStrategy implements LoginStrategy {
                     .isLoggedIn(user.getIsLoggedIn())
                     .email(user.getEmail())
                     .status(user.getStatus())
+                    .expireTime(user.getExpireTime())
                     .build();
             if(ObjectUtils.isEmpty(perms)){
                 securityUser.setPerms(new HashSet<>());

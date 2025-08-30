@@ -160,6 +160,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                             .id(existUser.getId())
                             .nickname(item.getNickname())
                             .realname(item.getNickname())
+                            .expireTime(new Date(item.getExpireTime()))
                             .updateTime(now)
                             .build();
                 })

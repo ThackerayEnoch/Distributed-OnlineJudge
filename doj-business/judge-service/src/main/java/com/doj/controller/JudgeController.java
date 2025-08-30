@@ -40,18 +40,20 @@ public class JudgeController {
      * @author ThackerayEnoch
      * @since 2025/1/12 18:34
      **/
-    @PostMapping( "/judge/submit")
+    @PostMapping("/judge/submit")
     @RequireContestAccess(contestId = "#judgeDto.cid")
-    @RequireProblemAccess(problemId = "#judgeDto.pid")
+    @RequireProblemAccess(problemId = "#judgeDto.pid", contestId = "#judgeDto.cid")
     public String submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         return judgeService.submitProblemJudge(judgeDto, request);
     }
+
     /**
      * 重判
+     *
      * @author ThackerayEnoch
      * @since 2025/3/5 22:14
      **/
-    @PostMapping( "/judge/rejudge")
+    @PostMapping("/judge/rejudge")
     @PreAuthorize("@Perm.hasPermissionPrefix('judge:rejudge')")
     public String rejudge(@Valid @RequestBody RejudgeDTO dto) {
         return judgeService.rejudge(dto);
@@ -67,8 +69,10 @@ public class JudgeController {
     public ResultData<JSONObject> getJudgeStatus(@PathVariable Long submitId) {
         return judgeService.getJudgeStatus(submitId);
     }
+
     /**
      * 重判页面搜索比赛
+     *
      * @param content 标题
      * @author ThackerayEnoch
      * @since 2025/3/24 15:13
@@ -78,8 +82,10 @@ public class JudgeController {
     public List<ContestVO> getContestList(@NotBlank @RequestParam("content") String content) {
         return judgeService.getContestList(content);
     }
+
     /**
      * 重判界面获取比赛题目
+     *
      * @author ThackerayEnoch
      * @since 2025/3/24 15:18
      **/

@@ -12,4 +12,5 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface RequireProblemAccess {
     String problemId();
+    String contestId() default "0";
 }

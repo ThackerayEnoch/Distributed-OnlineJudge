@@ -9,6 +9,7 @@
         <result column="password" jdbcType="VARCHAR" property="password"/>
         <result column="email" jdbcType="VARCHAR" property="email"/>
         <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="expire_time" jdbcType="DATE" property="expireTime"/>
        <result column="is_logged_in" jdbcType="TINYINT" property="isLoggedIn" />
     </resultMap>
 

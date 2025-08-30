@@ -2,15 +2,15 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.PermissionMapper">
     <select id="loadUserAccess" resultType="com.doj.domain.PermUser">
-        SELECT IF(cu.contest_id IS NOT NULL, 1, 0)                   AS isParticipant,
-               IF(c.uid = #{userId} OR cc.user_id IS NOT NULL, 1, 0) AS isCreatorOrContributor
+        SELECT
+            IF(cu.contest_id IS NOT NULL OR gu.user_id IS NOT NULL, 1, 0) AS isParticipant,
+            IF(c.uid = #{userId} OR cc.user_id IS NOT NULL, 1, 0)         AS isCreatorOrContributor
         FROM (SELECT #{contestId} AS contest_id, #{userId} AS user_id) AS input
-                 LEFT JOIN
-             contest_user cu ON cu.contest_id = input.contest_id AND cu.user_id = input.user_id
-                 LEFT JOIN
-             contest c ON c.id = input.contest_id
-                 LEFT JOIN
-             contest_collaborator cc ON cc.contest_id = input.contest_id AND cc.user_id = input.user_id;
+            LEFT JOIN contest_user cu ON cu.contest_id = input.contest_id AND cu.user_id = input.user_id
+            LEFT JOIN contest c ON c.id = input.contest_id
+            LEFT JOIN contest_collaborator cc ON cc.contest_id = input.contest_id AND cc.user_id = input.user_id
+            LEFT JOIN contest_group cg ON cg.contest_id = input.contest_id
+            LEFT JOIN group_user gu ON gu.group_id = cg.group_id AND gu.user_id = input.user_id
     </select>
 
     <select id="loadContestAccess" resultType="com.doj.domain.PermContest">

@@ -5,6 +5,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.Date;
 
 /**
  * @author ThackerayEnoch
@@ -38,6 +39,8 @@ public class LoginAuthUser implements Serializable {
     用户状态 0:封禁 1:可用
     * */
     private Integer status;
+
+    private Date expireTime;
 
     private Boolean isLoggedIn;
 

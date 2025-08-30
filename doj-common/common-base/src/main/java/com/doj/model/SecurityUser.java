@@ -43,6 +43,7 @@ public class SecurityUser implements UserDetails {
     private Date gmtModified;
     private Long roleId;
     private Boolean isLoggedIn;
+    private Date expireTime;
     private Set<String> perms;
 
     @Override
@@ -64,7 +65,7 @@ public class SecurityUser implements UserDetails {
 
     @Override
     public boolean isAccountNonExpired() {
-        return true;
+        return expireTime == null || expireTime.after(new Date());
     }
 
     @Override

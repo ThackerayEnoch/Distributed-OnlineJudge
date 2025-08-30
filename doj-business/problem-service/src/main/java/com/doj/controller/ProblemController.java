@@ -59,7 +59,7 @@ public class ProblemController {
      **/
     @GetMapping("/problem/{problemId}")
     @RequireContestAccess(contestId = "#contestId")
-    @RequireProblemAccess(problemId = "#problemId")
+    @RequireProblemAccess(problemId = "#problemId",contestId = "#contestId")
     ProblemVO getProblemById(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
         return problemService.getProblemById(problemId,contestId);
     }
@@ -73,7 +73,7 @@ public class ProblemController {
      **/
     @GetMapping("/problem/{problemId}/statistics")
     @RequireContestAccess(contestId = "#contestId")
-    @RequireProblemAccess(problemId = "#problemId")
+    @RequireProblemAccess(problemId = "#problemId",contestId = "#contestId")
     ProblemStatVO getProblemStatistics(@NotNull @PathVariable("problemId") Long problemId, @RequestParam(value = "contestId", required = false) Long contestId) {
         return problemService.getProblemStatistics(problemId,contestId);
     }

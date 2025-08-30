@@ -95,7 +95,7 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long problemId = parseExpressionToLong(requireProblemAccess.problemId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(problemId) || problemId < 1000) {
+        if (ObjectUtils.isEmpty(problemId) || problemId < 1000L) {
             return;
         }
         // 非特权用户校验权限
@@ -114,8 +114,10 @@ public class PermissionAspect {
                 if (!isPassed) {
                     throw new APIException(ContestStatusEnum.CONTEST_PROBLEM_USED, "题目被正在进行中的比赛使用，禁止访问!");
                 }
+            } else {
+                // 检查题目是否隐藏
+                PermissionResult.checkResult(problemPermissionService.hasProblemHide(problemId));
             }
-            PermissionResult.checkResult(problemPermissionService.hasProblemAccess(userId, problemId));
         }
     }
 

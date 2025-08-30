@@ -23,6 +23,8 @@ public class LanguageNumberConstants {
         NAME_ID_MAP.put(CPP_WITH_O2, 4);
         NAME_ID_MAP.put(CPP_17, 5);
         NAME_ID_MAP.put(CPP_17_WITH_O2, 6);
+        NAME_ID_MAP.put(CPP_20, 7);
+        NAME_ID_MAP.put(CPP_20_WITH_O2, 8);
         NAME_ID_MAP.put(JAVA, 9);
         NAME_ID_MAP.put(PYTHON3, 10);
         // HDU

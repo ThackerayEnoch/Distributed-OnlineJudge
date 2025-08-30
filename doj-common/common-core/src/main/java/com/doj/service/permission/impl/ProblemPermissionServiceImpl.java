@@ -31,43 +31,6 @@ public class ProblemPermissionServiceImpl implements ProblemPermissionService {
     private final RedissonClient redissonClient;
 
     /**
-     * 判断用户是否有题目访问权限
-     *
-     * @param userId    用户ID
-     * @param problemId 题目ID
-     * @return 是否有访问权限
-     */
-    @Override
-    @Cacheable(value = "problemAccess", key = "#problemId + '_' + #userId")
-    public PermissionResult hasProblemAccess(Long userId, Long problemId) {
-        String lockKey = "lock:problemAccess:" + problemId + ":" + userId;
-        RLock lock = redissonClient.getLock(lockKey);
-        try {
-            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
-                try {
-                    PermissionResult result = new PermissionResult();
-                    if (!permissionMapper.isProblemVisible(problemId)) {
-                        result.setHasAccess(false);
-                        result.setException(new APIException(ProblemEnum.PROBLEM_NOT_FOUND));
-                        return result;
-                    }
-                    return result.setHasAccess(true);
-                } finally {
-                    lock.unlock();
-                }
-            } else {
-                log.warn("获取题目访问权限锁失败:  problemId={}, userId={}", problemId, userId);
-                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目访问权限锁失败: problemId=" + problemId + ", userId=" + userId);
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("获取题目访问权限锁时被中断: problemId={}, userId={}", problemId, userId, e);
-            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目访问权限锁时被中断: problemId=" + problemId + ", userId=" + userId);
-        }
-    }
-
-    /**
      * 判断题目是否已被使用
      *
      * @param problemId 题目ID
@@ -140,6 +103,36 @@ public class ProblemPermissionServiceImpl implements ProblemPermissionService {
             Thread.currentThread().interrupt();
             log.error("获取题目管理员权限锁时被中断: problemId={}, userId={}", problemId, userId, e);
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目管理员权限锁时被中断: problemId=" + problemId + ", userId=" + userId);
+        }
+    }
+
+    @Override
+    @Cacheable(value = "hasProblemHide", key = "#problemId")
+    public PermissionResult hasProblemHide(Long problemId) {
+        String lockKey = "lock:hasProblemHide:" + problemId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    PermissionResult result = new PermissionResult();
+                    if (!permissionMapper.isProblemVisible(problemId)) {
+                        result.setHasAccess(false);
+                        result.setException(new APIException(ProblemEnum.PROBLEM_NOT_FOUND));
+                        return result;
+                    }
+                    return result.setHasAccess(true);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.warn("获取题目是否隐藏锁失败: problemId={}}", problemId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目是否隐藏锁失败: problemId=" + problemId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取题目是否隐藏锁时被中断: problemId={}", problemId, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目是否隐藏锁时被中断: problemId=" + problemId);
         }
     }
 }

@@ -85,20 +85,30 @@
              , mm.receiver
              , u.nickname  AS author
              , u2.nickname AS receiverNickname
-             , mm.content
+             , COALESCE(mm2.content, mm.content) AS content
              , mm.subject
-             , mm.is_read
+             , CASE WHEN mm2.is_read = 0 THEN 0 ELSE mm.is_read END AS is_read
              , IF(mm.status = 'SENT', 1, 0)
              , mm.priority
-             , mm.create_time
+             , COALESCE(mm2.create_time, mm.create_time) AS create_time
         FROM mail_message AS mm
                  LEFT JOIN user_info as u ON mm.user_id = u.id
                  LEFT JOIN user_info AS u2 ON mm.receiver = u2.id
+                 LEFT JOIN (
+                    SELECT t1.*
+                    FROM mail_message t1
+                    INNER JOIN (
+                        SELECT parent_id, MAX(create_time) AS max_time
+                        FROM mail_message
+                        WHERE parent_id IS NOT NULL
+                        GROUP BY parent_id
+                    ) t2 ON t1.parent_id = t2.parent_id AND t1.create_time = t2.max_time
+                 ) mm2 ON mm.id = mm2.parent_id
         WHERE mm.type = 'EMAIL'
           AND (mm.user_id = #{userId} OR mm.receiver = #{userId})
           AND mm.parent_id IS NULL
         <if test="read != 2">
-            AND mm.is_read = #{read}
+            AND (CASE WHEN mm2.is_read IS NULL THEN mm.is_read ELSE mm2.is_read END) = #{read}
         </if>
         <if test="searchContent != null and searchContent != ''">
             AND mm.subject LIKE CONCAT('%', #{searchContent}, '%')

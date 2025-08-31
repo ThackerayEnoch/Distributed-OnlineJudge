@@ -16,6 +16,7 @@ import com.doj.mapper.*;
 import com.doj.pojo.bo.ProblemStatBO;
 import com.doj.pojo.dao.ContestCacheService;
 import com.doj.pojo.dao.ProblemCacheService;
+import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemVO;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
@@ -25,12 +26,14 @@ import org.redisson.api.RedissonClient;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * @author ThackerayEnoch
@@ -55,12 +58,12 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
                     // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
                     // 如果缓存未命中，执行数据库查询
                     List<Integer> contestLanguages = new ArrayList<>();
-                    if (ObjectUtils.isNotEmpty(contestId)) {
+                    if (ObjectUtils.isNotEmpty(contestId) && contestId > 0) {
                         contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
                     }
                     List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
@@ -89,7 +92,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
                     // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
                     // 如果缓存未命中，执行数据库查询
@@ -126,7 +129,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
-            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
                     // 再次检查缓存（双检锁）
                     cachedStat = (ProblemStatBO) redisTemplate.opsForValue().get(cacheKey);
@@ -170,6 +173,32 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
             Thread.currentThread().interrupt();
             log.error("StatisticsCache线程被意外中断: contestId={}, problemId={}", contestId, problemId);
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "StatisticsCache线程被意外中断: contestId=" + contestId + ", problemId=" + problemId);
+        }
+    }
+
+    @Override
+    @Cacheable(value = "searchProblemListStaticInfoCache", key = "(#content != null ? #content : '')")
+    public List<ProblemAndStatisticsVO> loadSearchProblemListStaticInfo(String content) {
+        String lockKey = "lock:searchProblemListStaticInfo:" + (content != null ? content : "");
+        // 缓存未命中，获取分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    // 拉取数据
+                    return problemMapper.loadSearchProblemStaticInfo(content);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取searchProblemListStaticInfo锁失败: content={}", content);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取searchProblemListStaticInfo锁失败: content=" + content);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("searchProblemListStaticInfo线程被意外中断: content={}", content);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "searchProblemListStaticInfo线程被意外中断: content=" + content);
         }
     }
 }

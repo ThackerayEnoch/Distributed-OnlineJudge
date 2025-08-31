@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
+import reactor.netty.http.client.HttpClient;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -17,10 +18,12 @@ import com.doj.pojo.bo.JudgeLanguageMetricsBO;
 import com.doj.pojo.vo.*;
 import com.doj.service.MetricsService;
 import com.doj.service.RabbitMQService;
+import io.netty.channel.ChannelOption;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import com.alibaba.fastjson2.JSON;
@@ -47,7 +50,6 @@ public class MetricsServiceImpl implements MetricsService {
     private final LogDbMetricsMapper databaseMapper;
     private final DiscoveryClient discoveryClient;
     private final NamingService namingService;
-    private final WebClient webClient;
     private final JudgeMapper judgeMapper;
     private final UserInfoMapper userInfoMapper;
     private final StringRedisTemplate redisTemplate;
@@ -182,14 +184,18 @@ public class MetricsServiceImpl implements MetricsService {
 
     @Override
     public JudgeTaskVO getJudgeTaskInfo() {
-        int length = rabbitMQService.getQueueMessageCount("JudgeTaskQueue");
+        int length1 = rabbitMQService.getQueueMessageCount("JudgeTaskQueue");
+        int length2 = rabbitMQService.getQueueMessageCount("RemoteJudgeTaskQueue");
+        int length3 = rabbitMQService.getQueueMessageCount("RemoteJudgeWaitingQueue");
         // 获取当天零点时间
         LocalDateTime todayStart = LocalDate.now().atStartOfDay();
         Date startOfDay = java.sql.Timestamp.valueOf(todayStart);
         Long judgedCount = judgeMapper.selectCount(new LambdaQueryWrapper<Judge>()
                 .ge(Judge::getCreateTime, startOfDay));
         return JudgeTaskVO.builder()
-                .queueLength(length)
+                .queueLength(length1)
+                .remoteJudgingQueueLength(length2)
+                .remoteWaitingQueueLength(length3)
                 .judgeCount(judgedCount.intValue())
                 .onlineJudgerCount(1)
                 .judgerTotalCount(1)
@@ -228,16 +234,27 @@ public class MetricsServiceImpl implements MetricsService {
         return uniqueUsernames.size();
     }
 
+    private final WebClient webClient = WebClient.builder()
+            .clientConnector(new ReactorClientHttpConnector(HttpClient.create()
+                    .responseTimeout(Duration.ofSeconds(5))
+                    .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000)))
+            .build();
+
     public JSONObject metrics(String url) {
-        String response = webClient.get()
-                .uri("http://" + url + "/metrics/system")
-                .retrieve()
-                .bodyToMono(String.class)
-                .block();
-        if (response != null && JSONObject.parseObject(response).getJSONObject("data") != null) {
-            return JSONObject.parseObject(response).getJSONObject("data");
+        try {
+            String response = webClient.get()
+                    .uri("http://" + url + "/metrics/system")
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .block(Duration.ofSeconds(5)); // 阻塞超时5秒
+            if (response != null && JSONObject.parseObject(response).getJSONObject("data") != null) {
+                return JSONObject.parseObject(response).getJSONObject("data");
+            }
+            return JSONObject.parseObject(response);
+        } catch (Exception e) {
+            log.error("Failed to fetch metrics from {}: {}", url, e.getMessage());
+            return new JSONObject(); // 返回空JSON，避免阻塞
         }
-        return JSONObject.parseObject(response);
     }
 
 

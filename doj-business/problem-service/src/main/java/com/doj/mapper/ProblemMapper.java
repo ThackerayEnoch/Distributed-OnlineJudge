@@ -10,6 +10,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
+
 @Mapper
 public interface ProblemMapper extends BaseMapper<Problem> {
     // Problem Module
@@ -29,4 +31,6 @@ public interface ProblemMapper extends BaseMapper<Problem> {
     int getTotalProblems();
 
     List<ProblemAndTagVO> getProblemsAndTags(@Param("offset") int offset, @Param("limit") int limit, @Param("uid") long uid, @Param("own") boolean own, @Param("auth") int auth, @Param("content") String content);
+
+    List<ProblemAndStatisticsVO> loadSearchProblemStaticInfo(@Param("content") String content);
 }

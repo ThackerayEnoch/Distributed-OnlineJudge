@@ -61,6 +61,7 @@ public class AuthSecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/metrics/system").permitAll() // 放行监控接口
                         .anyRequest().authenticated()
                 )
                 .authenticationManager(authManager)

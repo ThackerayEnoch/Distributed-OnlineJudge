@@ -95,6 +95,7 @@ public class AdminTagServiceImpl implements AdminTagService {
             throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE);
         }
         problemRedisCacheManager.clearAllTagCache();
+        problemRedisCacheManager.clearSearchProblemCache();
         return "创建成功";
     }
 
@@ -111,6 +112,7 @@ public class AdminTagServiceImpl implements AdminTagService {
             throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE);
         }
         problemRedisCacheManager.clearAllTagCache();
+        problemRedisCacheManager.clearSearchProblemCache();
         return "更新成功";
     }
 
@@ -129,6 +131,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                     .eq(ProblemTag::getLabelId, id));
         }
         problemRedisCacheManager.clearAllTagCache();
+        problemRedisCacheManager.clearSearchProblemCache();
         return "删除成功";
     }
 
@@ -161,6 +164,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                 .toList();
         problemTagCacheService.saveBatch(problemTags);
         problemRedisCacheManager.clearProblemTags(id);
+        problemRedisCacheManager.clearSearchProblemCache();
         return "添加成功";
     }
 
@@ -200,6 +204,7 @@ public class AdminTagServiceImpl implements AdminTagService {
         problemTagCacheService.saveBatch(newTags);
         problemRedisCacheManager.clearProblemTags(id);
         problemRedisCacheManager.clearAllTagCache();
+        problemRedisCacheManager.clearSearchProblemCache();
         return "更新成功";
     }
 
@@ -209,6 +214,7 @@ public class AdminTagServiceImpl implements AdminTagService {
                 .eq(ProblemTag::getProblemId, id)
                 .eq(ProblemTag::getLabelId, lid));
         problemRedisCacheManager.clearProblemTags(id);
+        problemRedisCacheManager.clearSearchProblemCache();
         return "删除成功";
     }
 
@@ -287,6 +293,7 @@ public class AdminTagServiceImpl implements AdminTagService {
             }
         }
         problemRedisCacheManager.clearAllTagCache();
+        problemRedisCacheManager.clearSearchProblemCache();
         return allIds;
     }
 }

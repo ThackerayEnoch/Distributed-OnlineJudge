@@ -2,6 +2,7 @@ package com.doj.controller;
 
 import com.alibaba.fastjson2.JSONObject;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import oshi.software.os.OperatingSystem;
  * @author ThackerayEnoch
  * @since 2025/2/28 16:06
  */
+@Slf4j
 @RestController
 @RequestMapping
 @RequiredArgsConstructor
@@ -27,6 +29,7 @@ public class MetricsFeignController {
 
     @GetMapping("/metrics/system")
     public ResponseEntity<JSONObject> metrics() {
+
         JSONObject jsonObject = new JSONObject();
         jsonObject.put("cpu", getCurrentCpuUsage());
         jsonObject.put("mem", getCurrentMemoryUsed());

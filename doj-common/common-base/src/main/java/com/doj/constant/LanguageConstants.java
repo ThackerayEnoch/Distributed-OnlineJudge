@@ -38,4 +38,13 @@ public interface LanguageConstants {
         return Arrays.asList(C, C_WITH_O2, CPP, CPP_WITH_O2, CPP_17, CPP_17_WITH_O2,CPP_20,CPP_20_WITH_O2, JAVA, PYTHON3,
                 HDU_GCC, HDU_GPP, HDU_CPP, HDU_C, HDU_PASCAL, HDU_JAVA, HDU_CSHARP);
     }
+    static List<String> getLocalLanguages() {
+        return Arrays.asList(C, C_WITH_O2, CPP, CPP_WITH_O2, CPP_17, CPP_17_WITH_O2,CPP_20,CPP_20_WITH_O2, JAVA, PYTHON3);
+    }
+    static List<String> getHduLanguages() {
+        return Arrays.asList(HDU_GCC, HDU_GPP, HDU_CPP, HDU_C, HDU_PASCAL, HDU_JAVA, HDU_CSHARP);
+    }
+    static List<String> getPojLanguages() {
+        return Arrays.asList(POJ_C, POJ_GCC, POJ_GPP, POJ_CPP, POJ_PASCAL, POJ_JAVA, POJ_FORTRAN);
+    }
 }

@@ -5,6 +5,7 @@ import com.doj.domain.Contest;
 import com.doj.domain.Problem;
 import com.doj.exception.APIException;
 import com.doj.pojo.bo.ProblemStatBO;
+import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemVO;
 
 import java.util.List;
@@ -21,5 +22,5 @@ public interface ProblemCacheService {
     void adminProblemAccessCheck(Long id);
 
     ProblemStatBO getStatisticsCache(Long problemId, Long contestId);
-
+    List<ProblemAndStatisticsVO> loadSearchProblemListStaticInfo(String content);
 }

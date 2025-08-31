@@ -2,6 +2,7 @@ package com.doj.pojo.vo;
 
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +13,7 @@ import java.util.List;
  * @since 2025/1/2 14:32
  */
 @Data
-public class ProblemAndStatisticsVO {
+public class ProblemAndStatisticsVO implements Serializable {
     private Long id;
     /**
      * 题目id

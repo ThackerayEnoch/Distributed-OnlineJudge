@@ -1,57 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.ProblemMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.Problem">
-    <!--@mbg.generated-->
-    <!--@Table problem-->
-    <id column="id" jdbcType="INTEGER" property="id" />
-    <result column="display_id" jdbcType="CHAR" property="displayId" />
-    <result column="judge_mode" jdbcType="CHAR" property="judgeMode" />
-    <result column="title" jdbcType="VARCHAR" property="title" />
-    <result column="type" jdbcType="INTEGER" property="type" />
-    <result column="time_limit" jdbcType="INTEGER" property="timeLimit" />
-    <result column="memory_limit" jdbcType="INTEGER" property="memoryLimit" />
-    <result column="stack_limit" jdbcType="INTEGER" property="stackLimit" />
-    <result column="description" jdbcType="LONGVARCHAR" property="description" />
-    <result column="input" jdbcType="LONGVARCHAR" property="input" />
-    <result column="output" jdbcType="LONGVARCHAR" property="output" />
-    <result column="input_examples" jdbcType="LONGVARCHAR" property="inputExamples" />
-    <result column="output_examples" jdbcType="LONGVARCHAR" property="outputExamples" />
-    <result column="source" jdbcType="INTEGER" property="source" />
-    <result column="difficulty" jdbcType="INTEGER" property="difficulty" />
-    <result column="hint" jdbcType="LONGVARCHAR" property="hint" />
-    <result column="auth" jdbcType="INTEGER" property="auth" />
-    <result column="io_score" jdbcType="INTEGER" property="ioScore" />
-    <result column="code_share" jdbcType="BOOLEAN" property="codeShare" />
-    <result column="spj_code" jdbcType="LONGVARCHAR" property="spjCode" />
-    <result column="spj_language" jdbcType="CHAR" property="spjLanguage" />
-    <result column="user_extra_file" jdbcType="VARCHAR" property="userExtraFile" />
-    <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile" />
-    <result column="judge_case_mode" jdbcType="VARCHAR" property="judgeCaseMode" />
-    <result column="is_remove_end_blank" jdbcType="BOOLEAN" property="isRemoveEndBlank" />
-    <result column="open_case_result" jdbcType="BOOLEAN" property="openCaseResult" />
-    <result column="case_version" jdbcType="VARCHAR" property="caseVersion" />
-    <result column="is_upload_case" jdbcType="BOOLEAN" property="isUploadCase" />
-    <result column="modified_user" jdbcType="INTEGER" property="modifiedUser" />
-    <result column="is_group" jdbcType="BOOLEAN" property="isGroup" />
-    <result column="gid" jdbcType="BIGINT" property="gid" />
-    <result column="is_file_io" jdbcType="BOOLEAN" property="isFileIo" />
-    <result column="io_read_file_name" jdbcType="VARCHAR" property="ioReadFileName" />
-    <result column="io_write_file_name" jdbcType="VARCHAR" property="ioWriteFileName" />
-    <result column="is_remote" jdbcType="BOOLEAN" property="isRemote" />
-    <result column="created_user" jdbcType="INTEGER" property="createdUser" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    id, display_id, judge_mode, title, `type`, time_limit, memory_limit, stack_limit, 
-    description, `input`, `output`, input_examples, output_examples, `source`, difficulty, 
-    hint, auth, io_score, code_share, spj_code, spj_language, user_extra_file, judge_extra_file, 
-    judge_case_mode, is_remove_end_blank, open_case_result, case_version, is_upload_case, 
-    modified_user, is_group, gid, is_file_io, io_read_file_name, io_write_file_name, 
-    is_remote, created_user, create_time, update_time
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.domain.Problem">
+        <!--@mbg.generated-->
+        <!--@Table problem-->
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="display_id" jdbcType="CHAR" property="displayId"/>
+        <result column="judge_mode" jdbcType="CHAR" property="judgeMode"/>
+        <result column="title" jdbcType="VARCHAR" property="title"/>
+        <result column="type" jdbcType="INTEGER" property="type"/>
+        <result column="time_limit" jdbcType="INTEGER" property="timeLimit"/>
+        <result column="memory_limit" jdbcType="INTEGER" property="memoryLimit"/>
+        <result column="stack_limit" jdbcType="INTEGER" property="stackLimit"/>
+        <result column="description" jdbcType="LONGVARCHAR" property="description"/>
+        <result column="input" jdbcType="LONGVARCHAR" property="input"/>
+        <result column="output" jdbcType="LONGVARCHAR" property="output"/>
+        <result column="input_examples" jdbcType="LONGVARCHAR" property="inputExamples"/>
+        <result column="output_examples" jdbcType="LONGVARCHAR" property="outputExamples"/>
+        <result column="source" jdbcType="INTEGER" property="source"/>
+        <result column="difficulty" jdbcType="INTEGER" property="difficulty"/>
+        <result column="hint" jdbcType="LONGVARCHAR" property="hint"/>
+        <result column="auth" jdbcType="INTEGER" property="auth"/>
+        <result column="io_score" jdbcType="INTEGER" property="ioScore"/>
+        <result column="code_share" jdbcType="BOOLEAN" property="codeShare"/>
+        <result column="spj_code" jdbcType="LONGVARCHAR" property="spjCode"/>
+        <result column="spj_language" jdbcType="CHAR" property="spjLanguage"/>
+        <result column="user_extra_file" jdbcType="VARCHAR" property="userExtraFile"/>
+        <result column="judge_extra_file" jdbcType="VARCHAR" property="judgeExtraFile"/>
+        <result column="judge_case_mode" jdbcType="VARCHAR" property="judgeCaseMode"/>
+        <result column="is_remove_end_blank" jdbcType="BOOLEAN" property="isRemoveEndBlank"/>
+        <result column="open_case_result" jdbcType="BOOLEAN" property="openCaseResult"/>
+        <result column="case_version" jdbcType="VARCHAR" property="caseVersion"/>
+        <result column="is_upload_case" jdbcType="BOOLEAN" property="isUploadCase"/>
+        <result column="modified_user" jdbcType="INTEGER" property="modifiedUser"/>
+        <result column="is_group" jdbcType="BOOLEAN" property="isGroup"/>
+        <result column="gid" jdbcType="BIGINT" property="gid"/>
+        <result column="is_file_io" jdbcType="BOOLEAN" property="isFileIo"/>
+        <result column="io_read_file_name" jdbcType="VARCHAR" property="ioReadFileName"/>
+        <result column="io_write_file_name" jdbcType="VARCHAR" property="ioWriteFileName"/>
+        <result column="is_remote" jdbcType="BOOLEAN" property="isRemote"/>
+        <result column="created_user" jdbcType="INTEGER" property="createdUser"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id,
+        display_id,
+        judge_mode,
+        title,
+        `type`,
+        time_limit,
+        memory_limit,
+        stack_limit,
+        description,
+        `input`,
+        `output`,
+        input_examples,
+        output_examples,
+        `source`,
+        difficulty,
+        hint,
+        auth,
+        io_score,
+        code_share,
+        spj_code,
+        spj_language,
+        user_extra_file,
+        judge_extra_file,
+        judge_case_mode,
+        is_remove_end_blank,
+        open_case_result,
+        case_version,
+        is_upload_case,
+        modified_user,
+        is_group,
+        gid,
+        is_file_io,
+        io_read_file_name,
+        io_write_file_name,
+        is_remote,
+        created_user,
+        create_time,
+        update_time
+    </sql>
     <select id="getProblemsPage" parameterType="map" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">
         SELECT p.id,
                p.display_id,
@@ -171,7 +203,7 @@
     <select id="getAdminProblems" resultType="com.doj.pojo.bo.AdminProblemBO">
         SELECT p.id,
                p.display_id,
-                p.is_remote,
+               p.is_remote,
                p.title,
                u1.nickname AS created_user,
                p.create_time,
@@ -240,7 +272,7 @@
         <if test="content != null and content != ''">
             AND p.title LIKE CONCAT('%', #{content}, '%')
         </if>
-        <if test="auth!=null and auth!=0">
+        <if test="auth != null and auth != 0">
             AND p.auth = #{auth}
         </if>
         <if test="own">
@@ -248,5 +280,51 @@
         </if>
         GROUP BY p.id, p.title
         LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="loadSearchProblemStaticInfo" resultType="com.doj.pojo.vo.ProblemAndStatisticsVO">
+        SELECT p.id,
+               p.display_id,
+               p.title,
+               p.difficulty,
+               ps.submission_count,
+               ps.ac_count,
+               ps.wa_count,
+               ps.tle_count,
+               ps.mle_count,
+               ps.re_count,
+               ps.ce_count,
+               ps.other_count,
+               ps.oi_submission_count,
+               ps.oi_average_score,
+               GROUP_CONCAT(
+                       CONCAT(
+                               l.id, ':',
+                               l.name, ':',
+                               l.color
+                       ) SEPARATOR '|'
+               ) AS tags
+        FROM problem p
+                 LEFT JOIN problem_statistics ps ON p.id = ps.problem_id
+                 LEFT JOIN problem_tag AS pt ON p.id = pt.problem_id
+                 LEFT JOIN labels AS l ON pt.label_id = l.id
+        WHERE p.auth = 1
+        <if test="content != null and content != ''">
+            AND p.title LIKE CONCAT('%', #{content}, '%')
+        </if>
+        GROUP BY p.id,
+                 p.display_id,
+                 p.title,
+                 p.difficulty,
+                 ps.submission_count,
+                 ps.ac_count,
+                 ps.wa_count,
+                 ps.tle_count,
+                 ps.mle_count,
+                 ps.re_count,
+                 ps.ce_count,
+                 ps.other_count,
+                 ps.oi_submission_count,
+                 ps.oi_average_score
     </select>
 </mapper>

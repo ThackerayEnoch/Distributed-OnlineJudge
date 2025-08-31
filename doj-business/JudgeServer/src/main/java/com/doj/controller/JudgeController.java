@@ -11,6 +11,8 @@ import com.doj.dto.TestJudgeReq;
 import com.doj.dto.TestJudgeRes;
 import com.doj.dto.ToJudgeDTO;
 import com.doj.service.JudgeService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.context.config.annotation.RefreshScope;
@@ -29,8 +31,10 @@ import java.util.Objects;
  * @Date: 2020/10/29 22:22
  * @Description: 处理代码提交
  */
+@Slf4j
 @RestController
-@RefreshScope
+@RequestMapping
+@RequiredArgsConstructor
 public class JudgeController {
 
     @Autowired

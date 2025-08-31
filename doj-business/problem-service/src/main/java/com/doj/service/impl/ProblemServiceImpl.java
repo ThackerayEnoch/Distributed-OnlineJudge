@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.pojo.vo.TagVO;
 import com.doj.service.FileService;
 import com.doj.constant.FileConstants;
 import com.doj.domain.UserSolvedProblem;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Problem模块Service实现类
@@ -55,7 +57,52 @@ public class ProblemServiceImpl implements ProblemService {
     @Override
     public List<ProblemAndStatisticsVO> getAllProblems(int currentPage, String content, int pageSize, List<Long> tagIds) {
         Long uid = AuthUtils.getLoginUserId();
-        return problemMapper.getProblemsPage(currentPage, content, pageSize, uid, tagIds);
+        List<ProblemAndStatisticsVO> staticInfo = problemCacheService.loadSearchProblemListStaticInfo(content);
+        if (ObjectUtils.isEmpty(staticInfo)) {
+            return List.of();
+        }
+        // 已拿到所有content匹配数据，先进行tagId筛选，再进行分页
+        List<ProblemAndStatisticsVO> matchedTagProblems = new ArrayList<>();
+        if (ObjectUtils.isNotEmpty(tagIds)) {
+            Set<Long> tagIdSet = new HashSet<>(tagIds);
+            for (ProblemAndStatisticsVO problem : staticInfo) {
+                if (ObjectUtils.isEmpty(problem.getTags())) {
+                    continue;
+                }
+                Set<Long> problemTagIds = problem.getTags().stream()
+                        .map(TagVO::getId)
+                        .collect(Collectors.toSet());
+                if (!Collections.disjoint(problemTagIds, tagIdSet)) {
+                    matchedTagProblems.add(problem);
+                }
+            }
+        } else {
+            matchedTagProblems.addAll(staticInfo);
+        }
+        // 模拟分页 currentPage是offset, pageSize是Limit
+        int fromIndex = Math.min(currentPage, matchedTagProblems.size());
+        int toIndex = Math.min(fromIndex + pageSize, matchedTagProblems.size());
+        if (fromIndex >= toIndex || matchedTagProblems.isEmpty()) {
+            return List.of();
+        }
+        List<ProblemAndStatisticsVO> pagedProblems = matchedTagProblems.subList(fromIndex, toIndex);
+        if (!pagedProblems.isEmpty()) {
+            List<Long> pagedProblemIds = pagedProblems.stream()
+                    .map(ProblemAndStatisticsVO::getId)
+                    .toList();
+            // 获取用户做题状态
+            List<UserSolvedProblem> userSolvedProblems = userSolvedProblemMapper.selectList(new LambdaQueryWrapper<UserSolvedProblem>()
+                    .in(UserSolvedProblem::getProblemId, pagedProblemIds)
+                    .eq(UserSolvedProblem::getUserId, uid)
+                    .select(UserSolvedProblem::getProblemId, UserSolvedProblem::getIsSolved));
+            Map<Long, Boolean> userSolvedStatusMap = userSolvedProblems.stream()
+                    .collect(Collectors.toMap(UserSolvedProblem::getProblemId, UserSolvedProblem::getIsSolved));
+            // 拼接数据
+            for (ProblemAndStatisticsVO problem : pagedProblems) {
+                problem.setHasDo(userSolvedStatusMap.getOrDefault(problem.getId(), null));
+            }
+        }
+        return pagedProblems;
     }
 
     /**
@@ -65,6 +112,7 @@ public class ProblemServiceImpl implements ProblemService {
      * @since 2025/1/12 18:45
      **/
     @Override
+    @Cacheable(value = "problemsCountCache", key = "#content+ ':' + #tagIds")
     public JSONObject getProblemsCount(String content, List<Long> tagIds) {
         JSONObject json = new JSONObject();
         json.put("count", problemMapper.getProblemsCount(content, tagIds));

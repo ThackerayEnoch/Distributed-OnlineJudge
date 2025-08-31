@@ -23,6 +23,7 @@ public class ProblemRedisCacheManager extends BaseRedisCacheManager {
         clearProblemTags(problemId);
         clearProblemLanguageCache(problemId);
         clearProblemTagCache(problemId);
+        clearSearchProblemCache();
     }
     public void clearProblemLanguageCache(Long problemId) {
         deleteCacheByPattern("contestAndProblemLanguagesCache:*:*:"+problemId);
@@ -40,10 +41,16 @@ public class ProblemRedisCacheManager extends BaseRedisCacheManager {
     public void clearProblemInfoCache(Long problemId) {
         deleteCacheByPattern("getProblemByIdCache:*:" + problemId+":*");
         deleteAllCacheByTopKey("problemCache:*:" + problemId);
+        deleteCacheByPattern("problemTags::" + problemId);
+    }
+    public void clearSearchProblemCache() {
+        deleteAllCacheByTopKey("searchProblemListStaticInfo:*");
+        deleteAllCacheByTopKey("problemsCountCache");
     }
     //Tag Cache
     public void clearAllTagCache() {
         deleteAllCacheByTopKey("allTags*");
+        deleteCacheByPattern("problemTags::*");
     }
     public void clearProblemTagCache(Long tagId) {
         deleteCacheByPattern("problemTags:*:" + tagId);

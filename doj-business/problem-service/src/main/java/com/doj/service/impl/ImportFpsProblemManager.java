@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.constant.Constants;
 import com.doj.constant.FileConstants;
+import com.doj.constant.LanguageConstants;
 import com.doj.domain.Language;
 import com.doj.domain.Problem;
 import com.doj.enums.impl.CommonStatusEnum;
@@ -256,7 +257,8 @@ public class ImportFpsProblemManager {
             QueryWrapper<Language> languageQueryWrapper = new QueryWrapper<>();
             languageQueryWrapper.eq("oj", "ME");
             List<Language> languageList = languageMapperService.list(languageQueryWrapper);
-
+            // 去除不在支持列表的语言
+            languageList.removeIf(language -> !LanguageConstants.getLocalLanguages().contains(language.getName()));
             HashMap<String, Long> languageMap = new HashMap<>();
             for (Language language : languageList) {
                 languageMap.put(language.getName(), language.getId());

@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class JudgeTaskVO {
     private Integer queueLength;
+    private Integer remoteWaitingQueueLength;
+    private Integer remoteJudgingQueueLength;
     private Integer judgeCount;
     private Integer onlineJudgerCount;
     private Integer judgerTotalCount;

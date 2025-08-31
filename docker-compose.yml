@@ -156,7 +156,7 @@ services:
         - /tmp:/tmp
       networks:
         doj-network:
-          ipv4_address: 192.168.100.80
+          ipv4_address: 192.168.100.88
       restart: always
 
     # 监控服务

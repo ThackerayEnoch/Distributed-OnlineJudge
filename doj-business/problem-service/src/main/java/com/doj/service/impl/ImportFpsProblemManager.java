@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.constant.Constants;
 import com.doj.constant.FileConstants;
 import com.doj.constant.LanguageConstants;
+import com.doj.constant.OperationType;
 import com.doj.domain.Language;
 import com.doj.domain.Problem;
 import com.doj.enums.impl.CommonStatusEnum;
@@ -22,6 +23,7 @@ import com.doj.pojo.vo.ProblemImportResultVO;
 import com.doj.service.AdminProblemService;
 import com.doj.service.AdminTagService;
 import com.doj.service.AdminTestCaseService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -60,6 +62,7 @@ public class ImportFpsProblemManager {
 
     private final static List<String> TIME_UNITS = Arrays.asList("ms", "s");
     private final static List<String> MEMORY_UNITS = Arrays.asList("kb", "mb");
+    private final OperationLogService operationLogService;
 
     /**
      * zip文件导入题目 仅超级管理员可操作
@@ -92,6 +95,8 @@ public class ImportFpsProblemManager {
             for (AdminCreateProblemDTO problemDto : problemDTOList) {
                 resultVOList.add(importSingleProblem(problemDto));
             }
+            String content = AuthUtils.getLoginUser().getNickname() + "导入了" + resultVOList.size() + "道FPS题目";
+            operationLogService.simpleRecordOperation(OperationType.IMPORT, "导入FPS题目", null, null, new Date(), content);
             return resultVOList;
         }
     }

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.OperationLogMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.OperationLog">
+    <!--@mbg.generated-->
+    <!--@Table operation_log-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="type" jdbcType="VARCHAR" property="type" />
+    <result column="content" jdbcType="LONGVARCHAR" property="content" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="name" jdbcType="VARCHAR" property="name" />
+    <result column="operation_time" jdbcType="TIMESTAMP" property="operationTime" />
+    <result column="target_id" jdbcType="BIGINT" property="targetId" />
+    <result column="target_type" jdbcType="VARCHAR" property="targetType" />
+    <result column="ip_address" jdbcType="VARCHAR" property="ipAddress" />
+    <result column="status" jdbcType="BOOLEAN" property="status" />
+    <result column="remark" jdbcType="VARCHAR" property="remark" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, `type`, content, user_id, `name`, operation_time, target_id, target_type, ip_address, 
+    `status`, remark, create_time, update_time
+  </sql>
+  <insert id="batchInsert" keyColumn="id" keyProperty="id" parameterType="map" useGeneratedKeys="true">
+    <!--@mbg.generated-->
+    insert into operation_log
+    (`type`, content, user_id, `name`, operation_time, target_id, target_type, ip_address, 
+      `status`, remark, create_time, update_time)
+    values
+    <foreach collection="list" item="item" separator=",">
+      (#{item.type,jdbcType=VARCHAR}, #{item.content,jdbcType=LONGVARCHAR}, #{item.userId,jdbcType=BIGINT}, 
+        #{item.name,jdbcType=VARCHAR}, #{item.operationTime,jdbcType=TIMESTAMP}, #{item.targetId,jdbcType=BIGINT}, 
+        #{item.targetType,jdbcType=VARCHAR}, #{item.ipAddress,jdbcType=VARCHAR}, #{item.status,jdbcType=BOOLEAN}, 
+        #{item.remark,jdbcType=VARCHAR}, #{item.createTime,jdbcType=TIMESTAMP}, #{item.updateTime,jdbcType=TIMESTAMP}
+        )
+    </foreach>
+  </insert>
+</mapper>

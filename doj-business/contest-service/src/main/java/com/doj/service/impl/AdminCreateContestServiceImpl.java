@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.ContestConstants;
 import com.doj.constant.FileConstants;
 import com.doj.constant.JudgeConstants;
+import com.doj.constant.OperationType;
 import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
@@ -21,6 +22,7 @@ import com.doj.pojo.dto.CreateContestDTO;
 import com.doj.pojo.vo.*;
 import com.doj.pojo.vo.Statistics.*;
 import com.doj.service.AdminCreateContestService;
+import com.doj.service.OperationLogService;
 import com.doj.service.manager.BaseRedisCacheManager;
 import com.doj.service.manager.ContestRedisCacheManager;
 import com.doj.util.AuthUtils;
@@ -63,6 +65,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
     private final ContestGroupMapper contestGroupMapper;
     private final ContestCollaboratorMapper contestCollaboratorMapper;
     private final ContestRedisCacheManager redisCacheManager;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<AdminParseUsers> createContestParseUser(List<String> usernames) {
@@ -222,6 +225,8 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
         redisCacheManager.clearAllSearchContestCache();
+        String content = AuthUtils.getLoginUser().getNickname() + " 创建了作业：" + homework.getId();
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建作业", homework.getId(),"CONTEST",new Date(), content);
         return "创建成功";
     }
 
@@ -524,6 +529,8 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
             throw new APIException(ContestStatusEnum.CONTEST_SAVE_ERROR, e.getMessage());
         }
         redisCacheManager.clearContestCacheOnUpdate(data.getId());
+        String content = AuthUtils.getLoginUser().getNickname() + " 更新了作业：" + contest.getId();
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新作业", contest.getId(),"CONTEST",new Date(), content);
         return "更新成功";
     }
 

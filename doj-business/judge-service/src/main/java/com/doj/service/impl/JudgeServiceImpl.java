@@ -9,7 +9,6 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.doj.cache.CacheService;
 import com.doj.constant.*;
 import com.doj.dao.JudgeEntityService;
-import com.doj.dao.UserInfoEntityService;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.enums.impl.JudgeStatusEnum;
@@ -26,10 +25,10 @@ import com.doj.pojo.vo.ContestProblemVO;
 import com.doj.pojo.vo.ContestVO;
 import com.doj.service.JudgeMQSender;
 import com.doj.service.JudgeService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import com.doj.utils.IpUtils;
 import com.doj.utils.JudgeAccessUtil;
-import com.doj.utils.RemoteAccountChooseUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -56,7 +55,6 @@ public class JudgeServiceImpl implements JudgeService {
     private final JudgeMQSender judgeMQSender;
     private final JudgeAccessUtil judgeAccessUtil;
     private final JudgeEntityService judgeEntityService;
-    private final UserInfoEntityService userInfoEntityService;
     private final ContestSolvedProblemMapper contestSolvedProblemMapper;
     private final RedisTemplate<String, ContestRecord> redisTemplate;
     private final UserSolvedProblemMapper userSolvedProblemMapper;
@@ -65,7 +63,7 @@ public class JudgeServiceImpl implements JudgeService {
     private final ContestProblemMapper contestProblemMapper;
     private final JudgeCaseMapper judgeCaseMapper;
     private final CacheService cacheService;
-    private final RemoteAccountChooseUtil remoteAccountChooseUtil;
+    private final OperationLogService operationLogService;
     @Value("${judge.token}")
     private String judgeToken;
 
@@ -269,6 +267,36 @@ public class JudgeServiceImpl implements JudgeService {
                 judgeMQSender.sendJudgeRequest(toJudgeDTO);
             }
         }
+        String title = "", targetType = "", content = AuthUtils.getLoginUser().getNickname();
+        Long targetId = null;
+        switch (dto.getType()) {
+            case "contest":
+                title = "比赛重判";
+                targetType = "CONTEST";
+                targetId = dto.getContestId();
+                content += " 重判了比赛ID为 " + dto.getContestId() + " 的所有提交";
+                break;
+            case "contestProblem":
+                title = "比赛题目重判";
+                targetType = "CONTEST_PROBLEM";
+                targetId = dto.getContestId();
+                content += " 重判了比赛ID为 " + dto.getContestId() + " 题目ID为 " + dto.getProblemId() + " 的所有提交";
+                break;
+            case "problem":
+                title = "题目重判";
+                targetType = "PROBLEM";
+                targetId = dto.getProblemId();
+                content += " 重判了题目ID为 " + dto.getProblemId() + " 的所有提交";
+                break;
+            case "submitId":
+                title = "提交重判";
+                targetType = "SUBMIT";
+                targetId = dto.getSubmitId();
+                content += " 重判了提交ID为 " + dto.getSubmitId() + " 的提交";
+                break;
+            default:
+        }
+        operationLogService.simpleRecordOperation(OperationType.REJUDGE, title, targetId, targetType, new Date(), content);
         return "重判成功";
     }
 

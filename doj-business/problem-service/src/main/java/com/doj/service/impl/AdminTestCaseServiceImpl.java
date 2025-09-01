@@ -8,6 +8,8 @@ import cn.hutool.core.util.ZipUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.doj.constant.FileConstants;
+import com.doj.constant.OperationType;
+import com.doj.domain.OperationLog;
 import com.doj.domain.Problem;
 import com.doj.domain.ProblemCase;
 import com.doj.enums.impl.ProblemEnum;
@@ -21,6 +23,7 @@ import com.doj.pojo.dto.AdminCreateAndUpdateTestcaseDTO;
 import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import com.doj.service.AdminTestCaseService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.RequiredArgsConstructor;
@@ -57,6 +60,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
     private final ProblemCacheService problemCacheService;
 
     private final ProblemMapper problemMapper;
+
+    private final OperationLogService operationLogService;
 
     @Override
     public List<ProblemCase> getTestcases(Long pid) {
@@ -286,6 +291,20 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             log.atError().log(e.getMessage());
             throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "保存测试点失败, 请联系管理员处理!");
         }
+        String remark = "上传测试点, 题目ID: " + id + ", 上传方式: " + type + ", 上传文件数: " + files.length +
+                        ", 成功入库测试点数: " + testcases.size();
+        String title = "上传测试点";
+        String content = AuthUtils.getLoginUser().getNickname() + "上传测试点: " + id;
+        OperationLog operationLog = OperationLog.builder()
+                .type(OperationType.IMPORT)
+                .name(title)
+                .targetType("PROBLEM")
+                .targetId(id)
+                .operationTime(new Date())
+                .remark(remark)
+                .content(content)
+                .build();
+        operationLogService.recordOperation(operationLog);
         return "上传成功!";
     }
 
@@ -306,6 +325,9 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             log.atError().log(e.getMessage());
             throw new APIException(ProblemEnum.TESTCASE_UPDATE_FAILED, "保存测试点失败, 请联系管理员处理!");
         }
+        String content = "更新测试点, 题目ID: " + data.getPid() + ", 测试点ID: " + tid;
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新测试点", tid,
+        "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
         return "更新成功";
     }
 
@@ -352,7 +374,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         } catch (DuplicateKeyException e) {
             throw new APIException(ProblemEnum.TESTCASE_CREATE_FAILED, "测试点已存在!");
         }
-
         return "新建成功!";
     }
 
@@ -381,6 +402,9 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             }
         }
         problemCaseMapper.deleteByIds(tids);
+        String content = "删除测试点, 测试点ID: " + ids;
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除测试点", null,
+        "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
         return "删除成功";
     }
 

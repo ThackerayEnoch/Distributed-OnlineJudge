@@ -1,8 +1,10 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.OperationType;
 import com.doj.domain.Group;
 import com.doj.domain.GroupUser;
+import com.doj.domain.OperationLog;
 import com.doj.domain.UserInfo;
 import com.doj.enums.impl.GroupStatusEnum;
 import com.doj.exception.APIException;
@@ -14,6 +16,7 @@ import com.doj.pojo.dto.AdminCreateGroupDTO;
 import com.doj.pojo.vo.AdminGroupInfoVO;
 import com.doj.pojo.vo.AdminGroupVO;
 import com.doj.service.AdminGroupService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -36,6 +39,7 @@ public class AdminGroupServiceImpl implements AdminGroupService {
     private final GroupMapper groupMapper;
     private final UserInfoMapper userInfoMapper;
     private final GroupUserMapper groupUserMapper;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<AdminGroupVO> adminGroup(Integer offset, String type, Integer[] auth, Integer status) {
@@ -82,6 +86,8 @@ public class AdminGroupServiceImpl implements AdminGroupService {
                 .select(UserInfo::getId));
         List<Long> userIds = userInfos.stream().map(UserInfo::getId).collect(ArrayList::new, List::add, List::addAll);
         groupMapper.insertGroupUsers(groupId, userIds);
+        String content = AuthUtils.getLoginUser().getNickname() + "创建了班级" + dto.getName();
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建班级", groupId, "GROUP", new Date(), content);
         return "保存成功";
     }
 
@@ -91,8 +97,8 @@ public class AdminGroupServiceImpl implements AdminGroupService {
         if (ObjectUtils.isEmpty(group)) {
             throw new APIException(GroupStatusEnum.GROUP_NOT_EXIST);
         }
-        if(!Objects.equals(group.getCreator(), AuthUtils.getLoginUserId()) && !AuthUtils.getLoginUserPerms().contains("group:view:all")) {
-            throw new APIException(GroupStatusEnum.GROUP_NOT_CREATOR,"没有权限查看该组");
+        if (!Objects.equals(group.getCreator(), AuthUtils.getLoginUserId()) && !AuthUtils.getLoginUserPerms().contains("group:view:all")) {
+            throw new APIException(GroupStatusEnum.GROUP_NOT_CREATOR, "没有权限查看该组");
         }
         AdminGroupInfoVO adminGroupInfoVO = AdminGroupInfoVO.builder()
                 .id(group.getId())
@@ -160,6 +166,8 @@ public class AdminGroupServiceImpl implements AdminGroupService {
                     .eq(GroupUser::getGroupId, dto.getId())
                     .in(GroupUser::getUserId, usersToRemove));
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "更新了班级" + dto.getName();
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新班级", dto.getId(), "GROUP", new Date(), content);
         return "更新成功";
     }
 
@@ -174,6 +182,9 @@ public class AdminGroupServiceImpl implements AdminGroupService {
         }
         groupMapper.deleteById(id);
         groupUserMapper.delete(new LambdaQueryWrapper<GroupUser>().eq(GroupUser::getGroupId, id));
+        String content = AuthUtils.getLoginUser().getNickname() + "删除了班级" + group.getName();
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除班级", id, "GROUP", new Date(), content);
+
         return "删除成功";
     }
 

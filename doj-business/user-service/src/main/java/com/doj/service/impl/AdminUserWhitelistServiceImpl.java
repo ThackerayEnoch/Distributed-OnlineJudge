@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AppConstants;
+import com.doj.constant.OperationType;
 import com.doj.domain.UserIpStrategyEntity;
 import com.doj.domain.UserIpWhitelist;
 import com.doj.enums.IpMode;
@@ -16,6 +17,7 @@ import com.doj.pojo.dto.UserWhitelistDTO;
 import com.doj.pojo.vo.SearchUsersVO;
 import com.doj.pojo.vo.UserIpStrategyVO;
 import com.doj.service.AdminUserWhitelistService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import com.doj.validator.IpCidrValidator;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +44,7 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
     private final UserIpStrategyMapper userIpStrategyMapper;
     private final UserIpWhitelistMapper userIpWhitelistMapper;
     private final UserIpWhitelistMapperService userIpWhitelistMapperService;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<UserIpStrategyVO> getAdminUserWhitelist(Integer offset, Integer status, String filter, String searchContent) {
@@ -271,6 +274,8 @@ public class AdminUserWhitelistServiceImpl implements AdminUserWhitelistService 
         // 删除IP策略
         userIpStrategyMapper.delete(new LambdaQueryWrapper<UserIpStrategyEntity>()
                 .eq(UserIpStrategyEntity::getUserId, userId));
+        String content = AuthUtils.getLoginUser().getNickname() + "删除了用户ID为 " + userId + " 的IP策略";
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除用户IP策略", userId, "USER_IP_STRATEGY", new Date(), content);
         return "删除成功";
     }
 

@@ -2,6 +2,8 @@ package com.doj.service.impl;
 
 import com.alibaba.fastjson2.JSONException;
 import com.alibaba.fastjson2.JSONObject;
+import com.doj.domain.OperationLog;
+import com.doj.mapper.*;
 import reactor.netty.http.client.HttpClient;
 import com.alibaba.nacos.api.naming.NamingService;
 import com.alibaba.nacos.api.naming.pojo.Instance;
@@ -10,10 +12,6 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.doj.domain.Judge;
 import com.doj.domain.LogDbMetrics;
 import com.doj.domain.LogError;
-import com.doj.mapper.JudgeMapper;
-import com.doj.mapper.LogDbMetricsMapper;
-import com.doj.mapper.LogErrorMapper;
-import com.doj.mapper.UserInfoMapper;
 import com.doj.pojo.bo.JudgeLanguageMetricsBO;
 import com.doj.pojo.vo.*;
 import com.doj.service.MetricsService;
@@ -55,6 +53,7 @@ public class MetricsServiceImpl implements MetricsService {
     private final StringRedisTemplate redisTemplate;
     private final LogErrorMapper logErrorMapper;
     private final RabbitMQService rabbitMQService;
+    private final OperationLogMapper operationLogMapper;
 
 
     @Override
@@ -164,12 +163,13 @@ public class MetricsServiceImpl implements MetricsService {
     @Override
     public List<ErrorVO> getErrors() {
         QueryWrapper<LogError> queryWrapper = new QueryWrapper<>();
-        queryWrapper.select("timestamp", "error_level", "error_message")
+        queryWrapper.select("id", "timestamp", "error_level", "error_message")
                 .orderByDesc("id")
                 .last("LIMIT 50");
         List<LogError> res = logErrorMapper.selectList(queryWrapper);
         return res.stream()
                 .map(error -> ErrorVO.builder()
+                        .id(error.getId())
                         .date(String.valueOf(error.getTimestamp()))
                         .errorLevel(error.getErrorLevel())
                         .errorMessage(error.getErrorMessage())
@@ -200,6 +200,26 @@ public class MetricsServiceImpl implements MetricsService {
                 .onlineJudgerCount(1)
                 .judgerTotalCount(1)
                 .build();
+    }
+
+    @Override
+    public List<OperationLogVO> getOperationLogs() {
+        List<OperationLog> res = operationLogMapper.selectList(
+                new LambdaQueryWrapper<OperationLog>()
+                        .select(OperationLog::getId, OperationLog::getOperationTime, OperationLog::getType, OperationLog::getContent)
+                        .orderByDesc(OperationLog::getId)
+                        .last("LIMIT 50")
+        );
+        List<OperationLogVO> vos = new ArrayList<>();
+        for (OperationLog log : res) {
+            OperationLogVO vo = new OperationLogVO();
+            vo.setId(log.getId());
+            vo.setTime(log.getOperationTime());
+            vo.setType(log.getType());
+            vo.setTitle(log.getContent());
+            vos.add(vo);
+        }
+        return vos;
     }
 
     public int countUniqueOnlineUsers() {

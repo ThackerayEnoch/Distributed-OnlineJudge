@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ErrorVO {
+    private Long id;
     private String date;
     private String errorLevel;
     private String errorMessage;

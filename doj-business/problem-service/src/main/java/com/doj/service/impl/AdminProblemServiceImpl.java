@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.Constants;
 import com.doj.constant.FileConstants;
+import com.doj.constant.OperationType;
 import com.doj.domain.Problem;
 import com.doj.domain.ProblemLanguage;
 import com.doj.domain.ProblemTag;
@@ -26,6 +27,7 @@ import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminProblemService;
+import com.doj.service.OperationLogService;
 import com.doj.service.manager.ProblemRedisCacheManager;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
@@ -62,6 +64,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     private final ProblemTagCacheService problemTagCacheService;
     private final LabelsMapper labelsMapper;
     private final ProblemRedisCacheManager problemRedisCacheManager;
+    private final OperationLogService operationLogService;
 
 
     @Override
@@ -93,7 +96,6 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     @Override
     public String updateProblemStatus(Long id, Integer status) {
         // 查询数据库中是否存在该题目
-        problemAccess(id);
         LambdaUpdateWrapper<Problem> updateWrapper = new LambdaUpdateWrapper<>();
         updateWrapper.eq(Problem::getId, id)
                 .set(Problem::getAuth, status);
@@ -131,6 +133,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .input(problem.getInputDesc())
                 .output(problem.getOutputDesc())
                 .source(1)
+                .isRemote(false)
                 .difficulty(problem.getSelectedDifficulty())
                 .hint(problem.getHintDesc())
                 .auth(problem.getAuth())
@@ -266,6 +269,9 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             log.atError().log("创建题目后获取题目ID失败");
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "创建了题目：" + newProblem.getId();
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建题目", newProblem.getId(), "problem",
+                new Date(), content);
 
         return returnDisplayId;
     }
@@ -499,6 +505,9 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         }
 
         problemRedisCacheManager.clearAllProblemCacheOnUpdate(id);
+        String content = AuthUtils.getLoginUser().getNickname() + "更新了题目：" + existingProblem.getId();
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新题目", existingProblem.getId(), "problem",
+                new Date(), content);
         return "更新成功";
     }
 
@@ -506,7 +515,6 @@ public class AdminProblemServiceImpl implements AdminProblemService {
     @Override
     public List<Long> getProblemLanguages(Long id) {
         // 查询数据库中是否存在该题目
-        problemAccess(id);
         List<ProblemLanguage> languages = problemLanguageEntityMapper.getBaseMapper().selectList(new LambdaQueryWrapper<ProblemLanguage>().eq(ProblemLanguage::getPid, id));
         List<Long> result = new ArrayList<>();
         for (ProblemLanguage language : languages) {
@@ -563,21 +571,17 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 throw new APIException(LabelStatusEnum.LABEL_NAME_DUPLICATE, "标签已存在");
             }
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "更新了题目：" + dto.getId() + "的标签";
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新题目标签", dto.getId(), "problem",
+                new Date(), content);
+        problemRedisCacheManager.clearProblemTagCache(dto.getId());
+        problemRedisCacheManager.clearAllProblemCacheOnUpdate(dto.getId());
+        problemRedisCacheManager.clearAllTagCache();
         return "更新成功";
     }
 
     @Override
     public List<ProblemAndTagVO> getAdminProblemAndTagVO(Integer offset, Boolean own, Integer auth, String content) {
         return problemMapper.getProblemsAndTags(offset, 20, AuthUtils.getLoginUserId(), own, auth, content);
-    }
-
-    void problemAccess(Long id) {
-        Long uid = AuthUtils.getLoginUserId();
-        Problem problem = problemMapper.selectOne(new LambdaQueryWrapper<Problem>()
-                .eq(Problem::getId, id)
-                .select(Problem::getId, Problem::getCreatedUser));
-        if (!AuthUtils.getLoginUserPerms().contains("problem:view:all") && !problem.getCreatedUser().equals(uid)) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "您无权查看该题目具体信息");
-        }
     }
 }

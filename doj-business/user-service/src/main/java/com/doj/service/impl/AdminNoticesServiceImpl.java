@@ -1,6 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.OperationType;
 import com.doj.domain.Notices;
 import com.doj.domain.UserInfo;
 import com.doj.enums.impl.NoticeStatusEnum;
@@ -9,6 +10,7 @@ import com.doj.mapper.NoticesMapper;
 import com.doj.pojo.dto.AddUpdateNoticeDTO;
 import com.doj.pojo.vo.AdminNoticesVO;
 import com.doj.service.AdminNoticesService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -32,6 +34,7 @@ import java.util.List;
 public class AdminNoticesServiceImpl implements AdminNoticesService {
 
     private final NoticesMapper noticesMapper;
+    private final OperationLogService operationLogService;
 
     @Override
     public AdminNoticesVO getAdminNoticeById(Long id) {
@@ -59,6 +62,8 @@ public class AdminNoticesServiceImpl implements AdminNoticesService {
         } catch (DuplicateKeyException e) {
             throw new APIException(NoticeStatusEnum.NOTICE_TITLE_ALREADY_EXIST);
         }
+        String content = AuthUtils.getLoginUser().getNickname() + " 创建了公告: " + dto.getTitle();
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建公告", notices.getId(), "NOTICES", new Date(), content);
         return "创建成功";
     }
 
@@ -80,12 +85,16 @@ public class AdminNoticesServiceImpl implements AdminNoticesService {
         } catch (DuplicateKeyException e) {
             throw new APIException(NoticeStatusEnum.NOTICE_TITLE_ALREADY_EXIST);
         }
+        String content = AuthUtils.getLoginUser().getNickname() + " 更新了公告: " + dto.getTitle();
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新公告", notices.getId(), "NOTICES", new Date(), content);
         return "更新成功";
     }
 
     @Override
     public String deleteAdminNotice(Long id) {
         noticesMapper.deleteById(id);
+        String content = AuthUtils.getLoginUser().getNickname() + " 删除了公告ID: " + id;
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除公告", id, "NOTICES", new Date(), content);
         return "删除成功";
     }
 }

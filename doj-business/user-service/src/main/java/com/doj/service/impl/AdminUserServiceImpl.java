@@ -2,6 +2,7 @@ package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.doj.constant.AuthConstants;
+import com.doj.constant.OperationType;
 import com.doj.constant.PermConstans;
 import com.doj.domain.UserInfo;
 import com.doj.domain.UserRole;
@@ -16,6 +17,7 @@ import com.doj.pojo.dto.EnableUser;
 import com.doj.pojo.dto.UpdateUserExpireTimeDTO;
 import com.doj.pojo.vo.AdminUserInfoVO;
 import com.doj.service.AdminUserService;
+import com.doj.service.OperationLogService;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
@@ -43,6 +45,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final UserRoleMapper userRoleMapper;
     private final UserInfoServiceMapper userInfoServiceMapper;
     private final PasswordEncoder passwordEncoder;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content) {
@@ -87,6 +90,8 @@ public class AdminUserServiceImpl implements AdminUserService {
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
         }
         userInfoMapper.updateById(userInfo);
+        String content = AuthUtils.getLoginUser().getNickname() + "更新了用户 " + userInfo.getUsername() + " 的信息";
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新用户信息", userInfo.getId(), "USER", new Date(), content);
         return "更新成功";
     }
 
@@ -195,6 +200,8 @@ public class AdminUserServiceImpl implements AdminUserService {
         } catch (DuplicateKeyException e) {
             throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复，请检查数据库唯一性约束");
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "导入了" + data.size() + "名用户";
+        operationLogService.simpleRecordOperation(OperationType.IMPORT, "导入用户", null, null, new Date(), content);
         return "导入成功";
     }
 

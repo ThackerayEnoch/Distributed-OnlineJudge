@@ -1,6 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.OperationType;
 import com.doj.domain.Labels;
 import com.doj.domain.Problem;
 import com.doj.domain.ProblemTag;
@@ -15,7 +16,9 @@ import com.doj.pojo.dao.ProblemTagCacheService;
 import com.doj.pojo.dto.AdminCreateAndUpdateTagDTO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminTagService;
+import com.doj.service.OperationLogService;
 import com.doj.service.manager.ProblemRedisCacheManager;
+import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -63,6 +66,7 @@ public class AdminTagServiceImpl implements AdminTagService {
     };
 
     private final Random random = new Random();
+    private final OperationLogService operationLogService;
 
     /**
      * 随机获取一个颜色
@@ -132,6 +136,8 @@ public class AdminTagServiceImpl implements AdminTagService {
         }
         problemRedisCacheManager.clearAllTagCache();
         problemRedisCacheManager.clearSearchProblemCache();
+        String content = AuthUtils.getLoginUser().getNickname() + " 删除了标签 " + labels.getName();
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除标签", id, "TAG", new Date(), content);
         return "删除成功";
     }
 
@@ -205,6 +211,8 @@ public class AdminTagServiceImpl implements AdminTagService {
         problemRedisCacheManager.clearProblemTags(id);
         problemRedisCacheManager.clearAllTagCache();
         problemRedisCacheManager.clearSearchProblemCache();
+        String content = AuthUtils.getLoginUser().getNickname() + " 更新了题目 " + id + " 的标签";
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新题目标签", id, "PROBLEM", new Date(), content);
         return "更新成功";
     }
 
@@ -215,6 +223,8 @@ public class AdminTagServiceImpl implements AdminTagService {
                 .eq(ProblemTag::getLabelId, lid));
         problemRedisCacheManager.clearProblemTags(id);
         problemRedisCacheManager.clearSearchProblemCache();
+        String content = AuthUtils.getLoginUser().getNickname() + " 删除了题目 " + id + " 的标签 " + lid;
+        operationLogService.simpleRecordOperation(OperationType.DELETE, "删除题目标签", id, "PROBLEM", new Date(), content);
         return "删除成功";
     }
 
@@ -294,6 +304,9 @@ public class AdminTagServiceImpl implements AdminTagService {
         }
         problemRedisCacheManager.clearAllTagCache();
         problemRedisCacheManager.clearSearchProblemCache();
+        String content = AuthUtils.getLoginUser().getNickname() + " 导入了标签 " + newTags.size() + "个标签";
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "导入标签", null,
+                "TAG", new Date(), content);
         return allIds;
     }
 }

@@ -1,10 +1,7 @@
 package com.doj.controller;
 
 import com.doj.domain.LogError;
-import com.doj.pojo.vo.ErrorVO;
-import com.doj.pojo.vo.JudgeMonitorVO;
-import com.doj.pojo.vo.JudgeTaskVO;
-import com.doj.pojo.vo.ServerInfoMetricsVO;
+import com.doj.pojo.vo.*;
 import com.doj.service.MetricsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -73,5 +70,15 @@ public class MetricsController {
     @PreAuthorize("hasAuthority('metrics:view')")
     public JudgeTaskVO getJudgeTaskInfo(){
         return metricsService.getJudgeTaskInfo();
+    }
+    /**
+     * 获取操作日志
+     * @author ThackerayEnoch
+     * @since 2025/9/1 09:05
+     **/
+    @GetMapping("/dashboard/operation-log")
+    @PreAuthorize("hasAuthority('metrics:view')")
+    public List<OperationLogVO> getOperationLogs(){
+        return metricsService.getOperationLogs();
     }
 }

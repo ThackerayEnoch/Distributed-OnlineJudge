@@ -1,6 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.OperationType;
 import com.doj.domain.UserInfo;
 import com.doj.domain.UserIpStrategyEntity;
 import com.doj.domain.UserIpWhitelist;
@@ -15,6 +16,7 @@ import com.doj.pojo.dao.UserIpStrategyService;
 import com.doj.pojo.dao.UserIpWhitelistMapperService;
 import com.doj.pojo.dto.UserWhitelistDTO;
 import com.doj.pojo.vo.WhitelistImportParseVO;
+import com.doj.service.OperationLogService;
 import com.doj.service.WhitelistImportService;
 import com.doj.util.AuthUtils;
 import com.doj.validator.IpCidrValidator;
@@ -45,6 +47,7 @@ public class WhitelistImportServiceImpl implements WhitelistImportService {
     private final UserIpWhitelistMapperService userIpWhitelistMapperService;
     private final UserIpStrategyMapper userIpStrategyMapper;
     private final UserIpStrategyService userIpStrategyService;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<WhitelistImportParseVO> parseUsers(List<String> usernames) {
@@ -133,6 +136,8 @@ public class WhitelistImportServiceImpl implements WhitelistImportService {
             log.error("导入白名单失败: {}", e.getMessage());
             throw new APIException(CommonStatusEnum.DUPLICATE_KEY, "导入白名单失败: " + e.getMessage());
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "导入了用户登录策略，共" + dto.size() + "个用户";
+        operationLogService.simpleRecordOperation(OperationType.IMPORT, "导入用户登录策略", null, null, new Date(), content);
         return "导入成功";
     }
 }

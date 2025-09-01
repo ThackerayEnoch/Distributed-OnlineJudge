@@ -1,19 +1,23 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.constant.OperationType;
 import com.doj.domain.Problem;
 import com.doj.mapper.ProblemMapper;
 import com.doj.pojo.bo.RemoteProblemInfoBO;
 import com.doj.pojo.dto.ImportRemoteProblemDTO;
 import com.doj.pojo.vo.ProblemImportResultVO;
 import com.doj.service.ImportProblemService;
+import com.doj.service.OperationLogService;
 import com.doj.service.RemoteProblemManager;
+import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -30,6 +34,7 @@ public class ImportProblemServiceImpl implements ImportProblemService {
     private final ImportFpsProblemManager importFpsProblemManager;
     private final RemoteProblemManager remoteProblemManager;
     private final ProblemMapper problemMapper;
+    private final OperationLogService operationLogService;
 
     @Override
     public List<ProblemImportResultVO> importFPSProblem(MultipartFile file) {
@@ -82,6 +87,11 @@ public class ImportProblemServiceImpl implements ImportProblemService {
             }
             results.add(resultVO);
         }
+        String content = AuthUtils.getLoginUser().getNickname() + "导入了远程题目"
+                + (data.size() == 1 ? (data.get(0).getOjName() + "-" + data.get(0).getProblemId()) : data.size())
+                + "道题目";
+        operationLogService.simpleRecordOperation(OperationType.IMPORT, "导入远程题目", null, null, new Date(), content);
+
         return results;
     }
 }

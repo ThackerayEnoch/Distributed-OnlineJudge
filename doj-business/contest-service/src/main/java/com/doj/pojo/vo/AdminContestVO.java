@@ -27,6 +27,7 @@ public class AdminContestVO {
     private String password;
     private Boolean visible;
     private Boolean duplicateCheck;
+    private Boolean isHideAdminUser;
     private List<Long> groupIds;
     List<AdminContestGroupVO> groups;
     private Long startTime;

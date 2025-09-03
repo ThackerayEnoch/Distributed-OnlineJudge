@@ -6,8 +6,10 @@ import com.doj.exception.APIException;
 import com.doj.mapper.RemoteJudgeAccountMapper;
 import com.doj.pojo.dto.CreateRemoteAccountDTO;
 import com.doj.pojo.dto.UpdateRemoteAccountDTO;
+import com.doj.service.ConnectionTestStrategy;
 import com.doj.service.RemoteAccountService;
 import com.doj.pojo.vo.RemoteJudgeAccountVO;
+import com.doj.service.factory.ConnectionTestStrategyFactory;
 import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,7 @@ import java.util.List;
 public class RemoteAccountServiceImpl implements RemoteAccountService {
 
     private final RemoteJudgeAccountMapper remoteJudgeAccountMapper;
+    private final ConnectionTestStrategyFactory connectionTestStrategyFactory;
 
     @Override
     public List<RemoteJudgeAccountVO> getAdminRemoteJudgeAccounts(Integer offset, String username, String oj, Integer status, Integer privateStatus) {
@@ -94,5 +97,15 @@ public class RemoteAccountServiceImpl implements RemoteAccountService {
         } else {
             throw new APIException(CommonStatusEnum.NOT_FOUND, "远程评测账号不存在");
         }
+    }
+
+    @Override
+    public String testConnection(Long id) {
+        RemoteJudgeAccount remoteJudgeAccount = remoteJudgeAccountMapper.selectById(id);
+        if (remoteJudgeAccount == null) {
+            throw new APIException(CommonStatusEnum.NOT_FOUND, "远程评测账号不存在");
+        }
+        ConnectionTestStrategy instance = connectionTestStrategyFactory.getConnectionTestStrategy(remoteJudgeAccount.getOj());
+        return instance.testConnection(remoteJudgeAccount.getUsername(), remoteJudgeAccount.getPassword());
     }
 }

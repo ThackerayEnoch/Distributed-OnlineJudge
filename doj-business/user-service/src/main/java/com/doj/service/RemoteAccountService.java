@@ -17,4 +17,6 @@ public interface RemoteAccountService {
     String updateRemoteJudgeAccount(UpdateRemoteAccountDTO dto);
 
     String deleteRemoteJudgeAccount(Long id);
+
+    String testConnection(Long id);
 }

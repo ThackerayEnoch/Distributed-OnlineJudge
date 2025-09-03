@@ -44,6 +44,7 @@ public class Contest implements Serializable {
     * 描述
     */
     private String description;
+    private Boolean isHideAdminUser;
     /**
     *  	0为公开赛，1为私有赛（有密码），3为保护赛（有密码）。
     */

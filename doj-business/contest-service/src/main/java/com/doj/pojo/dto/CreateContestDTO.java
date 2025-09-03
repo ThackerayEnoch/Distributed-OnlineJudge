@@ -35,6 +35,8 @@ public class CreateContestDTO {
     private Boolean visible;
     @NotNull(message = "必须选择是否开启查重")
     private Boolean duplicateCheck;
+    @NotNull(message = "必须选择是否在排行榜中隐藏管理员用户")
+    private Boolean isHideAdminUser;
     @NotEmpty(message = "必须选择至少一种编程语言")
     private List<Long> languages;
     @NotEmpty(message = "必须选择至少一个题目")

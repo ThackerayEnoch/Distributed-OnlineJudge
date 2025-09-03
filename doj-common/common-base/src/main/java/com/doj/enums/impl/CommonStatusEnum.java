@@ -25,7 +25,7 @@ public enum CommonStatusEnum implements BaseStatusEnum {
     FILE_FORMAT_ERROR(10013, "文件格式错误"),
     FILE_SAVE_ERROR(10014, "文件保存失败"),
     FILE_NOT_FOUND(10015, "文件不存在"),
-    DUPLICATE_KEY(10016, "数据已存在");
+    DUPLICATE_KEY(10016, "数据已存在"), INVALID_FILE_NAME(10017,"文件名非法" );
 
     @EnumValue
     private final int code;

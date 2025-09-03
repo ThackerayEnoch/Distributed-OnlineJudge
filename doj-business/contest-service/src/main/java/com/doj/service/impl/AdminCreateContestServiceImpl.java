@@ -1,10 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.doj.constant.ContestConstants;
-import com.doj.constant.FileConstants;
-import com.doj.constant.JudgeConstants;
-import com.doj.constant.OperationType;
+import com.doj.constant.*;
 import com.doj.domain.*;
 import com.doj.enums.impl.ContestStatusEnum;
 import com.doj.exception.APIException;
@@ -32,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -66,6 +64,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
     private final ContestCollaboratorMapper contestCollaboratorMapper;
     private final ContestRedisCacheManager redisCacheManager;
     private final OperationLogService operationLogService;
+    private final UserRoleMapper userRoleMapper;
 
     @Override
     public List<AdminParseUsers> createContestParseUser(List<String> usernames) {
@@ -108,6 +107,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .password(data.getPassword())
                 .visible(data.getVisible())
                 .duplicateCheck(data.getDuplicateCheck())
+                .isHideAdminUser(data.getIsHideAdminUser())
                 .uid(uid)
                 .type(data.getType())
                 .startTime(new Date(data.getStartTime()))
@@ -218,6 +218,10 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
             }
             if (!contestCollaborators.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestCollaboratorMapper.batchInsert(contestCollaborators)));
+                List<Long> collaboratorIds = contestCollaborators.stream()
+                        .map(ContestCollaborator::getUserId)
+                        .toList();
+                tasks.add(CompletableFuture.runAsync(() -> collaboratorInit(collaboratorIds)));
             }
             // **等待所有异步任务完成**
             CompletableFuture.allOf(tasks.toArray(new CompletableFuture[0])).join();
@@ -226,7 +230,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         }
         redisCacheManager.clearAllSearchContestCache();
         String content = AuthUtils.getLoginUser().getNickname() + " 创建了作业：" + homework.getId();
-        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建作业", homework.getId(),"CONTEST",new Date(), content);
+        operationLogService.simpleRecordOperation(OperationType.CREATE, "创建作业", homework.getId(), "CONTEST", new Date(), content);
         return "创建成功";
     }
 
@@ -285,6 +289,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .description(contest.getDescription())
                 .auth(contest.getAuth())
                 .type(contest.getType())
+                .isHideAdminUser(contest.getIsHideAdminUser())
                 .password(contest.getPassword())
                 .visible(contest.getVisible())
                 .duplicateCheck(contest.getDuplicateCheck())
@@ -330,6 +335,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         Contest contest = Contest.builder()
                 .id(data.getId())
                 .title(data.getTitle())
+                .isHideAdminUser(data.getIsHideAdminUser())
                 .description(data.getDescription())
                 .auth(data.getAuth())
                 .startTime(new Date(data.getStartTime()))
@@ -518,6 +524,11 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
             }
             if (!addCollaborators.isEmpty()) {
                 tasks.add(CompletableFuture.runAsync(() -> contestCollaboratorMapper.batchInsert(addCollaborators)));
+                // 为新增的合作者异步初始化权限
+                List<Long> collaboratorUserIds = addCollaborators.stream()
+                        .map(ContestCollaborator::getUserId)
+                        .toList();
+                tasks.add(CompletableFuture.runAsync(() -> collaboratorInit(collaboratorUserIds)));
             }
             // **更新 Contest**
             tasks.add(CompletableFuture.runAsync(() ->
@@ -530,7 +541,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
         }
         redisCacheManager.clearContestCacheOnUpdate(data.getId());
         String content = AuthUtils.getLoginUser().getNickname() + " 更新了作业：" + contest.getId();
-        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新作业", contest.getId(),"CONTEST",new Date(), content);
+        operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新作业", contest.getId(), "CONTEST", new Date(), content);
         return "更新成功";
     }
 
@@ -734,5 +745,37 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
     @Override
     public List<AdminParseUsers> getAdminContestCollaborators(String content) {
         return userInfoMapper.getCollaborators(content);
+    }
+
+    /**
+     * 为新增的合作者异步初始化权限
+     *
+     * @param userIds 用户id列表
+     * @author ThackerayEnoch
+     * @since 2025/4/12 14:20
+     **/
+    private void collaboratorInit(List<Long> userIds) {
+        List<UserRole> userRoles = userRoleMapper.selectList(new LambdaQueryWrapper<UserRole>()
+                .in(UserRole::getUid, userIds));
+        Set<Long> existUsers = new HashSet<>();
+        for (UserRole userRole : userRoles) {
+            if (userRole != null && userRole.getRoleId() <= PermConstans.ROLE_COLLABORATOR) {
+                existUsers.add(userRole.getUid());
+            }
+        }
+        Set<Long> needToAdd = userIds.stream()
+                .filter(id -> !existUsers.contains(id))
+                .collect(Collectors.toSet());
+        if (!needToAdd.isEmpty()) {
+            List<UserRole> toAdd = needToAdd.stream()
+                    .map(userId -> UserRole.builder()
+                            .uid(userId)
+                            .roleId(PermConstans.ROLE_COLLABORATOR)
+                            .createTime(new Date())
+                            .updateTime(new Date())
+                            .build())
+                    .toList();
+            userRoleMapper.batchInsert(toAdd);
+        }
     }
 }

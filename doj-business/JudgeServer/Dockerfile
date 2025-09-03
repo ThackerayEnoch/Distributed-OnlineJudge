@@ -13,7 +13,7 @@ WORKDIR /app
 COPY target/JudgeServer-1.0-SNAPSHOT.jar JudgeServer.jar
 
 # 暴露端口
-EXPOSE 8084
+EXPOSE 8087
 
 # 运行应用
 ENTRYPOINT ["java", "-jar", "JudgeServer.jar"]

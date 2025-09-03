@@ -1,6 +1,9 @@
 package com.doj.domain;
 
 import java.util.Date;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,6 +17,7 @@ public class GroupUser {
     /**
     * 记录id
     */
+    @TableId(type = IdType.AUTO)
     private Long id;
 
     /**

@@ -33,7 +33,7 @@ public class ContestListController {
      * @author ThackerayEnoch
      **/
     @GetMapping("/contests")
-    List<ContestListVO> getContests(@RequestParam int currentPage, @NotBlank @RequestParam String type, @RequestParam String content) {
+    List<ContestListVO> getContests(@RequestParam Integer currentPage, @NotBlank @RequestParam String type, @RequestParam String content) {
         return contestListService.getContests(currentPage, type, content);
     }
 

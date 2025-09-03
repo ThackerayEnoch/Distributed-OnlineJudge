@@ -88,6 +88,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
             }
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
+            userInfo.setIsLoggedIn(false);
         }
         userInfoMapper.updateById(userInfo);
         String content = AuthUtils.getLoginUser().getNickname() + "更新了用户 " + userInfo.getUsername() + " 的信息";

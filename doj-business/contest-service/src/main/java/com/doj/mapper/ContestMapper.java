@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * @author ThackerayEnoch
@@ -32,4 +33,6 @@ public interface ContestMapper extends BaseMapper<Contest> {
     List<ContestListVO> searchContestListStatic(@Param("content")String content);
 
     List<ContestListVO> searchContestListUserData(@Param("type")String type, @Param("content")String content,@Param("uid") Long uid,@Param("page") Integer page,@Param("isAdmin") boolean isAdmin);
+
+    Set<Long> getContestCollaborators(Long contestId);
 }

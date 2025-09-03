@@ -18,6 +18,7 @@
         <result column="seal_rank_time" jdbcType="TIMESTAMP" property="sealRankTime"/>
         <result column="status" jdbcType="INTEGER" property="status"/>
         <result column="visible" jdbcType="TINYINT" property="visible"/>
+        <result column="is_hide_admin_user" jdbcType="TINYINT" property="isHideAdminUser"/>
         <result column="auto_real_rank" jdbcType="TINYINT" property="autoRealRank"/>
         <result column="is_group" jdbcType="TINYINT" property="isGroup"/>
         <result column="group_id" jdbcType="BIGINT" property="groupId"/>
@@ -33,6 +34,7 @@
         `type`,
         `source`,
         description,
+        is_hide_admin_user,
         auth,
         `password`,
         start_time,
@@ -116,9 +118,10 @@
                c.type
         FROM contest as c
                  LEFT JOIN user_info as u ON c.uid = u.id
+                 LEFT JOIN contest_collaborator as cc ON cc.contest_id = c.id AND cc.user_id = #{uid}
         WHERE c.contest_type = 0
         <if test="uid != null and uid != -1">
-            AND c.uid = #{uid}
+            AND (c.uid = #{uid} OR cc.user_id IS NOT NULL)
         </if>
         <if test="searchContent != null and searchContent != ''">
             AND c.title LIKE CONCAT('%', #{searchContent}, '%')
@@ -130,9 +133,10 @@
     <select id="getAdminContestsCount" resultType="java.lang.Integer">
         SELECT COUNT(*)
         FROM contest as c
+        LEFT JOIN contest_collaborator as cc ON cc.contest_id = c.id AND cc.user_id = #{uid}
         WHERE c.contest_type = 0
         <if test="uid != null and uid != -1">
-            AND c.uid = #{uid}
+            AND (c.uid = #{uid} OR cc.user_id IS NOT NULL)
         </if>
         <if test="searchContent != null and searchContent != ''">
             AND c.title LIKE CONCAT('%', #{searchContent}, '%')
@@ -194,7 +198,7 @@
 
     <select id="searchContestListUserData" resultType="com.doj.pojo.vo.ContestListVO">
         SELECT c.id,
-               COALESCE((SELECT COUNT(DISTINCT problem_id)
+               COALESCE((SELECT COUNT(DISTINCT cr.problem_id)
                          FROM contest_record cr
                          WHERE cr.contest_id = c.id
                            AND cr.status = 1
@@ -216,5 +220,11 @@
         </if>
         ORDER BY c.id DESC
         LIMIT #{page}, 20;
+    </select>
+
+    <select id="getContestCollaborators" resultType="java.lang.Long">
+        SELECT user_id
+        FROM contest_collaborator
+        WHERE contest_id = #{contestId}
     </select>
 </mapper>

@@ -136,7 +136,7 @@ public class JudgeServiceImpl implements JudgeService {
                 .submitId(judge.getSubmitId())
                 .displayId(judge.getDisplayPid())
                 .nickname(judge.getNickname())
-                .status(judge.getStatus())
+                .status(JudgeConstants.PENDING)
                 .submitTime(judge.getCreateTime())
                 .time((int) time)
                 .createTime(new Date())

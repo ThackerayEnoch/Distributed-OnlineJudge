@@ -75,7 +75,7 @@ public class ContestRecordEntityServiceImpl extends ServiceImpl<ContestRecordMap
         try {
             service.updateContestRecordWithRetry(score, status, submitId, useTime);
         } catch (Exception e) {
-            log.error("", e);
+            log.error("ContestRecord未找到"+e.getMessage());
         }
     }
 }

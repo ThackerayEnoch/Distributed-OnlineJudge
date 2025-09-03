@@ -6,6 +6,7 @@ import com.doj.constant.JudgeConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.pojo.vo.ContestProblemsVO;
+import com.doj.util.AuthUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
@@ -28,6 +29,8 @@ import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+import static org.jsoup.select.Selector.select;
+
 /**
  * @author ThackerayEnoch
  * @since 2025/3/8 21:59
@@ -48,6 +51,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
     private final ContestGroupMapper contestGroupMapper;
+    private final ContestCollaboratorMapper contestCollaboratorMapper;
 
 
     @Override
@@ -106,10 +110,32 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
+                    // 最终用户id
+                    Set<Long> userIds = new HashSet<>();
+                    Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                            .eq(Contest::getId, contestId)
+                            .select(Contest::getIsHideAdminUser,Contest::getUid));
+                    if (!contest.getIsHideAdminUser()) {
+                        userIds.add(contest.getUid());
+                        List<ContestCollaborator> contestCollaborators = contestCollaboratorMapper.selectList(new LambdaQueryWrapper<ContestCollaborator>()
+                                .eq(ContestCollaborator::getContestId, contestId)
+                                .select(ContestCollaborator::getUserId));
+                        if (!contestCollaborators.isEmpty()) {
+                            Set<Long> result = contestCollaborators.stream().map(ContestCollaborator::getUserId).collect(Collectors.toSet());
+                            if (ObjectUtils.isNotEmpty(result)) {
+                                userIds.addAll(result);
+                            }
+                        }
+                    }
                     List<ContestUser> contestUsers = contestUserMapper.selectList(new LambdaQueryWrapper<ContestUser>()
                             .eq(ContestUser::getContestId, contestId)
                             .select(ContestUser::getUserId));
-                    Set<Long> userIds = new HashSet<>();
+                    if (!contestUsers.isEmpty()) {
+                        Set<Long> result = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
+                        if (ObjectUtils.isNotEmpty(result)) {
+                            userIds.addAll(result);
+                        }
+                    }
                     // 用户组校验
                     List<Long> groupIds = contestGroupMapper.selectList(new LambdaQueryWrapper<ContestGroup>()
                                     .eq(ContestGroup::getContestId, contestId)
@@ -124,12 +150,6 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                                 .stream()
                                 .map(GroupUser::getUserId)
                                 .collect(Collectors.toSet());
-                        if (ObjectUtils.isNotEmpty(result)) {
-                            userIds.addAll(result);
-                        }
-                    }
-                    if (!contestUsers.isEmpty()) {
-                        Set<Long> result = contestUsers.stream().map(ContestUser::getUserId).collect(Collectors.toSet());
                         if (ObjectUtils.isNotEmpty(result)) {
                             userIds.addAll(result);
                         }
@@ -173,7 +193,9 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         if (!uncachedRecordIds.isEmpty()) {
             List<ContestRecord> records = contestRecordMapper.selectList(new LambdaQueryWrapper<ContestRecord>()
                     .in(ContestRecord::getId, uncachedRecordIds)
-                    .ne(ContestRecord::getStatus, JudgeConstants.PENDING));
+                    .ne(ContestRecord::getStatus, JudgeConstants.PENDING)
+                    .select(ContestRecord::getId, ContestRecord::getStatus, ContestRecord::getTime,
+                            ContestRecord::getProblemId, ContestRecord::getUserId, ContestRecord::getSubmitId));
             // 转换成 Map<Long, ContestRecord> 存入 Redis，避免 Key 类型问题
             Map<String, ContestRecord> cacheMap = records.stream()
                     .collect(Collectors.toMap(record -> record.getId().toString(), r -> r));
@@ -191,16 +213,6 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                 .sorted(Comparator.comparing(ContestRecord::getSubmitId))
                 .toList();
 
-    }
-
-    @Override
-    public void clearContestHideCache(Long contestId) {
-        redisTemplate.delete("contestIsHide::" + contestId);
-    }
-
-    @Override
-    public void clearContestAdminAccessCache(Long contestId, Long uid) {
-        redisTemplate.delete("contestAdminAccess::" + contestId + ":" + uid);
     }
 
     @Override
@@ -346,5 +358,20 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
             log.error("contestProblemStat线程被意外中断: contestId={}", contestId);
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "contestProblemStat线程被意外中断: contestId=" + contestId);
         }
+    }
+
+    @Override
+    public Set<Long> getContestCreatorOrCollaboratorCache(Long contestId) {
+        Long creator = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
+                .eq(Contest::getId, contestId)
+                .select(Contest::getUid)
+        ).getUid();
+        Set<Long> collaborators = contestMapper.getContestCollaborators(contestId);
+        Set<Long> result = new HashSet<>();
+        result.add(creator);
+        if (ObjectUtils.isNotEmpty(collaborators)) {
+            result.addAll(collaborators);
+        }
+        return result;
     }
 }

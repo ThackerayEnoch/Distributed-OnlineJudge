@@ -35,7 +35,7 @@ public class AdminCreateContestController {
      * @since 2025/2/15 11:52
      **/
     @PostMapping("/admin/contest/create/parse")
-    @PreAuthorize("hasAuthority('contest:create')")
+    @PreAuthorize("hasAuthority('contest:view')")
     public List<AdminParseUsers> createContestParseUsers(@RequestBody List<String> usernames) {
         return adminCreateContestService.createContestParseUser(usernames);
     }
@@ -49,7 +49,7 @@ public class AdminCreateContestController {
      * @since 2025/2/15 11:55
      **/
     @GetMapping("/admin/contest/create/group")
-    @PreAuthorize("hasAuthority('contest:create')")
+    @PreAuthorize("hasAuthority('contest:view')")
     public List<AdminContestGroupVO> createContestParseUsersGroup(@NotBlank @RequestParam String type) {
         return adminCreateContestService.createContestParseUserGroup(type);
     }

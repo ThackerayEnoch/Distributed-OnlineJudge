@@ -50,7 +50,8 @@ services:
       build:
         context: ./cloud-iaas/gateway-server
         dockerfile: Dockerfile
-      image: doj/gateway:latest
+      image: thackerayenoch/doj:gateway
+      pull_policy: build
       container_name: doj-gateway
       depends_on:
         - nacos
@@ -66,7 +67,8 @@ services:
       build:
         context: ./cloud-iaas/auth-server
         dockerfile: Dockerfile
-      image: doj/auth:latest
+      image: thackerayenoch/doj:auth
+      pull_policy: build
       container_name: doj-auth
       depends_on:
         - nacos
@@ -83,7 +85,8 @@ services:
       build:
         context: ./doj-business/user-service
         dockerfile: Dockerfile
-      image: doj/user:latest
+      image: thackerayenoch/doj:user
+      pull_policy: build
       container_name: doj-user
       depends_on:
         - nacos
@@ -99,7 +102,8 @@ services:
       build:
         context: ./doj-business/problem-service
         dockerfile: Dockerfile
-      image: doj/problem:latest
+      image: thackerayenoch/doj:problem
+      pull_policy: build
       container_name: doj-problem
       depends_on:
         - nacos
@@ -115,7 +119,8 @@ services:
       build:
         context: ./doj-business/contest-service
         dockerfile: Dockerfile
-      image: doj/contest:latest
+      image: thackerayenoch/doj:contest
+      pull_policy: build
       container_name: doj-contest
       depends_on:
         - nacos
@@ -131,7 +136,8 @@ services:
       build:
         context: ./doj-business/judge-service
         dockerfile: Dockerfile
-      image: doj/judge:latest
+      image: thackerayenoch/doj:judge
+      pull_policy: build
       container_name: doj-judge
       depends_on:
         - nacos
@@ -147,7 +153,8 @@ services:
       build:
         context: ./doj-business/JudgeServer
         dockerfile: Dockerfile
-      image: doj/judge-server:latest
+      image: thackerayenoch/doj:judge-server
+      pull_policy: build
       container_name: doj-judge-server
       depends_on:
         - nacos
@@ -164,7 +171,8 @@ services:
       build:
         context: ./doj-business/monitor-service
         dockerfile: Dockerfile
-      image: doj/monitor:latest
+      image: thackerayenoch/doj:monitor
+      pull_policy: build
       container_name: doj-monitor
       depends_on:
         - nacos
@@ -173,22 +181,6 @@ services:
       networks:
         doj-network:
           ipv4_address: 192.168.100.90
-      restart: always
-
-    # 判题沙箱服务
-    judge-sandbox:
-      build:
-        context: ./judgeSandBox
-        dockerfile: Dockerfile
-      image: doj/judge-sandbox:latest
-      container_name: doj-judge-sandbox
-      privileged: true
-      volumes:
-        - /tmp:/tmp
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.100
       restart: always
 
 volumes:

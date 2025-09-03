@@ -165,8 +165,8 @@ public class FileUtils {
             throw new APIException(CommonStatusEnum.FILE_FORMAT_ERROR, "文件大小超过限制");
         }
         // 校验文件名，只允许合法字符
-        if (!filename.matches("^[a-zA-Z0-9_]+(\\.[a-zA-Z0-9_]+)?$")) {
-            throw new APIException(CommonStatusEnum.FILE_FORMAT_ERROR, "文件名非法");
+        if (!filename.matches("^[a-zA-Z0-9_][a-zA-Z0-9_-]*\\.[a-zA-Z0-9]+$")) {
+            throw new APIException(CommonStatusEnum.INVALID_FILE_NAME, "文件名非法");
         }
 
         // 检查 MIME 类型
@@ -176,17 +176,20 @@ public class FileUtils {
             throw new APIException(CommonStatusEnum.FILE_FORMAT_ERROR, "文件类型错误");
         }
         // Implement file format validation logic
-        String[] allowedExtensions = {".jpg", ".png", ".gif", ".jpeg"};
+        String[] allowedExtensions = {".jpg", ".png", ".gif", ".jpeg", ".webp"};
         if (Arrays.stream(allowedExtensions).noneMatch(filename.toLowerCase()::endsWith)) {
             throw new APIException(CommonStatusEnum.FILE_FORMAT_ERROR, "文件后缀格式错误");
         }
     }
 
     private static String generateUniqueFileName(String originalFilename) {
-        // 提取文件扩展名
-        String extension = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        if (originalFilename == null || !originalFilename.contains(".")) {
+            throw new APIException(CommonStatusEnum.INVALID_FILE_NAME, "文件名缺少扩展名");
+        }
+        String extension = originalFilename.substring(originalFilename.lastIndexOf(".")).toLowerCase();
+        String[] allowedExtensions = {".jpg", ".png", ".gif", ".jpeg", ".webp"};
+        if (!Arrays.asList(allowedExtensions).contains(extension)) {
+            throw new APIException(CommonStatusEnum.INVALID_FILE_NAME, "文件扩展名不支持");
         }
         // 使用 UUID 作为主文件名，避免用户控制文件名
         return UUID.randomUUID() + extension;

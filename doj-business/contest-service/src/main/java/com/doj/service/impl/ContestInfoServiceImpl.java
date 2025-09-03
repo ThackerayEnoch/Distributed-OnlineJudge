@@ -21,6 +21,7 @@ import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.core.io.ByteArrayResource;
@@ -131,11 +132,17 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                                     .displayId(contestProblem.getDisplayId())
                                     .build())
                             .toList();
+                    // 现有题目，因部分作业多次重复利用，删除过题目，要保证ContestRecord中是已有的题目。
+                    Set<Long> existContestProblemIds = contestProblems.stream()
+                            .map(ContestProblem::getProblemId)
+                            .collect(Collectors.toSet());
                     // 形成Map<Long,Integer>的题目ID和题目序号的映射
                     // 获取用户信息(有缓���)
                     List<UserInfo> userInfos = contestCacheMapperService.contestUserInfoCache(contestId);
                     // 获取用户做题记录(实时+缓存)
                     ArrayList<ContestRecord> contestRecords = new ArrayList<>(contestCacheMapperService.contestRecordCache(contestId));
+                    // 过滤掉题目已删除的提交记录
+                    contestRecords.removeIf(record -> !existContestProblemIds.contains(record.getProblemId()));
                     // 计算每道题的首杀
                     Map<Long, ContestRecord> firstBloodMap = new HashMap<>();
                     for (ContestRecord record : contestRecords) {
@@ -171,7 +178,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                                 continue;
                             }
                             ProblemData problemData = problemMap.get(record.getProblemId());
-                            if (problemData.getIsSolved()) {
+                            if (ObjectUtils.isEmpty(problemData) || problemData.getIsSolved()) {
                                 continue;
                             }
                             if (record.getStatus() == 1) {

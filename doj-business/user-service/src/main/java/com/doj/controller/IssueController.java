@@ -109,7 +109,6 @@ public class IssueController {
      * @since 2025/3/18 15:24
      **/
     @PutMapping("/issue/status")
-    @PreAuthorize("hasAuthority('issue:update:status')")
     public void updateIssueStatus(@Valid @RequestBody UpdateIssueStatusDTO dto) {
         issueService.updateIssueStatus(dto.getId(),dto.getStatus());
     }

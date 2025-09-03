@@ -14,18 +14,21 @@ RUN apt-get update && \
     apt-get install -y \
     gcc \
     g++ \
+    golang-go \
     python3 \
     python3-pip \
-    nodejs \
     openjdk-11-jdk \
+    libc6-dev \
+    libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 
 # 复制沙箱可执行文件
 COPY Sandbox-amd64-v1.8.0 /app/sandbox
-RUN chmod +x /app/sandbox
-
-# 暴露端口
-EXPOSE 5050
+# 创建挂载点目录
+RUN mkdir -p /home/thackerayenoch/oj && \
+    chown -R 1000:1000 /home/thackerayenoch/oj && \
+    chmod +x /app/sandbox
+EXPOSE 5050 5051 5052
 
 # 运行沙箱服务
 ENTRYPOINT ["/app/sandbox"]

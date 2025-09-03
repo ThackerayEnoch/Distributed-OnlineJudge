@@ -1,6 +1,7 @@
 package com.doj.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.doj.enums.IssueStatus;
 import com.doj.service.FileService;
 import com.doj.constant.FileConstants;
 import com.doj.constant.IssueConstants;
@@ -129,7 +130,7 @@ public class IssueServiceImpl implements IssueService {
     public CommentVO appendMessage(Long id, String message) {
         Issues issue = issuesMapper.selectOne(new LambdaQueryWrapper<Issues>()
                 .eq(Issues::getId, id)
-                .select(Issues::getStatus, Issues::getVisible, Issues::getUserId,Issues::getTitle)
+                .select(Issues::getStatus, Issues::getVisible, Issues::getUserId, Issues::getTitle)
         );
         if (ObjectUtils.isEmpty(issue)) {
             throw new APIException(IssueStatusEnum.ISSUE_NOT_FOUND);
@@ -152,11 +153,11 @@ public class IssueServiceImpl implements IssueService {
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
                 .select(UserInfo::getNickname));
-        if(!Objects.equals(uid, issue.getUserId())) {
+        if (!Objects.equals(uid, issue.getUserId())) {
             String subject = "您的问题" + issue.getTitle() + "有了新的回复";
             String content = userInfo.getNickname() + "回复了您的问题：\n" + message;
             messageService.sendNotificationMessage(issue.getUserId(), subject, content);
-            redisTemplate.delete("unreadNotifications:"+issue.getUserId());
+            redisTemplate.delete("unreadNotifications:" + issue.getUserId());
         }
         return CommentVO.builder()
                 .id(comments.getId())
@@ -189,20 +190,27 @@ public class IssueServiceImpl implements IssueService {
 
     @Override
     public void updateIssueStatus(Long id, Integer status) {
+        Long uid = AuthUtils.getLoginUserId();
         if (status < 0 || status > 4) {
             throw new APIException(IssueStatusEnum.INVALID_STATUS);
         }
         Issues issue = issuesMapper.selectOne(new LambdaQueryWrapper<Issues>()
                 .eq(Issues::getId, id)
-                .select(Issues::getStatus, Issues::getUserId));
+                .select(Issues::getStatus, Issues::getVisible, Issues::getUserId, Issues::getTitle));
         if (ObjectUtils.isEmpty(issue)) {
             throw new APIException(IssueStatusEnum.ISSUE_NOT_FOUND);
+        }
+        if (!issue.getVisible() && !AuthUtils.getLoginUserPerms().contains("issue:view:all")) {
+            throw new APIException(CommonStatusEnum.ACCESS_DENIED, "您无权查看该反馈");
+        }
+        if (!uid.equals(issue.getUserId()) && !AuthUtils.getLoginUserPerms().contains("issue:update:status")) {
+            throw new APIException(CommonStatusEnum.ACCESS_DENIED, "您无权修改该反馈的状态");
         }
         issue.setId(id);
         issue.setStatus(status);
         issuesMapper.updateById(issue);
         String subject = "您的问题" + issue.getTitle() + "状态已更新";
-        String content = "您的问题状态已更新为：" + IssueStatusEnum.getStrByCode(status);
+        String content = "您的问题状态已更新为：" + IssueStatus.fromValue(status).getLabel();
         messageService.sendNotificationMessage(issue.getUserId(), subject, content);
     }
 

@@ -51,7 +51,7 @@ public class RemoteAccountController {
     @GetMapping("/admin/remote-judge-accounts-count")
     @PreAuthorize("@Perm.hasPermissionPrefix('remoteAccount:view:all')")
     Integer getAdminRemoteJudgeAccountsCount(@RequestParam(required = false) String username, @NotNull @RequestParam Integer privateStatus,
-                                              @RequestParam(required = false) String oj, @NotNull @RequestParam Integer status) {
+                                             @RequestParam(required = false) String oj, @NotNull @RequestParam Integer status) {
         return remoteAccountService.getAdminRemoteJudgeAccountCounts(username, oj, status, privateStatus);
     }
 
@@ -66,6 +66,7 @@ public class RemoteAccountController {
     public String createRemoteJudgeAccount(@Valid @RequestBody CreateRemoteAccountDTO dto) {
         return remoteAccountService.createRemoteJudgeAccount(dto);
     }
+
     /**
      * 更新远程评测账号
      *
@@ -78,6 +79,7 @@ public class RemoteAccountController {
 
         return remoteAccountService.updateRemoteJudgeAccount(dto);
     }
+
     /**
      * 删除远程评测账号
      *
@@ -88,5 +90,17 @@ public class RemoteAccountController {
     @PreAuthorize("@Perm.hasPermissionPrefix('remoteAccount:delete')")
     public String deleteRemoteJudgeAccount(@PathVariable("id") Long id) {
         return remoteAccountService.deleteRemoteJudgeAccount(id);
+    }
+
+    /**
+     * 测试远程评测账号连接
+     *
+     * @author ThackerayEnoch
+     * @since 2025/8/20 13:30
+     **/
+    @GetMapping("/admin/remote-judge-accounts/test/{id}")
+    @PreAuthorize("@Perm.hasPermissionPrefix('remoteAccount:view:all')")
+    public String testConnection(@PathVariable("id") @NotNull Long id) {
+        return remoteAccountService.testConnection(id);
     }
 }

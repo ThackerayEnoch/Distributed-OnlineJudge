@@ -27,7 +27,7 @@ public class POJConnectionTest implements ConnectionTestStrategy {
 
     @Override
     public String testConnection(String username, String password) {
-         // 清除当前线程的cookies缓存
+        // 清除当前线程的cookies缓存
         HttpRequest.getCookieManager().getCookieStore().removeAll();
 
         HttpRequest request = HttpUtil.createPost(HOST + LOGIN_URL);
@@ -37,15 +37,12 @@ public class POJConnectionTest implements ConnectionTestStrategy {
                 .put("url", ".")
                 .put("password1", password).map()).execute();
 
-        // 获取响应体内容
-        String responseBody = response.body();
-
-        // 检查响应页面是否包含当前用户的用户名来判断登录是否成功
-        if (responseBody != null && responseBody.contains(username)) {
-            return "POJ账户" + username + "登录成功";
+        // 检查状态码
+        if (response.getStatus() == 302) {
+            return "POJ账户" + username + "登录失败，用户名或密码错误";
         }
 
         // 如果响应体不包含用户名，则登录失败
-        return "POJ账户" + username + "登录失败，用户名或密码错误";
+        return "POJ账户" + username + "登录成功";
     }
 }

@@ -34,6 +34,7 @@ public class IssueController {
     /**
      * 获取所有问题
      *
+     * @param isOwn    是否只获取自己的问题
      * @param offset   分页偏移量
      * @param priority 问题优先级
      * @param status   问题状态
@@ -41,21 +42,22 @@ public class IssueController {
      * @since 2025/3/18 10:14
      **/
     @GetMapping("/issues")
-    public List<IssuesVO> getAllIssues(@RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer[] status, @RequestParam Integer type) {
-        return issueService.getAllIssues(offset, priority, status,type);
+    public List<IssuesVO> getAllIssues(@RequestParam Boolean isOwn, @RequestParam Integer offset, @RequestParam Integer priority, @RequestParam Integer[] status, @RequestParam Integer type) {
+        return issueService.getAllIssues(isOwn, offset, priority, status, type);
     }
 
     /**
      * 获取问题数量
      *
+     * @param isOwn    是否只获取自己的问题
      * @param priority 问题优先级
      * @param status   问题状态
      * @return 问题数量
      * @since 2025/3/18 14:48
      **/
     @GetMapping("/issues/count")
-    public Integer getIssuesCount(@RequestParam Integer priority, @RequestParam Integer[] status,@RequestParam Integer type) {
-        return issueService.getIssuesCount(priority, status,type);
+    public Integer getIssuesCount(@RequestParam Boolean isOwn, @RequestParam Integer priority, @RequestParam Integer[] status, @RequestParam Integer type) {
+        return issueService.getIssuesCount(isOwn, priority, status, type);
     }
 
     /**
@@ -96,27 +98,28 @@ public class IssueController {
 
     /**
      * 更新问题的可见性
+     *
      * @since 2025/3/18 15:23
      **/
     @PutMapping("/issue/visible")
     @PreAuthorize("hasAuthority('issue:update:visible')")
     public void updateIssueVisible(@Valid @RequestBody UpdateIssueVisibleDTO dto) {
-        issueService.updateIssueVisible(dto.getId(),dto.getVisible());
+        issueService.updateIssueVisible(dto.getId(), dto.getVisible());
     }
 
     /**
      * 更新问题的状态
+     *
      * @since 2025/3/18 15:24
      **/
     @PutMapping("/issue/status")
     public void updateIssueStatus(@Valid @RequestBody UpdateIssueStatusDTO dto) {
-        issueService.updateIssueStatus(dto.getId(),dto.getStatus());
+        issueService.updateIssueStatus(dto.getId(), dto.getStatus());
     }
 
     /**
      * 上传文件
-     *
-     * @param id    问题ID
+
      * @param files 文件
      * @since 2025/3/18 15:25
      **/

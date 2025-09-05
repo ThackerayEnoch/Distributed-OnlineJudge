@@ -27,6 +27,8 @@ public class AdminCreateUserInfoDTO {
     @NotBlank(message = "昵称不能为空")
     private String nickname;
     private String email;
+    @NotNull
+    private Boolean needChangePassword;
     private String major;
     @NotNull(message = "过期时间不能为空")
     @Min(value = 0,message = "过期时间不能小于0")

@@ -14,7 +14,7 @@ import java.util.List;
  * @author ThackerayEnoch
  */
 public interface IssueService {
-    List<IssuesVO> getAllIssues(Integer offset, Integer priority, Integer[] status, Integer type);
+    List<IssuesVO> getAllIssues(Boolean isOwn,Integer offset, Integer priority, Integer[] status, Integer type);
 
     IssueVO getIssueById(Long id);
 
@@ -22,7 +22,7 @@ public interface IssueService {
 
     CommentVO appendMessage(Long id, String message);
 
-    Integer getIssuesCount(Integer priority, Integer[] status,Integer type);
+    Integer getIssuesCount(Boolean isOwn,Integer priority, Integer[] status,Integer type);
 
     void updateIssueVisible(Long id, Boolean visible);
 

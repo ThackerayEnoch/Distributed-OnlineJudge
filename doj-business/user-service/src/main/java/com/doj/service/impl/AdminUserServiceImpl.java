@@ -166,6 +166,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                             .id(existUser.getId())
                             .nickname(item.getNickname())
                             .realname(item.getNickname())
+                            .isLoggedIn(!item.getNeedChangePassword())
                             .expireTime(new Date(item.getExpireTime()))
                             .updateTime(now)
                             .build();
@@ -178,9 +179,9 @@ public class AdminUserServiceImpl implements AdminUserService {
                         .number(item.getUsername())
                         .nickname(item.getNickname())
                         .realname(item.getNickname())
+                        .isLoggedIn(!item.getNeedChangePassword())
                         .password(passwordEncoder.encode(item.getPassword()))
                         .status(false)
-                        .isLoggedIn(false)
                         .email(item.getEmail())
                         .school("济南大学")
                         .course(item.getMajor())

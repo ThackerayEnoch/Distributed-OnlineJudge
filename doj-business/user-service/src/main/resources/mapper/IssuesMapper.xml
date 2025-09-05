@@ -48,6 +48,9 @@
             <if test="!visibleAll">
                 AND i.visible = true
             </if>
+            <if test="isOwn">
+                AND i.user_id = #{uid}
+            </if>
             <if test="type != null and type != -1">
                 AND EXISTS (SELECT 1
                             FROM issue_label il2
@@ -75,6 +78,9 @@
             </if>
             <if test="!accessAll">
                 AND i.visible = true
+            </if>
+            <if test="isOwn">
+                AND i.user_id = #{uid}
             </if>
             <if test="type != null and type != -1">
                 AND EXISTS (SELECT 1

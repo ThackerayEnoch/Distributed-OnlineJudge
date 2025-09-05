@@ -54,11 +54,11 @@ public class IssueServiceImpl implements IssueService {
     private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
-    public List<IssuesVO> getAllIssues(Integer offset, Integer priority, Integer[] status, Integer type) {
+    public List<IssuesVO> getAllIssues(Boolean isOwn, Integer offset, Integer priority, Integer[] status, Integer type) {
         Set<String> perm = AuthUtils.getLoginUserPerms();
         boolean accessAll = perm.contains("issue:view:all");
         int[] arrayInt = Arrays.stream(status).mapToInt(Integer::intValue).toArray();
-        return issuesMapper.getAllIssues(offset, priority, arrayInt, accessAll, type);
+        return issuesMapper.getAllIssues(offset, priority, arrayInt, accessAll, type, isOwn, AuthUtils.getLoginUserId());
     }
 
     @Override
@@ -168,11 +168,11 @@ public class IssueServiceImpl implements IssueService {
     }
 
     @Override
-    public Integer getIssuesCount(Integer priority, Integer[] status, Integer type) {
+    public Integer getIssuesCount(Boolean isOwn, Integer priority, Integer[] status, Integer type) {
         Set<String> perm = AuthUtils.getLoginUserPerms();
         boolean accessAll = perm.contains("issue:view:all");
         int[] arrayInt = Arrays.stream(status).mapToInt(Integer::intValue).toArray();
-        return issuesMapper.getIssueCount(priority, arrayInt, accessAll, type);
+        return issuesMapper.getIssueCount(priority, arrayInt, accessAll, type, isOwn, AuthUtils.getLoginUserId());
     }
 
     @Override

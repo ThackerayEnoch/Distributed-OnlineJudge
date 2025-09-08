@@ -37,12 +37,12 @@ public class POJConnectionTest implements ConnectionTestStrategy {
                 .put("url", ".")
                 .put("password1", password).map()).execute();
 
-        // 检查状态码
-        if (response.getStatus() == 302) {
+        // 检查响应HTML中是否包含"Log Out"字符串来判断登录是否成功
+        String responseBody = response.body();
+        if (responseBody.contains("Log Out")) {
+            return "POJ账户" + username + "登录成功";
+        } else {
             return "POJ账户" + username + "登录失败，用户名或密码错误";
         }
-
-        // 如果响应体不包含用户名，则登录失败
-        return "POJ账户" + username + "登录成功";
     }
 }

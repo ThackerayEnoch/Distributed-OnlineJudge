@@ -44,7 +44,7 @@ public class ProblemRedisCacheManager extends BaseRedisCacheManager {
         deleteCacheByPattern("problemTags::" + problemId);
     }
     public void clearSearchProblemCache() {
-        deleteAllCacheByTopKey("searchProblemListStaticInfo:*");
+        deleteAllCacheByTopKey("searchProblemListStaticInfoCache:*");
         deleteAllCacheByTopKey("problemsCountCache");
     }
     //Tag Cache

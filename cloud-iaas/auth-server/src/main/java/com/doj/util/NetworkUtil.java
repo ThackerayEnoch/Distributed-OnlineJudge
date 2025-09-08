@@ -50,7 +50,12 @@ public class NetworkUtil {
     );
 
     public static String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
+        // 优先检查 X-Real-IP，因为 NGINX 明确设置了此头部
+        String ip = request.getHeader("X-Real-IP");
+        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
+            return ip;
+        }
+        ip = request.getHeader("X-Forwarded-For");
         if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
             // 处理多级代理的情况，X-Forwarded-For 可能会返回多个 IP
             return ip.split(",")[0].trim();

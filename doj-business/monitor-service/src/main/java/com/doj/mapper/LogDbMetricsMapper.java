@@ -13,7 +13,7 @@ public interface LogDbMetricsMapper extends BaseMapper<LogDbMetrics> {
     @Select("SELECT 1")
     int pingDatabase();
 
-    @Select("SELECT VARIABLE_VALUE FROM performance_schema.global_status WHERE VARIABLE_NAME = 'Threads_connected'")
+    @Select("SHOW GLOBAL STATUS LIKE 'Threads_connected';")
     Integer getConnectionCount();
 
     void deleteDatabaseMetrics();

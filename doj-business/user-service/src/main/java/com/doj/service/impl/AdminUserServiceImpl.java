@@ -98,7 +98,6 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public String addUserInfo(AdminCreateUserInfoDTO data) {
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
         UserInfo userInfo = UserInfo.builder()
                 .username(data.getUsername())
                 .number(data.getUsername())

@@ -65,6 +65,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
         // 判断当前请求路径是否需要放行，是否存在于白名单中
         if (whiteUrlsConfig.getAllowUrls().contains(path)) {
             // 包含：请求路径包含在白名单中，即需要放行
+            log.atInfo().log("白名单路径放行，时间:{},请求API路径:{}", new Date(), path);
             return chain.filter(exchange);
         }
 
@@ -76,7 +77,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
         // 判断是否有值
         if (StringUtils.hasText(tokenValue)) {
             // 判断 token 值是否在 Redis 中存在
-            if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue))) {
+            if (stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue)) {
                 // 获取token的剩余有效时间
                 Long expire = stringRedisTemplate.getExpire(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue);
                 if(ObjectUtils.isNotEmpty(expire) && expire < AuthConstants.TOKEN_EXPIRE_THRESHOLD_TIME) {

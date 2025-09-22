@@ -32,7 +32,6 @@ import java.util.*;
 public class StatusServiceImpl implements StatusService {
     private final JudgeMapper judgeMapper;
     private final ProblemCacheService problemCacheService;
-    private final ContestMapper contestMapper;
 
     /**
      * 获取所有判题状态

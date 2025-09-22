@@ -69,9 +69,6 @@ services:
         dockerfile: Dockerfile
       image: thackerayenoch/doj:auth
       pull_policy: build
-      container_name: doj-auth
-      depends_on:
-        - nacos
       volumes:
         - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
         - /var/lib/php/sessions:/var/lib/php/sessions

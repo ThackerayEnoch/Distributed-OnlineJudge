@@ -114,7 +114,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                     Set<Long> userIds = new HashSet<>();
                     Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                             .eq(Contest::getId, contestId)
-                            .select(Contest::getIsHideAdminUser,Contest::getUid));
+                            .select(Contest::getIsHideAdminUser, Contest::getUid));
                     if (!contest.getIsHideAdminUser()) {
                         userIds.add(contest.getUid());
                         List<ContestCollaborator> contestCollaborators = contestCollaboratorMapper.selectList(new LambdaQueryWrapper<ContestCollaborator>()
@@ -154,9 +154,13 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
                             userIds.addAll(result);
                         }
                     }
-                    return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
-                            .in(UserInfo::getId, userIds)
-                            .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
+                    // 非空检查
+                    if (!userIds.isEmpty()) {
+                        return userInfoMapper.selectList(new LambdaQueryWrapper<UserInfo>()
+                                .in(UserInfo::getId, userIds)
+                                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname));
+                    }
+                    return Collections.emptyList();
                 } finally {
                     lock.unlock();
                 }
@@ -202,7 +206,6 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
             BoundHashOperations<String, String, ContestRecord> hashOps = redisTemplate.boundHashOps(cacheKey);
             hashOps.putAll(cacheMap);
             hashOps.expire(20, TimeUnit.MINUTES);
-
         }
         // 返回最终的缓存数据
         ObjectMapper objectMapper = new ObjectMapper();

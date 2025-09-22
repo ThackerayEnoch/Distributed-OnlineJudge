@@ -41,7 +41,7 @@ public class StatusController {
      **/
     @GetMapping("/status/count")
     @RequireContestAccess(contestId = "#statusListDTO.contestId")
-    @RequireProblemAccess(problemId = "#statusListDTO.problemId",contestId = "#statusListDTO.contestId")
+    @RequireProblemAccess(problemId = "#statusListDTO.problemId" ,contestId = "#statusListDTO.contestId")
     Integer getStatusCount(@Valid @ModelAttribute StatusListDTO statusListDTO) {
         return statusService.getStatusCount(statusListDTO);
     }

@@ -190,7 +190,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                                 // 检查是否为首杀
                                 ContestRecord firstBlood = firstBloodMap.get(record.getProblemId());
                                 if (firstBlood != null && firstBlood.getUserId().equals(userInfo.getId())
-                                    && Objects.equals(firstBlood.getTime(), record.getTime())) {
+                                        && Objects.equals(firstBlood.getTime(), record.getTime())) {
                                     problemData.setIsFirst(true);
                                 }
                             } else {

@@ -104,11 +104,11 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public String updateUserInfo(UserInfoUpdateDTO data, HttpServletRequest request) {
+    public String updateUserInfo(UserInfoUpdateDTO data) {
         Long uid = AuthUtils.getLoginUserId();
         UserInfo userInfo = userInfoMapper.selectOne(new LambdaQueryWrapper<UserInfo>()
                 .eq(UserInfo::getId, uid)
-                .select(UserInfo::getNickname, UserInfo::getPassword));
+                .select(UserInfo::getNickname));
         if (!data.getNickname().equals(userInfo.getNickname()) && !AuthUtils.getLoginUserPerms().contains("user:update:nickname")) {
             throw new APIException(UserStatusEnum.UPDATE_ACCESS_DENIED, "您没有权限更新昵称");
         }
@@ -116,10 +116,10 @@ public class UserServiceImpl implements UserService {
         userInfo.setNickname(data.getNickname());
         userInfo.setEmail(data.getEmail());
         userInfoMapper.updateById(userInfo);
-        // 从Cookie获取token
-        String key = AuthConstants.LOGIN_TOKEN_PREFIX + CookieUtil.getCookieItem(request, AuthConstants.AUTHORIZATION);
-        redisTemplate.delete(key);
-        return "更新成功";
+        // 清除缓存
+        redisTemplate.delete("user::" + uid);
+        return "更新成功，请重新登录应用更改";
+
     }
 
     @Override

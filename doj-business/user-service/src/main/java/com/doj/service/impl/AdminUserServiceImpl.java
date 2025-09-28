@@ -22,6 +22,7 @@ import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,6 +47,7 @@ public class AdminUserServiceImpl implements AdminUserService {
     private final UserInfoServiceMapper userInfoServiceMapper;
     private final PasswordEncoder passwordEncoder;
     private final OperationLogService operationLogService;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     public List<AdminUserInfoVO> getAdminUserInfo(Integer offset, Integer limit, String content) {
@@ -91,6 +93,8 @@ public class AdminUserServiceImpl implements AdminUserService {
             userInfo.setIsLoggedIn(false);
         }
         userInfoMapper.updateById(userInfo);
+        // 清除缓存
+        redisTemplate.delete("user::" + uid);
         String content = AuthUtils.getLoginUser().getNickname() + "更新了用户 " + userInfo.getUsername() + " 的信息";
         operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新用户信息", userInfo.getId(), "USER", new Date(), content);
         return "更新成功";
@@ -99,11 +103,11 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Override
     public String addUserInfo(AdminCreateUserInfoDTO data) {
         UserInfo userInfo = UserInfo.builder()
-                .username(data.getUsername())
-                .number(data.getUsername())
+                .username(data.getUsername().trim())
+                .number(data.getUsername().trim())
                 .nickname(data.getNickname())
                 .realname(data.getNickname())
-                .password(passwordEncoder.encode(data.getPassword()))
+                .password(passwordEncoder.encode(data.getPassword().trim()))
                 .status(false)
                 .isLoggedIn(false)
                 .email(data.getEmail())
@@ -147,7 +151,8 @@ public class AdminUserServiceImpl implements AdminUserService {
                 .map(AdminCreateUserInfoDTO::getUsername)
                 .collect(Collectors.toList());
         Map<String, UserInfo> existUserMap = userInfoMapper.selectList(
-                        new LambdaQueryWrapper<UserInfo>().in(UserInfo::getUsername, inputUsernames))
+                        new LambdaQueryWrapper<UserInfo>().in(UserInfo::getUsername, inputUsernames)
+                                .select(UserInfo::getId, UserInfo::getUsername, UserInfo::getNickname, UserInfo::getIsLoggedIn))
                 .stream()
                 .collect(Collectors.toMap(UserInfo::getUsername, Function.identity()));
 
@@ -161,11 +166,12 @@ public class AdminUserServiceImpl implements AdminUserService {
         List<UserInfo> existUserInfoBatch = partitionedData.get(true).stream()
                 .map(item -> {
                     UserInfo existUser = existUserMap.get(item.getUsername());
+                    boolean finalIsLoggedIn = existUser.getIsLoggedIn() || !item.getNeedChangePassword();
                     return UserInfo.builder()
                             .id(existUser.getId())
                             .nickname(item.getNickname())
                             .realname(item.getNickname())
-                            .isLoggedIn(!item.getNeedChangePassword())
+                            .isLoggedIn(finalIsLoggedIn)
                             .expireTime(new Date(item.getExpireTime()))
                             .updateTime(now)
                             .build();
@@ -179,7 +185,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                         .nickname(item.getNickname())
                         .realname(item.getNickname())
                         .isLoggedIn(!item.getNeedChangePassword())
-                        .password(passwordEncoder.encode(item.getPassword()))
+                        .password(passwordEncoder.encode(item.getPassword().trim()))
                         .status(false)
                         .email(item.getEmail())
                         .school("济南大学")
@@ -199,7 +205,7 @@ public class AdminUserServiceImpl implements AdminUserService {
                 userInfoServiceMapper.updateBatchById(existUserInfoBatch);
             }
         } catch (DuplicateKeyException e) {
-            throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名重复，请检查数据库唯一性约束");
+            throw new APIException(UserStatusEnum.USER_ALREADY_EXIST, "用户名存在重复，违反唯一性约束");
         }
         String content = AuthUtils.getLoginUser().getNickname() + "导入了" + data.size() + "名用户";
         operationLogService.simpleRecordOperation(OperationType.IMPORT, "导入用户", null, null, new Date(), content);

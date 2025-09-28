@@ -10,7 +10,7 @@ import jakarta.validation.Valid;
 public interface UserService {
     UserInfoVO getUserInfo(Long id);
 
-    String updateUserInfo(UserInfoUpdateDTO data, HttpServletRequest request);
+    String updateUserInfo(UserInfoUpdateDTO data);
 
     String updatePassword(UserPasswordUpdateDTO data);
 

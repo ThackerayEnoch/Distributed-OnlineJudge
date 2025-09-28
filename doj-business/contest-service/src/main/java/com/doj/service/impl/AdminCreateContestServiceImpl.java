@@ -104,7 +104,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .auth(data.getAuth())
                 .source(0)
                 .contestType(ContestConstants.CONTEST_TYPE_HOMEWORK)
-                .password(data.getPassword())
+                .password(data.getPassword().trim())
                 .visible(data.getVisible())
                 .duplicateCheck(data.getDuplicateCheck())
                 .isHideAdminUser(data.getIsHideAdminUser())
@@ -345,7 +345,7 @@ public class AdminCreateContestServiceImpl implements AdminCreateContestService 
                 .updateTime(new Date())
                 .build();
         if (data.getAuth().equals(ContestConstants.CONTEST_AUTH_PROTECTED)) {
-            contest.setPassword(data.getPassword());
+            contest.setPassword(data.getPassword().trim());
         }
         // 更新班级组
         List<Long> existGroups = contestGroupMapper.selectList(new LambdaQueryWrapper<>(ContestGroup.class)

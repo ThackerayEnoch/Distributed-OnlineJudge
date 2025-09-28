@@ -262,6 +262,11 @@ public class JudgeServiceImpl implements JudgeService {
                 if (!cacheService.hasRemoteJudgeAccount(toJudgeDTO.getJudge().getDisplayPid().split("-")[0])) {
                     continue;
                 }
+                // 远程判题提交失败或等待超时未判题需要重新提交
+                if (toJudgeDTO.getJudge().getStatus() == JudgeConstants.PENDING) {
+                    toJudgeDTO.setIsHasSubmitIdRemoteReJudge(false);
+                    toJudgeDTO.getJudge().setIsRejudge(false);
+                }
                 judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);
             } else {
                 judgeMQSender.sendJudgeRequest(toJudgeDTO);

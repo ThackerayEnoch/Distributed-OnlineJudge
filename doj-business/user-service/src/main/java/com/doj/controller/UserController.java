@@ -38,8 +38,8 @@ public class UserController {
      * @since 2025/3/24 23:29
      **/
     @PutMapping("/user")
-    public String updateUserInfo(@Valid @RequestBody UserInfoUpdateDTO data,HttpServletRequest request) {
-       return userService.updateUserInfo(data,request);
+    public String updateUserInfo(@Valid @RequestBody UserInfoUpdateDTO data) {
+       return userService.updateUserInfo(data);
     }
     /**
      * 更新用户密码

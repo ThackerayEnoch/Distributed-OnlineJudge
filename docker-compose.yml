@@ -85,8 +85,6 @@ services:
       image: thackerayenoch/doj:user
       pull_policy: build
       container_name: doj-user
-      depends_on:
-        - nacos
       volumes:
         - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
       networks:
@@ -119,8 +117,6 @@ services:
       image: thackerayenoch/doj:contest
       pull_policy: build
       container_name: doj-contest
-      depends_on:
-        - nacos
       volumes:
         - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
       networks:

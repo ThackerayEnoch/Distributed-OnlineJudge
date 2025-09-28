@@ -15,6 +15,7 @@ import com.doj.pojo.dto.JoinContestDTO;
 import com.doj.pojo.vo.BlockContestInfoVO;
 import com.doj.pojo.vo.ContestListVO;
 import com.doj.service.ContestListService;
+import com.doj.service.manager.ContestRedisCacheManager;
 import com.doj.util.AuthUtils;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +48,7 @@ public class ContestListServiceImpl implements ContestListService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final RedissonClient redissonClient;
     private final ContestCacheMapperService contestCacheMapperService;
+    private final ContestRedisCacheManager contestRedisCacheManager;
 
     @Override
     public List<ContestListVO> getContests(int currentPage, String type, String content) {
@@ -133,10 +135,10 @@ public class ContestListServiceImpl implements ContestListService {
             throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
         }
         if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PROTECTED)) {
-            if (ObjectUtils.isEmpty(dto.getPassword())) {
+            if (ObjectUtils.isEmpty(dto.getPassword().trim())) {
                 throw new APIException(CommonStatusEnum.BAD_REQUEST, "密码不可为空");
             }
-            if (!contest.getPassword().equals(dto.getPassword())) {
+            if (!contest.getPassword().trim().equals(dto.getPassword())) {
                 throw new APIException(ContestStatusEnum.PASSWORD_ERROR);
             }
         } else if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PRIVATE)) {
@@ -155,10 +157,12 @@ public class ContestListServiceImpl implements ContestListService {
         }
         // 清除Redis中关于比赛权限校验缓存
         contestCacheMapperService.clearContestAccessCache(dto.getContestId(), uid);
+        contestRedisCacheManager.clearContestUserInfo(dto.getContestId());
         return "加入成功";
     }
 
     @Override
+    @Cacheable(value = "blockContestInfo", key = "#id", unless = "#result == null")
     public BlockContestInfoVO getBlockContestInfo(Long id) {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                 .eq(Contest::getId, id)

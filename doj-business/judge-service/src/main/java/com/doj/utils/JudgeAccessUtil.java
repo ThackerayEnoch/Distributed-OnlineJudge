@@ -70,7 +70,7 @@ public class JudgeAccessUtil {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在或已被删除");
         }
         if (!Objects.equals(problem.getAuth(), ProblemConstants.PROBLEM_AUTH_PUBLIC) &&
-            !perm.contains("judge:submit:all") && !(judgeDto.getCid() != null && judgeDto.getCid() > 0)) {
+                !perm.contains("judge:submit:all") && !(judgeDto.getCid() != null && judgeDto.getCid() > 0)) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "隐藏题目不支持提交");
         }
         // 比赛提交语言校验
@@ -105,11 +105,11 @@ public class JudgeAccessUtil {
         if (problem.getType() == ProblemConstants.PROBLEM_TYPE_OI) {
             throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "OI模式正在开发中，暂不支持提交");
         }
-        if (Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_SPJ) || Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_INTERACTIVE)) {
-            throw new APIException(ProblemEnum.PROBLEM_ACCESS_DENIED, "特判和交互判题正在开发中，暂不支持提交");
-        }
-        // 题目是否含有评测文件
-        if (!judgeDto.getIsRemote() && !problemCacheService.problemExistTestCase(judgeDto.getPid())) {
+        if (!Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_SPJ)
+                && !Objects.equals(problem.getJudgeMode(), ProblemConstants.PROBLEM_JUDGE_MODE_INTERACTIVE)
+                && !judgeDto.getIsRemote()
+                && !problemCacheService.problemExistTestCase(judgeDto.getPid())) {
+            // 题目是否含有评测文件
             throw new APIException(ProblemEnum.PROBLEM_NOT_EXIST_TEST_CASE, "题目没有评测文件，无法提交");
         }
     }

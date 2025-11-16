@@ -40,10 +40,10 @@ public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingF
                 String password = request.getParameter("password").trim();
                 authRequest = new UsernamePasswordAuthenticationToken(username, password);
             }
-//            case AuthConstants.HUSTOJ_LOGIN -> {
-//                String sessionId = CookieUtil.getCookieItem(request, AuthConstants.HUSTOJ_SESSION_ID);
-//                authRequest = new HustOJSessionAuthenticationToken(sessionId);
-//            }
+            case AuthConstants.HUSTOJ_LOGIN -> {
+                String sessionId = CookieUtil.getCookieItem(request, AuthConstants.HUSTOJ_SESSION_ID);
+                authRequest = new HustOJSessionAuthenticationToken(sessionId);
+            }
             default -> throw new ProviderNotFoundException("不支持的登录类型: " + loginType);
         }
         return this.getAuthenticationManager().authenticate(authRequest);

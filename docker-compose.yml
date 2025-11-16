@@ -1,195 +1,199 @@
+version: '3.8'
+
 services:
-    # Nacos 注册中心和配置中心
-    nacos:
-      image: nacos/nacos-server:v3.0.2
-      container_name: nacos-server
-      environment:
-        - MODE=standalone
-        - SPRING_DATASOURCE_PLATFORM=mysql
-        - MYSQL_SERVICE_HOST=192.168.1.128
-        - MYSQL_SERVICE_DB_NAME=nacos
-        - MYSQL_SERVICE_PORT=3306
-        - MYSQL_SERVICE_USER=nacos
-        - MYSQL_SERVICE_PASSWORD=nacos
-        - MYSQL_SERVICE_DB_PARAM=characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useUnicode=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-        - NACOS_AUTH_ENABLE=false
-        - NACOS_AUTH_TOKEN=c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09
-        - NACOS_AUTH_IDENTITY_KEY=serverIdentity
-        - NACOS_AUTH_IDENTITY_VALUE=security
-        - NACOS_SERVER_PORT=8848
-        - NACOS_SERVER_GRPC_PORT=9848
-      ports:
-        - "8848:8848"
-        - "9848:9848"
-        - "10800:8080"
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.10
-      restart: always
+  # Nacos 注册中心和配置中心 (Nacos Registry and Configuration Center)
+  nacos:
+    image: nacos/nacos-server:v3.0.2
+    container_name: nacos-server
+    environment:
+      - MODE=standalone
+      - SPRING_DATASOURCE_PLATFORM=mysql
+      # Note: Replace 192.168.1.128 with the actual host IP of your MySQL server
+      - MYSQL_SERVICE_HOST=192.168.1.128
+      - MYSQL_SERVICE_DB_NAME=nacos
+      - MYSQL_SERVICE_PORT=3306
+      - MYSQL_SERVICE_USER=nacos
+      - MYSQL_SERVICE_PASSWORD=nacos
+      - MYSQL_SERVICE_DB_PARAM=characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useUnicode=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      - NACOS_AUTH_ENABLE=false
+      - NACOS_AUTH_TOKEN=c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09
+      - NACOS_AUTH_IDENTITY_KEY=serverIdentity
+      - NACOS_AUTH_IDENTITY_VALUE=security
+      - NACOS_SERVER_PORT=8848
+      - NACOS_SERVER_GRPC_PORT=9848
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "10800:8080" # Nacos Web UI (Optional mapping)
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.10
+    restart: always
 
-    # RabbitMQ 消息队列
-    rabbitmq:
-      image: rabbitmq:3.13-management
-      container_name: rabbitmq-server
-      environment:
-        - RABBITMQ_DEFAULT_USER=guest
-        - RABBITMQ_DEFAULT_PASS=guest
-        - RABBITMQ_DEFAULT_VHOST=/
-      ports:
-        - "5672:5672"     # AMQP端口
-        - "15672:15672"   # 管理界面端口
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.5
-      volumes:
-        - rabbitmq-data:/var/lib/rabbitmq
-      restart: always
+  # RabbitMQ 消息队列 (RabbitMQ Message Queue)
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq-server
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+      - RABBITMQ_DEFAULT_VHOST=/
+    ports:
+      - "5672:5672"     # AMQP Port
+      - "15672:15672"   # Management UI Port
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.5
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: always
 
-    # 网关服务 - 入口
-    gateway-server:
-      build:
-        context: ./cloud-iaas/gateway-server
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:gateway
-      pull_policy: build
-      container_name: doj-gateway
-      depends_on:
-        - nacos
-      ports:
-        - "8080:8080"
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.20
-      restart: always
+  # 网关服务 - 入口 (Gateway Service - Entry Point)
+  gateway-server:
+    build:
+      context: ./cloud-iaas/gateway-server
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:gateway
+    pull_policy: build
+    container_name: doj-gateway
+    depends_on:
+      - nacos
+    ports:
+      - "8080:8080"
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.20
+    restart: always
 
-    # 认证服务
-    auth-server:
-      build:
-        context: ./cloud-iaas/auth-server
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:auth
-      pull_policy: build
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-        - /var/lib/php/sessions:/var/lib/php/sessions
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.30
-      restart: always
+  # 认证服务 (Auth Service)
+  auth-server:
+    build:
+      context: ./cloud-iaas/auth-server
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:auth
+    pull_policy: build
+    container_name: doj-auth
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+      # Note: The original configuration for auth-server had a volume mapping `/var/lib/php/sessions:/var/lib/php/sessions`,
+      # which is unusual for a Java/Spring Boot service. It is kept here but might be redundant.
+      - /var/lib/php/sessions:/var/lib/php/sessions
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.30
+    restart: always
 
-    # 用户服务
-    user-service:
-      build:
-        context: ./doj-business/user-service
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:user
-      pull_policy: build
-      container_name: doj-user
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.40
-      restart: always
+  # 用户服务 (User Service)
+  user-service:
+    build:
+      context: ./doj-business/user-service
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:user
+    pull_policy: build
+    container_name: doj-user
+    depends_on:
+      - nacos # Assuming dependency on Nacos
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.40
+    restart: always
 
-    # 题目服务
-    problem-service:
-      build:
-        context: ./doj-business/problem-service
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:problem
-      pull_policy: build
-      container_name: doj-problem
-      depends_on:
-        - nacos
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.50
-      restart: always
+  # 题目服务 (Problem Service)
+  problem-service:
+    build:
+      context: ./doj-business/problem-service
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:problem
+    pull_policy: build
+    container_name: doj-problem
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.50
+    restart: always
 
-    # 竞赛服务
-    contest-service:
-      build:
-        context: ./doj-business/contest-service
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:contest
-      pull_policy: build
-      container_name: doj-contest
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.60
-      restart: always
+  # 竞赛服务 (Contest Service)
+  contest-service:
+    build:
+      context: ./doj-business/contest-service
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:contest
+    pull_policy: build
+    container_name: doj-contest
+    depends_on:
+      - nacos # Assuming dependency on Nacos
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.60
+    restart: always
 
-    # 判题服务
-    judge-service:
-      build:
-        context: ./doj-business/judge-service
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:judge
-      pull_policy: build
-      container_name: doj-judge
-      depends_on:
-        - nacos
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.70
-      restart: always
+  # 判题服务 (Judge Service)
+  judge-service:
+    build:
+      context: ./doj-business/judge-service
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:judge
+    pull_policy: build
+    container_name: doj-judge
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.70
+    restart: always
 
-    # 判题服务器
-    judge-server:
-      build:
-        context: ./doj-business/JudgeServer
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:judge-server
-      pull_policy: build
-      container_name: doj-judge-server
-      depends_on:
-        - nacos
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-        - /tmp:/tmp
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.88
-      restart: always
+  # 判题服务器 (Judge Server - Execution Environment)
+  judge-server:
+    build:
+      context: ./doj-business/JudgeServer
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:judge-server
+    pull_policy: build
+    container_name: doj-judge-server
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+      - /tmp:/tmp
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.88
+    restart: always
 
-    # 监控服务
-    monitor-service:
-      build:
-        context: ./doj-business/monitor-service
-        dockerfile: Dockerfile
-      image: thackerayenoch/doj:monitor
-      pull_policy: build
-      container_name: doj-monitor
-      depends_on:
-        - nacos
-      volumes:
-        - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
-      networks:
-        doj-network:
-          ipv4_address: 192.168.100.90
-      restart: always
+  # 监控服务 (Monitor Service)
+  monitor-service:
+    build:
+      context: ./doj-business/monitor-service
+      dockerfile: Dockerfile
+    image: thackerayenoch/doj:monitor
+    pull_policy: build
+    container_name: doj-monitor
+    depends_on:
+      - nacos # Assuming dependency on Nacos
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.90
+    restart: always
 
 volumes:
-    doj-data:
-      driver: local
-    rabbitmq-data:
-      driver: local
-    php-sessions:
-      driver: local
-    oj-data:
-      driver: local
+  doj-data:
+    driver: local
+  rabbitmq-data:
+    driver: local
+  php-sessions:
+    driver: local
+  oj-data:
+    driver: local
 
 networks:
-    doj-network:
-      driver: bridge
-      ipam:
-        config:
-          - subnet: 192.168.100.0/24
-            gateway: 192.168.100.1
+  doj-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+          gateway: 192.168.100.1

@@ -27,6 +27,7 @@ import com.doj.pojo.vo.AdminProblemsVO;
 import com.doj.pojo.vo.ProblemAndTagVO;
 import com.doj.pojo.vo.TagVO;
 import com.doj.service.AdminProblemService;
+import com.doj.service.CompileService;
 import com.doj.service.OperationLogService;
 import com.doj.service.manager.ProblemRedisCacheManager;
 import com.doj.util.AuthUtils;
@@ -59,6 +60,7 @@ import java.util.stream.Collectors;
 public class AdminProblemServiceImpl implements AdminProblemService {
 
     private final ProblemLanguageEntityMapper problemLanguageEntityMapper;
+    private final CompileService compileService;
     private final ProblemMapper problemMapper;
     private final ProblemTagMapper problemTagMapper;
     private final ProblemTagCacheService problemTagCacheService;
@@ -114,9 +116,12 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         // 题目DisplayId查询
         LambdaQueryWrapper<Problem> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Problem::getTitle, problem.getTitle());
-        if (problemMapper.exists(queryWrapper)) {
+        /*
+        * 2025/11/16 修改为允许重复标题
+        * if (problemMapper.exists(queryWrapper)) {
             throw new APIException(ProblemEnum.PROBLEM_ALREADY_EXIST, "题目标题重复");
         }
+        */
         // 获取用户信息
         Long uid = AuthUtils.getLoginUserId();
 
@@ -133,6 +138,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
                 .input(problem.getInputDesc())
                 .output(problem.getOutputDesc())
                 .source(1)
+                .spjCode(problem.getSpjCode())
                 .isRemote(false)
                 .difficulty(problem.getSelectedDifficulty())
                 .hint(problem.getHintDesc())
@@ -165,7 +171,11 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         if (problem.getProblemType() == 0) {
             // ACM模式
             newProblem.setIoScore(100);
-            newProblem.setJudgeCaseMode(problem.getAcmJudgeCaseMode() == 1 ? Constants.JudgeCaseMode.ERGODIC_WITHOUT_ERROR.toString() : Constants.JudgeCaseMode.DEFAULT.toString());
+            if (problem.getAcmJudgeCaseMode() == 1) {
+                newProblem.setJudgeCaseMode(Constants.JudgeCaseMode.ERGODIC_WITHOUT_ERROR.toString().toLowerCase());
+            } else {
+                newProblem.setJudgeCaseMode(Constants.JudgeCaseMode.DEFAULT.toString().toLowerCase());
+            }
         } else {
             // OI模式
             int totalScore = 0;
@@ -204,10 +214,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         }
         // 特判或者交互模式
         if (problem.getJudgeMode() == 1 | problem.getJudgeMode() == 2) {
-            if ("C++".equals(problem.getSpjLanguage()) || "C".equals(problem.getSpjLanguage())) {
                 newProblem.setSpjCode(problem.getSpjCode());
-                newProblem.setSpjLanguage(problem.getSpjLanguage());
-            }
+                newProblem.setSpjLanguage("C++");
         }
         // 将题目信息插入数据库
         try {
@@ -217,7 +225,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
         }
         // 题目Tag
-        if (ObjectUtils.isNotEmpty(problem.getTags())) {
+        if (ObjectUtils.isNotEmpty(problem.getTags()) && ObjectUtils.isNotEmpty(newProblem.getId())) {
             List<ProblemTag> problemTags = new ArrayList<>();
             for (Long tagId : problem.getTags()) {
                 ProblemTag problemTag = ProblemTag.builder()
@@ -268,6 +276,15 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         } else {
             log.atError().log("创建题目后获取题目ID失败");
             throw new APIException(ProblemEnum.PROBLEM_CREATE_FAILED);
+        }
+        // 处理SPJ或INTERACTIVE的本地存储
+        if (problem.getJudgeMode() == 1 || problem.getJudgeMode() == 2) {
+            CompileDTO compileDTO = CompileDTO.builder()
+                    .code(newProblem.getSpjCode())
+                    .type(newProblem.getJudgeMode())
+                    .pid(newProblem.getId())
+                    .build();
+            compileService.compileCode(compileDTO);
         }
         String content = AuthUtils.getLoginUser().getNickname() + "创建了题目：" + newProblem.getId();
         operationLogService.simpleRecordOperation(OperationType.CREATE, "创建题目", newProblem.getId(), "problem",
@@ -378,7 +395,7 @@ public class AdminProblemServiceImpl implements AdminProblemService {
         // 处理 ACM/OI 模式
         if (problem.getProblemType() == 0) {
             existingProblem.setIoScore(100);
-            existingProblem.setJudgeCaseMode(problem.getAcmJudgeCaseMode() == 1 ? Constants.JudgeCaseMode.ERGODIC_WITHOUT_ERROR.toString() : Constants.JudgeCaseMode.DEFAULT.toString());
+            existingProblem.setJudgeCaseMode(problem.getAcmJudgeCaseMode() == 1 ? Constants.JudgeCaseMode.ERGODIC_WITHOUT_ERROR.toString().toLowerCase() : Constants.JudgeCaseMode.DEFAULT.toString().toLowerCase());
         } else {
             int totalScore = 0;
             for (AdminCreateProblemSampleDTO sample : problem.getSamples()) {
@@ -412,10 +429,8 @@ public class AdminProblemServiceImpl implements AdminProblemService {
 
         // 处理特判或交互模式
         if (problem.getJudgeMode() == 1 || problem.getJudgeMode() == 2) {
-            if ("C++".equals(problem.getSpjLanguage()) || "C".equals(problem.getSpjLanguage())) {
-                existingProblem.setSpjCode(problem.getSpjCode());
-                existingProblem.setSpjLanguage(problem.getSpjLanguage());
-            }
+            existingProblem.setSpjCode(problem.getSpjCode());
+            existingProblem.setSpjLanguage("C++");
         } else {
             existingProblem.setSpjCode("");
             existingProblem.setSpjLanguage("");
@@ -503,7 +518,6 @@ public class AdminProblemServiceImpl implements AdminProblemService {
             log.atError().log(e.toString());
             throw new APIException(ProblemEnum.LANGUAGE_SAVE_FAILED, e.getMessage());
         }
-
         problemRedisCacheManager.clearAllProblemCacheOnUpdate(id);
         String content = AuthUtils.getLoginUser().getNickname() + "更新了题目：" + existingProblem.getId();
         operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新题目", existingProblem.getId(), "problem",

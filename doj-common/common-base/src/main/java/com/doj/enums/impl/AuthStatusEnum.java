@@ -17,7 +17,7 @@ public enum AuthStatusEnum implements BaseStatusEnum {
     INVALID_SESSION_ID(11006, "无效SESSION ID"),
     SESSION_ID_NOT_FOUND(11007,"SESSION已失效，请重新登陆旧OJ" ),
     IP_STRATEGY_FORBIDDEN(11008, "IP登录策略禁止登录"),
-    ACCOUNT_EXPIRED(11009, "账号已过期"),;
+    ACCOUNT_EXPIRED(11009, "账号已过期"), BAD_CREDENTIALS(11010,"凭据异常" );
 
     @EnumValue
     private final int code;

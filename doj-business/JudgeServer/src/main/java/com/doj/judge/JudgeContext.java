@@ -51,10 +51,10 @@ public class JudgeContext {
         // c和c++为一倍时间和空间，其它语言为2倍时间和空间
         LanguageConfig languageConfig = languageConfigLoader.getLanguageConfigByName(judge.getLanguage());
         if (languageConfig.getSrcName() == null
-            || (!languageConfig.getSrcName().endsWith(".c")
+                || (!languageConfig.getSrcName().endsWith(".c")
                 && !languageConfig.getSrcName().endsWith(".cpp"))) {
             problem.setTimeLimit(problem.getTimeLimit() * 2);
-            problem.setMemoryLimit(problem.getMemoryLimit() * 2);
+            problem.setMemoryLimit(problem.getMemoryLimit() + 512);
         }
 
         HashMap<String, Object> judgeResult = judgeStrategy.judge(problem, judge);
@@ -63,9 +63,9 @@ public class JudgeContext {
         finalJudgeRes.setSubmitId(judge.getSubmitId());
         // 如果是编译失败、提交错误或者系统错误就有错误提醒
         if (judgeResult.get("code") == Constants.Judge.STATUS_COMPILE_ERROR.getStatus() ||
-            judgeResult.get("code") == Constants.Judge.STATUS_SYSTEM_ERROR.getStatus() ||
-            judgeResult.get("code") == Constants.Judge.STATUS_RUNTIME_ERROR.getStatus() ||
-            judgeResult.get("code") == Constants.Judge.STATUS_SUBMITTED_FAILED.getStatus()) {
+                judgeResult.get("code") == Constants.Judge.STATUS_SYSTEM_ERROR.getStatus() ||
+                judgeResult.get("code") == Constants.Judge.STATUS_RUNTIME_ERROR.getStatus() ||
+                judgeResult.get("code") == Constants.Judge.STATUS_SUBMITTED_FAILED.getStatus()) {
             finalJudgeRes.setErrorMessage((String) judgeResult.getOrDefault("errMsg", ""));
         }
         // 设置最终结果状态码
@@ -89,7 +89,7 @@ public class JudgeContext {
         // c和c++为一倍时间和空间，其它语言为2倍时间和空间
         LanguageConfig languageConfig = languageConfigLoader.getLanguageConfigByName(testJudgeReq.getLanguage());
         if (languageConfig.getSrcName() == null
-            || (!languageConfig.getSrcName().endsWith(".c")
+                || (!languageConfig.getSrcName().endsWith(".c")
                 && !languageConfig.getSrcName().endsWith(".cpp"))) {
             testJudgeReq.setTimeLimit(testJudgeReq.getTimeLimit() * 2);
             testJudgeReq.setMemoryLimit(testJudgeReq.getMemoryLimit() * 2);
@@ -124,7 +124,7 @@ public class JudgeContext {
         Date now = new Date();
         if (isRejudge) {
             // 重判时，仅更新与当前 submitId 相关的记录
-             userSolvedProblemEntityService.getBaseMapper().update(null,
+            userSolvedProblemEntityService.getBaseMapper().update(null,
                     new LambdaUpdateWrapper<UserSolvedProblem>()
                             .eq(UserSolvedProblem::getSubmitId, submitId)
                             .set(UserSolvedProblem::getIsSolved, false)

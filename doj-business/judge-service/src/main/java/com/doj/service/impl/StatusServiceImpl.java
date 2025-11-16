@@ -128,7 +128,7 @@ public class StatusServiceImpl implements StatusService {
         if (ObjectUtils.isNotEmpty(judge.getCId()) && judge.getCId() > 0) {
             Contest contest = problemCacheService.contestStaticSimpleInfoCache(judge.getCId());
             finalCodeShare = contest.getCodeShare() || perms.contains("judge:view:all") || Objects.equals(uid, judge.getUId());
-            finalOpenCase = contest.getCodeShare() || perms.contains("judge:view:all");
+            finalOpenCase = contest.getOpenCaseResult() || perms.contains("judge:view:all");
         } else {
             finalOpenCase = judge.getOpenCaseResult() || perms.contains("judge:view:all");
             finalCodeShare = judge.getCodeShare() || perms.contains("judge:view:all") || Objects.equals(uid, judge.getUId());

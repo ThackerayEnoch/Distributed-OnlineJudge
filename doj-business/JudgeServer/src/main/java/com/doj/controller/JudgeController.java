@@ -54,25 +54,6 @@ public class JudgeController {
         return CommonResult.successResponse(judgeServerEntityService.getJudgeServerInfo(), "运行正常");
     }
 
-    @PostMapping(value = "/judge")
-    public CommonResult<Void> submitProblemJudge(@RequestBody ToJudgeDTO toJudgeDTO) {
-
-        if (!Objects.equals(toJudgeDTO.getToken(), judgeToken)) {
-            return CommonResult.errorResponse("对不起！您使用的判题服务调用凭证不正确！访问受限！", ResultStatus.ACCESS_DENIED);
-        }
-
-        Judge judge = toJudgeDTO.getJudge();
-
-        if (judge == null || judge.getSubmitId() == null || judge.getUId() == null || judge.getDisplayPid() == null) {
-            return CommonResult.errorResponse("调用参数错误！请检查您的调用参数！");
-        }
-
-        judgeService.judge(judge);
-
-        return CommonResult.successResponse("判题机评测完成！");
-    }
-
-
     @PostMapping(value = "/test-judge")
     public CommonResult<TestJudgeRes> submitProblemTestJudge(@RequestBody TestJudgeReq testJudgeReq) {
 
@@ -110,7 +91,6 @@ public class JudgeController {
 
     @PostMapping(value = "/compile-interactive")
     public CommonResult<Void> compileInteractive(@RequestBody CompileDTO compileDTO) {
-
         if (!Objects.equals(compileDTO.getToken(), judgeToken)) {
             return CommonResult.errorResponse("对不起！您使用的判题服务调用凭证不正确！访问受限！", ResultStatus.ACCESS_DENIED);
         }

@@ -135,4 +135,34 @@ public class ProblemPermissionServiceImpl implements ProblemPermissionService {
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目是否隐藏锁时被中断: problemId=" + problemId);
         }
     }
+
+    @Override
+    @Cacheable(value = "hasProblemInContest", key = "#contestId + '_' + #problemId")
+    public PermissionResult hasProblemInContest(Long problemId, Long contestId) {
+        String lockKey = "lock:hasProblemInContest:" + contestId + ":" + problemId;
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    PermissionResult result = new PermissionResult();
+                    if (!permissionMapper.hasProblemInContest(problemId, contestId)) {
+                        result.setHasAccess(false);
+                        result.setException(new APIException(ProblemEnum.PROBLEM_NOT_IN_CONTEST));
+                        return result;
+                    }
+                    return result.setHasAccess(true);
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.warn("获取题目是否在比赛中锁失败: problemId={}, contestId={}}", problemId, contestId);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目是否在比赛中锁失败: problemId=" + problemId + ", contestId=" + contestId);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取题目是否在比赛中锁时被中断: problemId={}, contestId={}}", problemId, contestId, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目是否在比赛中锁时被中断: problemId=" + problemId + ", contestId=" + contestId);
+        }
+    }
 }

@@ -29,4 +29,6 @@ public interface ProblemPermissionService {
 
     PermissionResult hasProblemHide(Long problemId);
 
+    PermissionResult hasProblemInContest(Long problemId,Long contestId);
+
 }

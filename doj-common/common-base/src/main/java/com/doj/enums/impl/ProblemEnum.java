@@ -27,7 +27,8 @@ public enum ProblemEnum implements BaseStatusEnum {
     TESTCASE_DELETE_FAILED(14012, "删除测试点失败"),
     TESTCASE_RENAME_FAILED(14013, "测试点重命名失败"),
     PROBLEM_ACCESS_DENIED(14014, "无权访问题目"),
-    PROBLEM_NOT_EXIST_TEST_CASE(14015, "题目无测试文件，无法提交");
+    PROBLEM_NOT_EXIST_TEST_CASE(14015, "题目无测试文件，无法提交"),
+    PROBLEM_NOT_IN_CONTEST(14016, "题目不在比赛中");
     @EnumValue
     private final int code;
     private final String name;

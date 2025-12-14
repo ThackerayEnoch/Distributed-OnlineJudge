@@ -135,10 +135,7 @@ public class ContestListServiceImpl implements ContestListService {
             throw new APIException(ContestStatusEnum.CONTEST_HAS_ENDED);
         }
         if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PROTECTED)) {
-            if (ObjectUtils.isEmpty(dto.getPassword().trim())) {
-                throw new APIException(CommonStatusEnum.BAD_REQUEST, "密码不可为空");
-            }
-            if (!contest.getPassword().trim().equals(dto.getPassword())) {
+            if (!contest.getPassword().isEmpty() && !contest.getPassword().trim().equals(dto.getPassword())) {
                 throw new APIException(ContestStatusEnum.PASSWORD_ERROR);
             }
         } else if (Objects.equals(contest.getAuth(), ContestConstants.CONTEST_AUTH_PRIVATE)) {
@@ -166,12 +163,13 @@ public class ContestListServiceImpl implements ContestListService {
     public BlockContestInfoVO getBlockContestInfo(Long id) {
         Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
                 .eq(Contest::getId, id)
-                .select(Contest::getAuth, Contest::getTitle));
+                .select(Contest::getAuth, Contest::getTitle, Contest::getPassword));
         if (ObjectUtils.isEmpty(contest)) {
             throw new APIException(ContestStatusEnum.CONTEST_NOT_EXIST);
         }
         return BlockContestInfoVO.builder()
                 .title(contest.getTitle())
+                .hasPassword(!contest.getPassword().trim().isEmpty())
                 .auth(contest.getAuth())
                 .build();
     }

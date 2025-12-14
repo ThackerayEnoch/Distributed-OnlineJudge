@@ -24,4 +24,5 @@ public interface PermissionMapper {
     Boolean isProblemVisible(@Param("problemId") Long problemId);
     Set<Long> hasProblemUsed(@Param("problemId") Long problemId);
     Boolean isCreator(@Param("userId") Long userId, @Param("problemId") Long problemId);
+    Boolean hasProblemInContest(@Param("problemId") Long problemId, @Param("contestId") Long contestId);
 }

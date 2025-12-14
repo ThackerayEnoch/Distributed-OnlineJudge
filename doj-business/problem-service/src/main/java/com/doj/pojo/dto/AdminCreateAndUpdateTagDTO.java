@@ -20,7 +20,7 @@ import org.hibernate.validator.constraints.Length;
 public class AdminCreateAndUpdateTagDTO {
     private Long id;
     @NotBlank(message = "标签名不能为空")
-    @Length(max = 12, message = "标签名长度不能超过12个字符")
+    @Length(max = 20, message = "标签名长度不能超过20个字符")
     private String name;
     @NotBlank(message = "标签颜色不能为空")
     @Length(max = 7, message = "标签颜色长度不能超过7个字符")

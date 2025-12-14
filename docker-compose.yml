@@ -123,8 +123,6 @@ services:
     image: thackerayenoch/doj:contest
     pull_policy: build
     container_name: doj-contest
-    depends_on:
-      - nacos # Assuming dependency on Nacos
     volumes:
       - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
     networks:

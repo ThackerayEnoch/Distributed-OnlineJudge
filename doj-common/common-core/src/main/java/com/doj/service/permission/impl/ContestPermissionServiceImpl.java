@@ -94,7 +94,12 @@ public class ContestPermissionServiceImpl implements ContestPermissionService {
                     if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId)) {
                         return result.setException(new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!"));
                     }
-                    if (!permissionMapper.isCreatorOrCollaboratorPerm(contestId, userId)) {
+                    Boolean f = permissionMapper.isCreatorOrCollaboratorPerm(contestId, userId);
+                    if (f == null) {
+                        result.setHasAccess(false);
+                        result.setException(new APIException(ContestStatusEnum.CONTEST_NOT_EXIST, "比赛不存在!"));
+                    }
+                    if (Boolean.FALSE.equals(f)) {
                         result.setHasAccess(false);
                         result.setException(new APIException(ContestStatusEnum.CONTEST_ACCESS_DENIED, "禁止访问!"));
                         return result;

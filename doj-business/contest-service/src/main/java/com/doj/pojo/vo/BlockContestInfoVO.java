@@ -19,5 +19,6 @@ import java.io.Serializable;
 @AllArgsConstructor
 public class BlockContestInfoVO implements Serializable {
     private String title;
+    private Boolean hasPassword;
     private Integer auth;
 }

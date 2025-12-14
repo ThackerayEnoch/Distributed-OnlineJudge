@@ -19,7 +19,7 @@ public class AuthExceptionHandler {
 
     static {
         EXCEPTION_MAPPINGS.put(BadCredentialsException.class,
-                ResultData.badRequest(AuthStatusEnum.BAD_CREDENTIALS, null));
+                ResultData.badRequest(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null));
         EXCEPTION_MAPPINGS.put(UsernameNotFoundException.class,
                 ResultData.badRequest(AuthStatusEnum.USERNAME_OR_PASSWORD_ERROR, null));
         EXCEPTION_MAPPINGS.put(AccountStatusException.class,

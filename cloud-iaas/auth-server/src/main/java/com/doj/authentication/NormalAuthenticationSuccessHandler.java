@@ -76,7 +76,7 @@ public class NormalAuthenticationSuccessHandler implements AuthenticationSuccess
                 .ip(NetworkUtil.getClientIp(request))
                 .loginStatus(true)
                 .failureReason(null)
-                .userAgent(request.getHeader(HttpHeaders.USER_AGENT))
+                .userAgent(buildUserAgentWithIp(request))
                 .loginTime(new Date())
                 .build();
         loginLogMapper.insert(loginLog);
@@ -171,12 +171,52 @@ public class NormalAuthenticationSuccessHandler implements AuthenticationSuccess
                     .ip(NetworkUtil.getClientIp(request))
                     .loginStatus(false)
                     .failureReason(failureReason)
-                    .userAgent(request.getHeader(HttpHeaders.USER_AGENT))
+                    .userAgent(buildUserAgentWithIp(request))
                     .loginTime(new Date())
                     .build();
             loginLogMapper.insert(loginLog);
         } catch (Exception e) {
             log.error("记录失败登录日志异常", e);
         }
+    }
+
+    private static final String[] IP_HEADERS = {
+            // 1. 最标准且最常用的头部
+            "X-Forwarded-For",
+            "X-Real-IP",
+            // 2. 传统代理和旧版 Web 服务器头部
+            "Proxy-Client-IP",
+            "WL-Proxy-Client-IP",
+            "HTTP_CLIENT_IP",       // 通常由一些旧版 Web 服务器或代理设置
+            "HTTP_X_FORWARDED_FOR", // 通常由一些旧版 Web 服务器或代理设置
+            // --- 3. 新增的云厂商/CDN 头部 ---
+            // 3.1. Cloudflare 专用头部：
+            "CF-Connecting-IP",     // Cloudflare CDN 在开启代理模式时设置的客户端 IP
+            // 3.2. 阿里云/腾讯云负载均衡可能使用的头部（需要查阅具体文档）：
+            "X-Client-IP",          // 有些云服务商使用此头部
+            "Ali-Cdn-Real-Ip",      // 阿里云 CDN 可能会设置
+            // 3.3. 其他标准/非标准头部：
+            "X-Forwarded-Host",     // 用于获取原始 Host，虽然不是 IP，但结构类似 XFF
+            "X-Forwarded-Server",
+            "X-Cluster-Client-IP"
+    };
+
+    private String buildUserAgentWithIp(HttpServletRequest request) {
+        String ua = request.getHeader(HttpHeaders.USER_AGENT);
+        if (ua == null) ua = "";
+
+        StringBuilder sb = new StringBuilder();
+        sb.append("User-Agent: ").append(ua);
+
+        for (String header : IP_HEADERS) {
+            String val = request.getHeader(header);
+            if (val == null || val.isEmpty()) {
+                val = "-";
+            }
+            sb.append(" | ").append(header).append(": ").append(val);
+        }
+
+        sb.append(" | remoteAddr: ").append(request.getRemoteAddr() == null ? "-" : request.getRemoteAddr());
+        return sb.toString();
     }
 }

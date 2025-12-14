@@ -74,8 +74,8 @@ public class HustOJSessionStrategy implements LegacySessionStrategy {
                 break;
             }
         }
-        if (username.isEmpty()) {
-            throw new BadCredentialsException("错误，SESSION中未找到用户名信息!");
+        if (username.trim().isEmpty()) {
+            return null;
         }
         return getUserInfo(username);
     }

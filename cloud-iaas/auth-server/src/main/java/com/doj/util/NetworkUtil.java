@@ -1,296 +1,150 @@
 package com.doj.util;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.apache.commons.net.util.SubnetUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
+import org.springframework.util.StringUtils;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.util.regex.Pattern;
 
 /**
+ * 网络工具类 (基于 Spring Security 和 JDK 原生网络库重构)
+ *
  * @author ThackerayEnoch
  * @since 2025/2/23 22:35
  */
+@Slf4j
 public class NetworkUtil {
 
-    // IPv4 私有地址范围
-    private static final String[] IPV4_PRIVATE_RANGES = {
-            "10.0.0.0/8",
-            "172.16.0.0/12",
-            "192.168.0.0/16",
-            "127.0.0.0/8"  // 回环地址
+    private static final String UNKNOWN = "unknown";
+
+    // 常见的代理头
+    private static final String[] IP_HEADERS = {
+            "X-Real-IP",
+            "X-Forwarded-For",
+            "Proxy-Client-IP",
+            "WL-Proxy-Client-IP",
+            "HTTP_CLIENT_IP",
+            "HTTP_X_FORWARDED_FOR"
     };
 
-    // IPv6 私有地址范围
-    private static final String[] IPV6_PRIVATE_RANGES = {
-            "fc00::/7",  // 唯一本地地址
-            "fe80::/10", // 链路本地地址
-            "::1/128"    // 回环地址
-    };
-
-    // IPv4 正则表达式
-    private static final Pattern IPV4_PATTERN = Pattern.compile(
-            "^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
-    );
-
-    // IPv6 正则表达式
-    private static final Pattern IPV6_PATTERN = Pattern.compile(
-            "^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|" +
-            "^::([0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4}$|" +
-            "^([0-9a-fA-F]{1,4}:){1,7}:$|" +
-            "^([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}$|" +
-            "^([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}$|" +
-            "^([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}$|" +
-            "^([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}$|" +
-            "^([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}$|" +
-            "^[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})$|" +
-            "^:((:[0-9a-fA-F]{1,4}){1,7}|:)$"
-    );
-
+    /**
+     * 获取客户端真实IP
+     * 优化了头部遍历逻辑
+     */
     public static String getClientIp(HttpServletRequest request) {
-        // 优先检查 X-Real-IP，因为 NGINX 明确设置了此头部
-        String ip = request.getHeader("X-Real-IP");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
-        }
-        ip = request.getHeader("X-Forwarded-For");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            // 处理多级代理的情况，X-Forwarded-For 可能会返回多个 IP
-            return ip.split(",")[0].trim();
-        }
-        ip = request.getHeader("Proxy-Client-IP");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
-        }
-        ip = request.getHeader("WL-Proxy-Client-IP");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
-        }
-        ip = request.getHeader("HTTP_CLIENT_IP");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
-        }
-        ip = request.getHeader("HTTP_X_FORWARDED_FOR");
-        if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
-            return ip;
+        String ip;
+        for (String header : IP_HEADERS) {
+            ip = request.getHeader(header);
+            if (isValidIp(ip)) {
+                // X-Forwarded-For 可能包含多个IP，第一个为真实IP
+                if ("X-Forwarded-For".equalsIgnoreCase(header) && ip.contains(",")) {
+                    return ip.split(",")[0].trim();
+                }
+                return ip;
+            }
         }
         return request.getRemoteAddr();
     }
 
     /**
-     * 判断IP地址是IPv4还是IPv6
+     * 判断IP地址是 IPv4 还是 IPv6
+     * 使用 JDK 原生解析，比正则更准确
      *
      * @param ip IP地址字符串
      * @return "IPv4", "IPv6", 或 "INVALID"
      */
     public static String getIpVersion(String ip) {
-        if (ip == null || ip.trim().isEmpty()) {
-            return "INVALID";
-        }
-
         try {
-            InetAddress addr = InetAddress.getByName(ip.trim());
+            InetAddress addr = InetAddress.getByName(ip);
             if (addr instanceof Inet4Address) {
                 return "IPv4";
             } else if (addr instanceof Inet6Address) {
                 return "IPv6";
             }
         } catch (UnknownHostException e) {
-            // 使用正则表达式作为备用方案
-            if (IPV4_PATTERN.matcher(ip.trim()).matches()) {
-                return "IPv4";
-            } else if (IPV6_PATTERN.matcher(ip.trim()).matches()) {
-                return "IPv6";
-            }
+            // 忽略异常，视为无效IP
         }
-
         return "INVALID";
     }
 
-    /**
-     * 判断IP地址是否为IPv4
-     *
-     * @param ip IP地址字符串
-     * @return true如果是IPv4
-     */
     public static boolean isIPv4(String ip) {
         return "IPv4".equals(getIpVersion(ip));
     }
 
-    /**
-     * 判断IP地址是否为IPv6
-     *
-     * @param ip IP地址字符串
-     * @return true如果是IPv6
-     */
     public static boolean isIPv6(String ip) {
         return "IPv6".equals(getIpVersion(ip));
     }
 
     /**
-     * 判断IPv4地址是否为私有地址
-     *
-     * @param ip IPv4地址字符串
-     * @return true如果是私有地址
+     * 判断IP地址是否为私有地址（支持 IPv4 和 IPv6）
+     * 利用 JDK InetAddress 原生方法替代手动维护的 IP 范围数组
      */
-    public static boolean isIPv4Private(String ip) {
-        if (!isIPv4(ip)) {
-            return false;
-        }
-
-        try {
-            for (String range : IPV4_PRIVATE_RANGES) {
-                SubnetUtils subnet = new SubnetUtils(range);
-                if (subnet.getInfo().isInRange(ip)) {
-                    return true;
-                }
-            }
-        } catch (Exception e) {
-            return false;
-        }
-
-        return false;
-    }
-
-    /**
-     * 判断IPv6地址是否为私有地址
-     *
-     * @param ip IPv6地址字符串
-     * @return true如果是私有地址
-     */
-    public static boolean isIPv6Private(String ip) {
-        if (!isIPv6(ip)) {
-            return false;
-        }
-
+    public static boolean isPrivateAddress(String ip) {
         try {
             InetAddress addr = InetAddress.getByName(ip);
-            if (addr instanceof Inet6Address) {
-                Inet6Address ipv6Addr = (Inet6Address) addr;
-
-                // 检查回环地址
-                if (ipv6Addr.isLoopbackAddress()) {
-                    return true;
-                }
-
-                // 检查链路本地地址
-                if (ipv6Addr.isLinkLocalAddress()) {
-                    return true;
-                }
-
-                // 检查站点本地地址
-                if (ipv6Addr.isSiteLocalAddress()) {
-                    return true;
-                }
-
-                // 检查唯一本地地址 (fc00::/7)
-                byte[] bytes = ipv6Addr.getAddress();
-                if ((bytes[0] & 0xfe) == 0xfc) {
-                    return true;
-                }
-            }
+            // isSiteLocalAddress: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, IPv6 fc00::/7
+            // isLoopbackAddress: 127.0.0.0/8, ::1
+            // isLinkLocalAddress: 169.254.0.0/16, IPv6 fe80::/10
+            return addr.isSiteLocalAddress() ||
+                    addr.isLoopbackAddress() ||
+                    addr.isLinkLocalAddress();
         } catch (UnknownHostException e) {
             return false;
         }
-
-        return false;
     }
 
     /**
-     * 判断IP地址是否为私有地址（支持IPv4和IPv6）
-     *
-     * @param ip IP地址字符串
-     * @return true如果是私有地址
+     * 判断 IPv4 是否为私有地址
      */
-    public static boolean isPrivateAddress(String ip) {
-        if (isIPv4(ip)) {
-            return isIPv4Private(ip);
-        } else if (isIPv6(ip)) {
-            return isIPv6Private(ip);
-        }
-        return false;
+    public static boolean isIPv4Private(String ip) {
+        return isIPv4(ip) && isPrivateAddress(ip);
     }
 
     /**
-     * 判断IPv4地址是否在指定的CIDR范围内
-     *
-     * @param ip   IPv4地址
-     * @param cidr CIDR表示法的网络范围，如 "192.168.1.0/24"
-     * @return true如果在范围内
+     * 判断 IPv6 是否为私有地址
      */
-    public static boolean isIPv4InCIDR(String ip, String cidr) {
-        try {
-            SubnetUtils subnet = new SubnetUtils(cidr);
-            subnet.setInclusiveHostCount(true);
-            return subnet.getInfo().isInRange(ip);
-        } catch (Exception e) {
-            return false;
-        }
+    public static boolean isIPv6Private(String ip) {
+        return isIPv6(ip) && isPrivateAddress(ip);
     }
 
     /**
-     * 判断IPv6地址是否在指定的CIDR范围内
-     *
-     * @param ip   IPv6地址
-     * @param cidr CIDR表示法的网络范围，如 "2001:db8::/32"
-     * @return true如果在范围内
-     */
-    public static boolean isIPv6InCIDR(String ip, String cidr) {
-        try {
-            String[] parts = cidr.split("/");
-            if (parts.length != 2) {
-                return false;
-            }
-
-            InetAddress targetAddr = InetAddress.getByName(ip);
-            InetAddress networkAddr = InetAddress.getByName(parts[0]);
-            int prefixLength = Integer.parseInt(parts[1]);
-
-            if (!(targetAddr instanceof Inet6Address) || !(networkAddr instanceof Inet6Address)) {
-                return false;
-            }
-
-            byte[] targetBytes = targetAddr.getAddress();
-            byte[] networkBytes = networkAddr.getAddress();
-
-            // 计算需要比较的字节数和位数
-            int bytesToCompare = prefixLength / 8;
-            int bitsToCompare = prefixLength % 8;
-
-            // 比较完整字节
-            for (int i = 0; i < bytesToCompare; i++) {
-                if (targetBytes[i] != networkBytes[i]) {
-                    return false;
-                }
-            }
-
-            // 比较剩余位
-            if (bitsToCompare > 0 && bytesToCompare < 16) {
-                int mask = 0xFF << (8 - bitsToCompare);
-                return (targetBytes[bytesToCompare] & mask) == (networkBytes[bytesToCompare] & mask);
-            }
-
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /**
-     * 判断IP地址是否在指定的CIDR范围内（自动判断IPv4或IPv6）
+     * 判断IP地址是否在指定的 CIDR 范围内 (支持 IPv4 和 IPv6)
+     * 使用 Spring Security 的 IpAddressMatcher 替代复杂的位运算
      *
      * @param ip   IP地址
-     * @param cidr CIDR表示法的网络范围
-     * @return true如果在范围内
+     * @param cidr CIDR表示法的网络范围 (e.g. "192.168.1.0/24" or "2001:db8::/32")
+     * @return true 如果在范围内
      */
     public static boolean isIPInCIDR(String ip, String cidr) {
-        if (isIPv4(ip)) {
-            return isIPv4InCIDR(ip, cidr);
-        } else if (isIPv6(ip)) {
-            return isIPv6InCIDR(ip, cidr);
+        if (!StringUtils.hasText(ip) || !StringUtils.hasText(cidr)) {
+            return false;
         }
-        return false;
+        try {
+            // IpAddressMatcher 是 Spring Security 提供的强大工具
+            return new IpAddressMatcher(cidr).matches(ip);
+        } catch (IllegalArgumentException e) {
+            log.warn("Invalid CIDR or IP format: ip={}, cidr={}", ip, cidr);
+            return false;
+        }
+    }
+
+    // 兼容旧方法的别名，如需区分 v4/v6 可直接调用 isIPInCIDR，因为 matcher 自动处理
+    public static boolean isIPv4InCIDR(String ip, String cidr) {
+        return isIPv4(ip) && isIPInCIDR(ip, cidr);
+    }
+
+    public static boolean isIPv6InCIDR(String ip, String cidr) {
+        return isIPv6(ip) && isIPInCIDR(ip, cidr);
+    }
+
+    /**
+     * 内部辅助方法：检查提取的 Header IP 是否有效
+     */
+    private static boolean isValidIp(String ip) {
+        return StringUtils.hasText(ip) && !UNKNOWN.equalsIgnoreCase(ip);
     }
 }

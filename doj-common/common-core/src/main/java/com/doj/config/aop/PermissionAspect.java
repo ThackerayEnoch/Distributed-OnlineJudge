@@ -47,7 +47,7 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long contestId = parseExpressionToLong(requireContestAccess.contestId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId) || contestId <= 0) {
+        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId) || contestId < 1000) {
             return;
         }
         // 非特权用户校验权限
@@ -74,7 +74,7 @@ public class PermissionAspect {
         Long userId = AuthUtils.getLoginUserId();
         Long contestId = parseExpressionToLong(requireContestAdminAccess.contestId(), joinPoint);
         Set<String> perm = AuthUtils.getLoginUserPerms();
-        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId) || contestId <= 0) {
+        if (ObjectUtils.isEmpty(userId) || ObjectUtils.isEmpty(contestId) || contestId < 1000) {
             throw new APIException(CommonStatusEnum.BAD_REQUEST, "参数不可为空!");
         }
         // 非特权用户校验权限
@@ -101,7 +101,7 @@ public class PermissionAspect {
         }
         // 非特权用户校验权限
         if (!perm.contains("problem:view:all") && !problemPermissionService.hasProblemAdminAccess(userId, problemId).isHasAccess()) {
-            if (contestId != null) {
+            if (contestId != null && contestId >= 1000) {
                 // isContestHide 方法中包含了contestId的非法校验
                 PermissionResult.checkResult(contestPermissionService.isContestHide(contestId));
                 PermissionResult.checkResult(contestPermissionService.hasContestAccess(userId, contestId));

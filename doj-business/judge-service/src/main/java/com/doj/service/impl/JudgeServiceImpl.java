@@ -32,6 +32,7 @@ import com.doj.utils.JudgeAccessUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -69,7 +70,7 @@ public class JudgeServiceImpl implements JudgeService {
 
 
     @Override
-    public String submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request) {
+    public Long submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         // 合法性检查
         judgeAccessUtil.validateSubmissionInfo(judgeDto);
         // 获取用户ID
@@ -119,11 +120,11 @@ public class JudgeServiceImpl implements JudgeService {
                 throw new APIException(JudgeStatusEnum.REMOTE_JUDGE_ACCOUNT_NOT_AVAILABLE);
             }
             judgeMQSender.sendRemoteJudgeWaitingRequest(toJudgeDTO);
-            return "提交成功";
+            return judge.getSubmitId();
         }
         // 发送评测任务
         judgeMQSender.sendJudgeRequest(toJudgeDTO);
-        return "提交成功";
+        return judge.getSubmitId();
     }
 
     public void initContestRecord(Judge judge) {
@@ -158,6 +159,7 @@ public class JudgeServiceImpl implements JudgeService {
         judgeJson.put("memory", judge.getMemory());
         judgeJson.put("score", judge.getScore());
         judgeJson.put("judger", judge.getJudger());
+        judgeJson.put("queueSize",cacheService.getJudgeQueueSize());
 
         return new ResultData<>(CommonStatusEnum.SUCCESS, "查询成功", judgeJson);
     }

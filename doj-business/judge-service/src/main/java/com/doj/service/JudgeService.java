@@ -18,7 +18,7 @@ import java.util.List;
  **/
 public interface JudgeService {
 
-    String submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request);
+    Long submitProblemJudge(SubmitJudgeDTO judgeDto, HttpServletRequest request);
     ResultData<JSONObject> getJudgeStatus(Long submitId);
 
     String rejudge(RejudgeDTO dto);

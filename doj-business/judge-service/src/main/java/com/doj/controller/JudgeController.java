@@ -43,7 +43,7 @@ public class JudgeController {
     @PostMapping("/judge/submit")
     @RequireContestAccess(contestId = "#judgeDto.cid")
     @RequireProblemAccess(problemId = "#judgeDto.pid", contestId = "#judgeDto.cid")
-    public String submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
+    public Long submitProblemJudge(@Valid @RequestBody SubmitJudgeDTO judgeDto, HttpServletRequest request) {
         return judgeService.submitProblemJudge(judgeDto, request);
     }
 

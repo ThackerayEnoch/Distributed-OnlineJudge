@@ -22,4 +22,5 @@ public class ProblemData {
     private Boolean isFirst;
     private Integer tries;
     private Integer solvedTime;
+    private Long solvedSubmitId;
 }

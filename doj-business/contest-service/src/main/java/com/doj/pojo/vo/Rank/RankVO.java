@@ -24,4 +24,5 @@ public class RankVO {
     private List<UserProblemData> users;
     // 缓存生效时间
     Long cacheStartTime;
+    Long serverTime;
 }

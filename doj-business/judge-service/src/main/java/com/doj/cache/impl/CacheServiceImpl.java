@@ -13,10 +13,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.Date;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -35,6 +36,8 @@ public class CacheServiceImpl implements CacheService {
     private final ProblemMapper problemMapper;
     private final ContestProblemMapper contestProblemMapper;
     private final RemoteJudgeAccountMapper remoteJudgeAccountMapper;
+    private final RabbitTemplate rabbitTemplate;
+    private final RedisTemplate<String, Object> redisTemplate;
 
     @Override
     @Cacheable(value = "getUserNickname", key = "#uid")
@@ -76,6 +79,7 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
+    @Cacheable(value = "getProblemInContestDisplayId", key = "#contestId + ':' + #problemId")
     public Integer getProblemInContestDisplayId(Long contestId, Long problemId) {
         String lockKey = "lock:getProblemInContestDisplayId:" + contestId + ":" + problemId;
         RLock lock = redissonClient.getLock(lockKey);
@@ -131,6 +135,7 @@ public class CacheServiceImpl implements CacheService {
     }
 
     @Override
+    @Cacheable(value = "getProblemSimpleStaticInfo", key = "#pid")
     public Problem getProblemSimpleStaticInfo(Long pid) {
         String lockKey = "lock:getProblemSimpleStaticInfo:" + pid;
         RLock lock = redissonClient.getLock(lockKey);
@@ -159,4 +164,78 @@ public class CacheServiceImpl implements CacheService {
             throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取题目显示ID锁被中断: pid=" + pid);
         }
     }
+
+    @Override
+    public Long getJudgeQueueSize() {
+        String queueName = "JudgeTaskQueue"; // 或从配置注入
+        String cacheKey = "judge:queue:size:" + queueName;
+        String lockKey = "lock:getJudgeQueueSize:" + queueName;
+
+        // 尝试从缓存读取
+        Object cached = redisTemplate.opsForValue().get(cacheKey);
+        if (cached instanceof Long) {
+            return (Long) cached;
+        } else if (cached instanceof Integer) {
+            return ((Integer) cached).longValue();
+        } else if (cached != null) {
+            try {
+                return Long.parseLong(String.valueOf(cached));
+            } catch (NumberFormatException ignored) {
+                // fall through to reload
+            }
+        }
+
+        // 缓存未命中，获取分布式锁
+        RLock lock = redissonClient.getLock(lockKey);
+        try {
+            // 尝试获取锁，等待 2 秒，锁 TTL 5 秒
+            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+                try {
+                    // 双重检查缓存
+                    cached = redisTemplate.opsForValue().get(cacheKey);
+                    if (cached instanceof Long) {
+                        return (Long) cached;
+                    } else if (cached instanceof Integer) {
+                        return ((Integer) cached).longValue();
+                    } else if (cached != null) {
+                        try {
+                            return Long.parseLong(String.valueOf(cached));
+                        } catch (NumberFormatException ignored) {
+                            // continue to compute
+                        }
+                    }
+
+                    // 计算队列长度
+                    Long size = rabbitTemplate.execute(channel -> {
+                        try {
+                            com.rabbitmq.client.AMQP.Queue.DeclareOk ok = channel.queueDeclarePassive(queueName);
+                            return (long) ok.getMessageCount();
+                        } catch (java.io.IOException e) {
+                            log.error("获取判题队列长度失败: queue={}", queueName, e);
+                            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取判题队列长度失败: queue=" + queueName);
+                        }
+                    });
+
+                    // 避免缓存 null
+                    if (size == null) {
+                        size = 0L;
+                    }
+
+                    // 写入缓存，设置 3 秒 TTL
+                    redisTemplate.opsForValue().set(cacheKey, size, 3, TimeUnit.SECONDS);
+                    return size;
+                } finally {
+                    lock.unlock();
+                }
+            } else {
+                log.error("获取判题队列长度锁失败: queue={}", queueName);
+                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取判题队列长度锁失败: queue=" + queueName);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("获取判题队列长度锁被中断: queue={}", queueName, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取判题队列长度锁被中断: queue=" + queueName);
+        }
+    }
+
 }

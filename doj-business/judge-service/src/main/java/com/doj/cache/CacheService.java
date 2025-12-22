@@ -15,4 +15,6 @@ public interface CacheService {
     Boolean hasRemoteJudgeAccount(String oj);
 
     Problem getProblemSimpleStaticInfo( Long pid);
+
+    Long getJudgeQueueSize();
 }

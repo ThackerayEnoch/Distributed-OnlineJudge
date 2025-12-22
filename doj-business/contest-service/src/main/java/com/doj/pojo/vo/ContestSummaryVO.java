@@ -21,4 +21,5 @@ public class ContestSummaryVO implements Serializable {
     private Date startTime;
     private Date endTime;
     private Date updateTime;
+    private Long serverTime;
 }

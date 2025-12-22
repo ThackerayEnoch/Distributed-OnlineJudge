@@ -56,7 +56,9 @@ public class ContestInfoServiceImpl implements ContestInfoService {
 
     @Override
     public ContestSummaryVO getContestDetail(Long contestId) {
-        return contestCacheMapperService.contestStaticInfoCache(contestId);
+        ContestSummaryVO contestSummaryVO = contestCacheMapperService.contestStaticInfoCache(contestId);
+        contestSummaryVO.setServerTime(System.currentTimeMillis());
+        return contestSummaryVO;
     }
 
     @Override
@@ -111,6 +113,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
         // 尝试从 Redis 获取缓存
         RankVO cachedStat = (RankVO) redisTemplate.opsForValue().get(cacheKey);
         if (cachedStat != null) {
+            cachedStat.setServerTime(System.currentTimeMillis());
             return cachedStat;
         }
         // 缓存未命中，获取分布式锁
@@ -122,6 +125,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                     // 尝试从 Redis 获取缓存
                     cachedStat = (RankVO) redisTemplate.opsForValue().get(cacheKey);
                     if (cachedStat != null) {
+                        cachedStat.setServerTime(System.currentTimeMillis());
                         return cachedStat;
                     }
                     // 获取比赛题目信息(有缓存)
@@ -184,7 +188,8 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                             if (record.getStatus() == 1) {
                                 problemData.setIsSolved(true);
                                 problemData.setTries(problemData.getTries() + 1);
-                                problemData.setSolvedTime(record.getTime());
+                                problemData.setSolvedSubmitId(record.getSubmitId());
+                                problemData.setSolvedTime(record.getTime() / 60); // 转为分钟
                                 solvedCount++;
 
                                 // 检查是否为首杀
@@ -203,7 +208,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                         int totalPenalty = 0;
                         for (ProblemData problemData : problemDatas) {
                             if (problemData.getIsSolved()) {
-                                totalPenalty += problemData.getSolvedTime() + (problemData.getTries() - 1) * 1200;
+                                totalPenalty += problemData.getSolvedTime() + (problemData.getTries() - 1) * 20;
                             }
                         }
                         userProblemData.add(UserProblemData.builder()
@@ -221,6 +226,7 @@ public class ContestInfoServiceImpl implements ContestInfoService {
                             .build();
                     // 将结果存入 Redis 缓存，设置过期时间为 5 秒
                     cached.setCacheStartTime(System.currentTimeMillis());
+                    cached.setServerTime(System.currentTimeMillis());
                     redisTemplate.opsForValue().set(cacheKey, cached, 5, TimeUnit.SECONDS);
                     return cached;
                 } finally {

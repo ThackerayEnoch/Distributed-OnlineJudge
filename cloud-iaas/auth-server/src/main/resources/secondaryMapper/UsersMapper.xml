@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.secondaryMapper.UsersMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.Users">
+    <!--@mbg.generated-->
+    <!--@Table users-->
+    <id column="user_id" jdbcType="VARCHAR" property="userId" />
+    <result column="email" jdbcType="VARCHAR" property="email" />
+    <result column="submit" jdbcType="INTEGER" property="submit" />
+    <result column="solved" jdbcType="INTEGER" property="solved" />
+    <result column="defunct" jdbcType="CHAR" property="defunct" />
+    <result column="ip" jdbcType="VARCHAR" property="ip" />
+    <result column="accesstime" jdbcType="TIMESTAMP" property="accesstime" />
+    <result column="volume" jdbcType="INTEGER" property="volume" />
+    <result column="language" jdbcType="INTEGER" property="language" />
+    <result column="password" jdbcType="VARCHAR" property="password" />
+    <result column="reg_time" jdbcType="TIMESTAMP" property="regTime" />
+    <result column="expiry_date" jdbcType="DATE" property="expiryDate" />
+    <result column="nick" jdbcType="VARCHAR" property="nick" />
+    <result column="school" jdbcType="VARCHAR" property="school" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    user_id, email, submit, solved, defunct, ip, accesstime, volume, `language`, `password`, 
+    reg_time, expiry_date, nick, school
+  </sql>
+</mapper>

@@ -10,6 +10,7 @@ import com.doj.constant.FileConstants;
 import com.doj.domain.LoginAuthUser;
 import com.doj.mapper.LoginAuthUserMapper;
 import com.doj.model.SecurityUser;
+import com.doj.service.UserConvertService;
 import com.doj.strategy.LegacySessionStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,8 @@ import java.util.Set;
 public class HustOJSessionStrategy implements LegacySessionStrategy {
 
     private final LoginAuthUserMapper loginMemberUserMapper;
+
+    private final UserConvertService userConvertService;
 
     /**
      * 实现
@@ -103,6 +106,11 @@ public class HustOJSessionStrategy implements LegacySessionStrategy {
                 securityUser.setPerms(perms);
             }
             return securityUser;
+        } else {
+            SecurityUser user1 = userConvertService.convertUserFromOldOJ(username);
+            if (user1 != null) {
+                return user1;
+            }
         }
         throw new UsernameNotFoundException("用户 " + username + " 不存在");
     }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.UserInfoMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.UserInfo">
+    <!--@mbg.generated-->
+    <!--@Table user_info-->
+    <id column="id" jdbcType="INTEGER" property="id" />
+    <result column="username" jdbcType="CHAR" property="username" />
+    <result column="password" jdbcType="CHAR" property="password" />
+    <result column="nickname" jdbcType="CHAR" property="nickname" />
+    <result column="school" jdbcType="CHAR" property="school" />
+    <result column="course" jdbcType="CHAR" property="course" />
+    <result column="number" jdbcType="CHAR" property="number" />
+    <result column="realname" jdbcType="CHAR" property="realname" />
+    <result column="email" jdbcType="CHAR" property="email" />
+    <result column="avatar" jdbcType="CHAR" property="avatar" />
+    <result column="signature" jdbcType="LONGVARCHAR" property="signature" />
+    <result column="title_name" jdbcType="CHAR" property="titleName" />
+    <result column="title_color" jdbcType="CHAR" property="titleColor" />
+    <result column="is_logged_in" jdbcType="BOOLEAN" property="isLoggedIn" />
+    <result column="status" jdbcType="BOOLEAN" property="status" />
+    <result column="expire_time" jdbcType="TIMESTAMP" property="expireTime" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+    <result column="update_time" jdbcType="TIMESTAMP" property="updateTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, username, `password`, nickname, school, course, `number`, realname, email, avatar, 
+    signature, title_name, title_color, is_logged_in, `status`, expire_time, create_time, 
+    update_time
+  </sql>
+</mapper>

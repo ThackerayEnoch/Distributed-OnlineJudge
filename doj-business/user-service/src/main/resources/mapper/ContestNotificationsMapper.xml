@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.doj.mapper.ContestNotificationsMapper">
+  <resultMap id="BaseResultMap" type="com.doj.domain.ContestNotifications">
+    <!--@mbg.generated-->
+    <!--@Table contest_notifications-->
+    <id column="id" jdbcType="BIGINT" property="id" />
+    <result column="user_id" jdbcType="BIGINT" property="userId" />
+    <result column="nickname" jdbcType="VARCHAR" property="nickname" />
+    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
+    <result column="content" jdbcType="LONGVARCHAR" property="content" />
+      <result column="title" jdbcType="VARCHAR" property="title" />
+    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
+  </resultMap>
+  <sql id="Base_Column_List">
+    <!--@mbg.generated-->
+    id, user_id, nickname, contest_id, content, create_time,title
+  </sql>
+</mapper>

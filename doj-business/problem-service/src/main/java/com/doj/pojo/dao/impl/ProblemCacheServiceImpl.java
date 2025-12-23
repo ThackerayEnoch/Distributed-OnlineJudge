@@ -23,6 +23,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -50,6 +52,7 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final ContestSolvedProblemMapper contestSolvedProblemMapper;
     private final ProblemStatisticsMapper problemStatisticsMapper;
+    private final CacheManager cacheManager;
 
     @Override
     @Cacheable(value = "contestAndProblemLanguagesCache", key = "#problemId+ ':' + #contestId")
@@ -86,28 +89,42 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     }
 
     @Override
-    @Cacheable(value = "problemCache", key = "#problemId")
     public ProblemVO getProblemCache(Long problemId) {
-        String lockKey = "lock:problemCache:" + problemId;
-        RLock lock = redissonClient.getLock(lockKey);
+        // 1. 手动从缓存取
+        Cache cache = cacheManager.getCache("problemCache");
+        Cache.ValueWrapper wrapper = null;
+        if (cache != null) {
+            wrapper = cache.get(problemId);
+        }
+        if (wrapper != null) return (ProblemVO) wrapper.get();
+
+        // 2. 加分布式锁
+        RLock lock = redissonClient.getLock("lock:problem:" + problemId);
         try {
-            // 尝试获取锁
-            if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
+            if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
-                    // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
-                    // 如果缓存未命中，执行数据库查询
-                    return problemMapper.getProblemById(problemId);
+                    // 3. 二次检查缓存：获得锁后，可能前一个线程已经把结果存入缓存了
+                    if (cache != null) {
+                        wrapper = cache.get(problemId);
+                    }
+                    if (wrapper != null) return (ProblemVO) wrapper.get();
+
+                    // 4. 查库并手动存入缓存
+                    ProblemVO vo = problemMapper.getProblemById(problemId);
+                    if (cache != null) {
+                        cache.put(problemId, vo);
+                    }
+                    return vo;
                 } finally {
                     lock.unlock();
                 }
-            } else {
-                throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "获取problemCache锁失败: " + problemId);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("problemCache线程被异常中断: {}", problemId, e);
-            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "problemCache线程被异常中断: " + problemId);
+            log.error("getProblemCache线程被异常中断: {}", problemId, e);
+            throw new APIException(CommonStatusEnum.INTERNAL_SERVER_ERROR, "getProblemCache线程被异常中断: " + problemId);
         }
+        return null;
     }
 
 

@@ -1,20 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.doj.mapper.ContestClarificationMapper">
-  <resultMap id="BaseResultMap" type="com.doj.domain.ContestClarification">
-    <!--@mbg.generated-->
-    <!--@Table contest_clarification-->
-    <id column="id" jdbcType="BIGINT" property="id" />
-    <result column="parent_id" jdbcType="BIGINT" property="parentId" />
-    <result column="contest_id" jdbcType="BIGINT" property="contestId" />
-    <result column="user_id" jdbcType="BIGINT" property="userId" />
-    <result column="nickname" jdbcType="VARCHAR" property="nickname" />
-    <result column="is_from_admin" jdbcType="BOOLEAN" property="isFromAdmin" />
-    <result column="content" jdbcType="LONGVARCHAR" property="content" />
-    <result column="create_time" jdbcType="TIMESTAMP" property="createTime" />
-  </resultMap>
-  <sql id="Base_Column_List">
-    <!--@mbg.generated-->
-    id, parent_id, contest_id, user_id, nickname, is_from_admin, content, create_time
-  </sql>
+    <resultMap id="BaseResultMap" type="com.doj.domain.ContestClarification">
+        <!--@mbg.generated-->
+        <!--@Table contest_clarification-->
+        <id column="id" jdbcType="BIGINT" property="id"/>
+        <result column="parent_id" jdbcType="BIGINT" property="parentId"/>
+        <result column="contest_id" jdbcType="BIGINT" property="contestId"/>
+        <result column="user_id" jdbcType="BIGINT" property="userId"/>
+        <result column="nickname" jdbcType="VARCHAR" property="nickname"/>
+        <result column="is_from_admin" jdbcType="BOOLEAN" property="isFromAdmin"/>
+        <result column="content" jdbcType="LONGVARCHAR" property="content"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="is_read" jdbcType="TINYINT" property="isRead"/>
+    </resultMap>
+    <sql id="Base_Column_List">
+        <!--@mbg.generated-->
+        id,
+        parent_id,
+        contest_id,
+        user_id,
+        nickname,
+        is_from_admin,
+        content,
+        create_time,
+        is_read
+    </sql>
+
+    <select id="getUnreadClarificationIdsByContestId" resultType="java.lang.Long">
+
+    </select>
 </mapper>

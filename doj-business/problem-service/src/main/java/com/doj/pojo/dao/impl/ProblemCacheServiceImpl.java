@@ -1,41 +1,28 @@
 package com.doj.pojo.dao.impl;
 
-import cn.hutool.core.lang.Pair;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
-import com.doj.annotation.RequireContestAccess;
-import com.doj.annotation.RequireProblemAccess;
 import com.doj.annotation.RequireProblemAdminAccess;
-import com.doj.constant.ContestConstants;
 import com.doj.domain.*;
 import com.doj.enums.impl.CommonStatusEnum;
-import com.doj.enums.impl.ContestStatusEnum;
-import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.mapper.*;
 import com.doj.pojo.bo.ProblemStatBO;
-import com.doj.pojo.dao.ContestCacheService;
 import com.doj.pojo.dao.ProblemCacheService;
 import com.doj.pojo.vo.ProblemAndStatisticsVO;
 import com.doj.pojo.vo.ProblemVO;
-import com.doj.util.AuthUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.util.DigestUtils;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * @author ThackerayEnoch
@@ -55,16 +42,27 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     private final CacheManager cacheManager;
 
     @Override
-    @Cacheable(value = "contestAndProblemLanguagesCache", key = "#problemId+ ':' + #contestId")
     public List<Integer> getLanguages(Long problemId, Long contestId) {
+        String cacheKey = problemId + ":" + contestId;
+        Cache cache = cacheManager.getCache("contestAndProblemLanguagesCache");
+        Cache.ValueWrapper wrapper = null;
+        if (cache != null) {
+            wrapper = cache.get(cacheKey);
+        }
+        if (wrapper != null) return (List<Integer>) wrapper.get();
+
         String lockKey = "lock:contestAndProblemLanguagesCache:" + problemId;
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁
             if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
-                    // 直接依赖 @Cacheable，Spring Cache 会先检查缓存
-                    // 如果缓存未命中，执行数据库查询
+                    // 双检锁
+                    if (cache != null) {
+                        wrapper = cache.get(cacheKey);
+                    }
+                    if (wrapper != null) return (List<Integer>) wrapper.get();
+
                     List<Integer> contestLanguages = new ArrayList<>();
                     if (ObjectUtils.isNotEmpty(contestId) && contestId > 0) {
                         contestLanguages = contestLanguageMapper.getContestLanguageIdsByContestId(contestId);
@@ -72,6 +70,10 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
                     List<Integer> problemLanguages = problemLanguageMapper.getProblemLanguageIdsByProblemId(problemId);
                     if (!contestLanguages.isEmpty()) {
                         problemLanguages.retainAll(contestLanguages);
+                    }
+
+                    if (cache != null) {
+                        cache.put(cacheKey, problemLanguages);
                     }
                     return problemLanguages;
                 } finally {
@@ -194,17 +196,35 @@ public class ProblemCacheServiceImpl implements ProblemCacheService {
     }
 
     @Override
-    @Cacheable(value = "searchProblemListStaticInfoCache", key = "(#content != null ? #content : '')")
     public List<ProblemAndStatisticsVO> loadSearchProblemListStaticInfo(String content) {
-        String lockKey = "lock:searchProblemListStaticInfo:" + (content != null ? content : "");
+        String key = (content != null ? content : "");
+        Cache cache = cacheManager.getCache("searchProblemListStaticInfoCache");
+        Cache.ValueWrapper wrapper = null;
+        if (cache != null) {
+            wrapper = cache.get(key);
+        }
+        if (wrapper != null) return (List<ProblemAndStatisticsVO>) wrapper.get();
+
+        String lockKey = "lock:searchProblemListStaticInfo:" + key;
         // 缓存未命中，获取分布式锁
         RLock lock = redissonClient.getLock(lockKey);
         try {
             // 尝试获取锁，等待 1 秒，锁 TTL 10 秒
             if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
+                    // 双检锁
+                    if (cache != null) {
+                        wrapper = cache.get(key);
+                    }
+                    if (wrapper != null) return (List<ProblemAndStatisticsVO>) wrapper.get();
+
                     // 拉取数据
-                    return problemMapper.loadSearchProblemStaticInfo(content);
+                    List<ProblemAndStatisticsVO> list = problemMapper.loadSearchProblemStaticInfo(content);
+
+                    if (cache != null) {
+                        cache.put(key, list);
+                    }
+                    return list;
                 } finally {
                     lock.unlock();
                 }

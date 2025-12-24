@@ -3,6 +3,8 @@ package com.doj.pojo.vo;
 import lombok.Builder;
 import lombok.Data;
 
+import java.io.Serializable;
+
 /**
  * @description:
  * @author: ThackerayEnoch
@@ -10,7 +12,7 @@ import lombok.Data;
  */
 @Data
 @Builder
-public class AdminConversationVO {
+public class AdminConversationVO implements Serializable {
     private Long id;
     private Long userId;
     private String userNickname;

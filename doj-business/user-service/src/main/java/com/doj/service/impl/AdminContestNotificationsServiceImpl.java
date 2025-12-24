@@ -225,7 +225,8 @@ public class AdminContestNotificationsServiceImpl implements AdminContestNotific
 
     @Override
     public QueryNoticeAndConversationVO queryNoticeAndConversation(Long contestId) {
-        boolean isAdmin = AuthUtils.getLoginUser().getRoleId() <= PermConstans.ROLE_COLLABORATOR;
+        Long roleId = AuthUtils.getLoginUser().getRoleId();
+        boolean isAdmin = roleId != null && roleId <= PermConstans.ROLE_COLLABORATOR;
         Long userId = AuthUtils.getLoginUserId();
 
         String cacheKey = "queryNoticeAndConversation:" + contestId + ":" + userId + ":" + (isAdmin ? "1" : "0");

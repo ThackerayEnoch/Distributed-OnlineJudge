@@ -24,8 +24,10 @@ import com.doj.pojo.dto.AdminTestcaseRenameDTO;
 import com.doj.pojo.vo.AdminTestCaseInfoVO;
 import com.doj.service.AdminTestCaseService;
 import com.doj.service.OperationLogService;
+import com.doj.service.manager.TestcaseRedisCacheManager;
 import com.doj.util.AuthUtils;
 import com.doj.util.FileUtils;
+import com.doj.utils.TestcaseUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.ObjectUtils;
@@ -40,6 +42,7 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static com.doj.util.FileUtils.containsSubdirectory;
 
@@ -63,6 +66,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
 
     private final OperationLogService operationLogService;
 
+    private final TestcaseRedisCacheManager testcaseRedisCacheManager;
+
     @Override
     public List<ProblemCase> getTestcases(Long pid) {
         return problemCaseMapper.selectList(new LambdaQueryWrapper<ProblemCase>().eq(ProblemCase::getPid, pid));
@@ -76,8 +81,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         }
         problemCacheService.adminProblemAccessCheck(testcase.getPid());
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       testcase.getPid() + "/";
+                FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                testcase.getPid() + "/";
         String input, output;
         try {
             input = FileUtil.readUtf8String(problemTestcaseFolder + testcase.getInput());
@@ -102,7 +107,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         }
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
                                        FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       id + "/";
+                                       id + File.separator;
         // 检查文件列表是否为空
         if (files.length == 0) {
             throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "文件列表为空! 请检查文件列表!");
@@ -216,57 +221,54 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         Map<String, String> outputMap = new HashMap<>();
 
         // 正则匹配 "xxx数字字母混合.(in|out)"
-        Pattern pattern = Pattern.compile("(.+?[\\w\\d]+)\\.(in|out)$");
+        // Pattern pattern = Pattern.compile("(.+?[\\w\\d]+)\\.(in|out)$");
+        Pattern pattern = Pattern.compile("([^\\\\/]+)\\.(in|out)$");
 
         for (String filePath : savedFiles) {
-            Matcher matcher = pattern.matcher(filePath);
+            String fileName = FileUtil.getName(filePath); // Hutool 获取文件名，跨平台
+            Matcher matcher = pattern.matcher(fileName);
             if (matcher.find()) {
-                // 提取 "xxx数字字母混合"
                 String baseName = matcher.group(1);
-                // in 或 out
                 String fType = matcher.group(2);
-                // 提取文件名（去除路径）
-                String fileName = filePath.substring(filePath.lastIndexOf("/") + 1);
                 if ("in".equals(fType)) {
                     inputMap.put(baseName, fileName);
-                } else if ("out".equals(fType)) {
+                } else {
                     outputMap.put(baseName, fileName);
                 }
+            } else {
+                // 非合法文件名，删除或记录错误
+                FileUtil.del(filePath);
             }
         }
         // 匹配输入输出
-        List<String> matchFailedFiles = new ArrayList<>();
-        for (String key : inputMap.keySet()) {
+        for (String key : new HashSet<>(inputMap.keySet())) {
             if (outputMap.containsKey(key)) {
                 transformedFiles.add(new Pair<>(inputMap.get(key), outputMap.get(key)));
             } else {
-                matchFailedFiles.add(key);
+                // input 有但 output 没有 -> 删除 input 文件
+                FileUtil.del(problemTestcaseFolder + inputMap.get(key));
             }
         }
-        // 删除未匹配的文件
-        try {
-            for (String matchFailedFile : matchFailedFiles) {
-                FileUtil.del(problemTestcaseFolder + inputMap.get(matchFailedFile));
+        // 处理只存在 output 的文件
+        for (String key : new HashSet<>(outputMap.keySet())) {
+            if (!inputMap.containsKey(key)) {
+                FileUtil.del(problemTestcaseFolder + outputMap.get(key));
             }
-        } catch (IORuntimeException e) {
-            log.atError().log(e.getMessage());
-            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除未匹配的文件失败, 请联系管理员处理!");
         }
         // 查询已有的测试点
         List<ProblemCase> existTestcases = new LambdaQueryChainWrapper<>(problemCaseMapper)
                 .eq(ProblemCase::getPid, id)
                 .list();
-        // 遍历去除数据库中已存在的测试点
-        for (ProblemCase existTestcase : existTestcases) {
-            for (Pair<String, String> transformedFile : transformedFiles) {
-                String input = transformedFile.getKey();
-                String output = transformedFile.getValue();
-                if (existTestcase.getInput().equals(input) && existTestcase.getOutput().equals(output)) {
-                    transformedFiles.remove(transformedFile);
-                    break;
-                }
-            }
-        }
+        // 3. 去除已在 DB 中存在的测试点，避免在遍历列表时直接修改集合
+        Set<String> existingPairs = existTestcases.stream()
+                .map(tc -> tc.getInput() + "||" + tc.getOutput())
+                .collect(Collectors.toSet());
+
+        List<Pair<String, String>> filtered = transformedFiles.stream()
+                .filter(p -> !existingPairs.contains(p.getKey() + "||" + p.getValue()))
+                .collect(Collectors.toList());
+
+        transformedFiles = filtered;
         // 将剩余的测试点添加到待保存的测试点列表
         // 待保存的测试点
         List<ProblemCase> testcases = new ArrayList<>();
@@ -291,8 +293,14 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             log.atError().log(e.getMessage());
             throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "保存测试点失败, 请联系管理员处理!");
         }
+        // 删除info
+        if (!TestcaseUtils.deleteTestcaseInfoFile(id)) {
+            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除测试点info文件失败, 请联系管理员处理!");
+        }
+        testcaseRedisCacheManager.clearTestcaseInfoCache(id);
+        // 记录操作日志
         String remark = "上传测试点, 题目ID: " + id + ", 上传方式: " + type + ", 上传文件数: " + files.length +
-                        ", 成功入库测试点数: " + testcases.size();
+                ", 成功入库测试点数: " + testcases.size();
         String title = "上传测试点";
         String content = AuthUtils.getLoginUser().getNickname() + "上传测试点: " + id;
         OperationLog operationLog = OperationLog.builder()
@@ -315,8 +323,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND);
         }
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       testcase.getPid() + "/";
+                FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                testcase.getPid() + File.separator;
         // 更新文件
         try {
             FileUtil.writeUtf8String(data.getInput(), problemTestcaseFolder + testcase.getInput());
@@ -325,9 +333,14 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             log.atError().log(e.getMessage());
             throw new APIException(ProblemEnum.TESTCASE_UPDATE_FAILED, "保存测试点失败, 请联系管理员处理!");
         }
+        // 删除info
+        if (!TestcaseUtils.deleteTestcaseInfoFile(testcase.getPid())) {
+            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除测试点info文件失败, 请联系管理员处理!");
+        }
+        testcaseRedisCacheManager.clearTestcaseInfoCache(testcase.getPid());
         String content = "更新测试点, 题目ID: " + data.getPid() + ", 测试点ID: " + tid;
         operationLogService.simpleRecordOperation(OperationType.UPDATE, "更新测试点", tid,
-        "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
+                "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
         return "更新成功";
     }
 
@@ -336,22 +349,23 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         List<ProblemCase> existTestcases = new LambdaQueryChainWrapper<>(problemCaseMapper)
                 .eq(ProblemCase::getPid, data.getPid())
                 .list();
+        Set<String> existNames = existTestcases.stream()
+                .flatMap(tc -> Stream.of(tc.getInput(), tc.getOutput()))
+                .filter(Objects::nonNull)
+                .map(s -> s.replaceAll("\\.(in|out)$", ""))
+                .collect(Collectors.toSet());
         // 生成测试点名字
+        // 从 1 开始找到第一个未被占用的编号
         int num = 1;
+        while (existNames.contains(String.valueOf(num))) {
+            num++;
+        }
         String inputName = num + ".in";
         String outputName = num + ".out";
-        // 遍历寻找名字
-        for (ProblemCase existTestcase : existTestcases) {
-            if (existTestcase.getInput().equals(inputName) || existTestcase.getOutput().equals(outputName)) {
-                num++;
-                inputName = num + ".in";
-                outputName = num + ".out";
-            }
-        }
         // 保存测试点
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       data.getPid() + "/";
+                FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                data.getPid() + "/";
         try {
             FileUtil.writeUtf8String(data.getInput(), problemTestcaseFolder + inputName);
             FileUtil.writeUtf8String(data.getOutput(), problemTestcaseFolder + outputName);
@@ -374,6 +388,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         } catch (DuplicateKeyException e) {
             throw new APIException(ProblemEnum.TESTCASE_CREATE_FAILED, "测试点已存在!");
         }
+        // 删除info
+        if (!TestcaseUtils.deleteTestcaseInfoFile(testcase.getPid())) {
+            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除测试点info文件失败, 请联系管理员处理!");
+        }
+        testcaseRedisCacheManager.clearTestcaseInfoCache(testcase.getPid());
         return "新建成功!";
     }
 
@@ -391,8 +410,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                 throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
             }
             String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                           FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                           testcase.getPid() + "/";
+                    FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                    testcase.getPid() + "/";
             try {
                 FileUtil.del(problemTestcaseFolder + testcase.getInput());
                 FileUtil.del(problemTestcaseFolder + testcase.getOutput());
@@ -402,9 +421,14 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             }
         }
         problemCaseMapper.deleteByIds(tids);
+        // 删除info
+        if (!TestcaseUtils.deleteTestcaseInfoFile(testcases.get(0).getPid())) {
+            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除测试点info文件失败, 请联系管理员处理!");
+        }
+        testcaseRedisCacheManager.clearTestcaseInfoCache(testcases.get(0).getPid());
         String content = "删除测试点, 测试点ID: " + ids;
         operationLogService.simpleRecordOperation(OperationType.DELETE, "删除测试点", null,
-        "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
+                "TESTCASE", new Date(), AuthUtils.getLoginUser().getNickname() + content);
         return "删除成功";
     }
 
@@ -415,8 +439,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             throw new APIException(ProblemEnum.TESTCASE_NOT_FOUND, "测试点不存在!");
         }
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       testcase.getPid() + "/";
+                FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                testcase.getPid() + "/";
         try {
             FileUtil.move(new File(problemTestcaseFolder + testcase.getInput()),
                     new File(problemTestcaseFolder + data.getName() + ".in"),
@@ -433,6 +457,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         testcase.setOutput(data.getName() + ".out");
         testcase.setUpdateTime(new Date());
         problemCaseMapper.updateById(testcase);
+        // 删除info
+        if (!TestcaseUtils.deleteTestcaseInfoFile(testcase.getPid())) {
+            throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "删除测试点info文件失败, 请联系管理员处理!");
+        }
+        testcaseRedisCacheManager.clearTestcaseInfoCache(testcase.getPid());
         return "重命名成功";
     }
 

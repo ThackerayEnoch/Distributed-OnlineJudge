@@ -1,8 +1,8 @@
 package com.doj.pojo.vo;
 
-import lombok.Builder;
-import lombok.Data;
+import lombok.*;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -11,7 +11,9 @@ import java.util.List;
  */
 @Data
 @Builder
-public class QueryNoticeAndConversationVO {
+@AllArgsConstructor
+@NoArgsConstructor
+public class QueryNoticeAndConversationVO implements Serializable {
     private List<Long> notifications;
     private Boolean existUnreadMessage;
 }

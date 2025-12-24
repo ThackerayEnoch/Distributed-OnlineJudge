@@ -1,7 +1,6 @@
 package com.doj.pojo.vo;
 
-import lombok.Builder;
-import lombok.Data;
+import lombok.*;
 
 import java.io.Serializable;
 import java.util.Date;
@@ -12,6 +11,8 @@ import java.util.Date;
  */
 @Data
 @Builder
+@AllArgsConstructor
+@NoArgsConstructor
 public class ContestNoticeVO implements Serializable {
     private Long id;
     private String title;

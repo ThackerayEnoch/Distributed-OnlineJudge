@@ -19,6 +19,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ObjectUtils;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.redis.core.BoundHashOperations;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -48,6 +50,7 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
     private final GroupUserMapper groupUserMapper;
     private final RedisTemplate<String, Object> redisTemplate;
     private final RedissonClient redissonClient;
+    private final CacheManager cacheManager;
 
     private static final String CONTEST_RECORD_CACHE_PREFIX = "contest:records:";
     private final ContestGroupMapper contestGroupMapper;
@@ -62,6 +65,14 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
+                    //获取缓存
+                    Cache cache = cacheManager.getCache("contestInfo");
+                    Cache.ValueWrapper wrapper = null;
+                    if (cache != null) {
+                        wrapper = cache.get(contestId);
+                    }
+                    if (wrapper != null) return (ContestSummaryVO) wrapper.get();
+
                     return contestMapper.getHomeworkSummary(contestId);
                 } finally {
                     lock.unlock();
@@ -85,6 +96,14 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
+                    //获取缓存
+                    Cache cache = cacheManager.getCache("contestProblem");
+                    Cache.ValueWrapper wrapper = null;
+                    if (cache != null) {
+                        wrapper = cache.get(contestId);
+                    }
+                    if (wrapper != null) return (List<ContestProblem>) wrapper.get();
+
                     return contestProblemMapper.selectList(new LambdaQueryWrapper<ContestProblem>()
                             .eq(ContestProblem::getContestId, contestId)
                             .select(ContestProblem::getProblemId, ContestProblem::getDisplayId));
@@ -110,6 +129,13 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
+                    //获取缓存
+                    Cache cache = cacheManager.getCache("contestUserInfo");
+                    Cache.ValueWrapper wrapper = null;
+                    if (cache != null) {
+                        wrapper = cache.get(contestId);
+                    }
+                    if (wrapper != null) return (List<UserInfo>) wrapper.get();
                     // 最终用户id
                     Set<Long> userIds = new HashSet<>();
                     Contest contest = contestMapper.selectOne(new LambdaQueryWrapper<Contest>()
@@ -232,6 +258,13 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(5, 10, TimeUnit.SECONDS)) {
                 try {
+                    //获取缓存
+                    Cache cache = cacheManager.getCache("searchContestListStatic");
+                    Cache.ValueWrapper wrapper = null;
+                    if (cache != null) {
+                        wrapper = cache.get(searchContent);
+                    }
+                    if (wrapper != null) return (List<ContestListVO>) wrapper.get();
                     return contestMapper.searchContestListStatic(searchContent);
                 } finally {
                     lock.unlock();
@@ -302,6 +335,14 @@ public class ContestCacheMapperServiceImpl extends ServiceImpl<ContestMapper, Co
         try {
             if (lock.tryLock(2, 5, TimeUnit.SECONDS)) {
                 try {
+                    //获取缓存
+                    Cache cache = cacheManager.getCache("contestProblemsStatic");
+                    Cache.ValueWrapper wrapper = null;
+                    if (cache != null) {
+                        wrapper = cache.get(contestId);
+                    }
+                    if (wrapper != null) return (List<ContestProblemsVO>) wrapper.get();
+
                     return contestProblemMapper.selectContestProblems(contestId);
                 } finally {
                     lock.unlock();

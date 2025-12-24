@@ -287,7 +287,10 @@ public class AdminContestNotificationsServiceImpl implements AdminContestNotific
                             .build();
 
                     // 写入缓存，TTL 60 秒
-                    redisTemplate.opsForValue().set(cacheKey, cached, 60, TimeUnit.SECONDS);
+                    // 仅在不是(管理员且存在未读消息)时写缓存
+                    if (!isAdmin || !existUnreadMessage) {
+                        redisTemplate.opsForValue().set(cacheKey, cached, 60, TimeUnit.SECONDS);
+                    }
 
                     return cached;
                 } finally {

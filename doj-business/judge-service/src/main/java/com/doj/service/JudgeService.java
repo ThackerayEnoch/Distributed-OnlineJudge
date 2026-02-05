@@ -3,6 +3,7 @@ package com.doj.service;
 import com.alibaba.fastjson2.JSONObject;
 import com.doj.model.ResultData;
 import com.doj.pojo.domain.Judge;
+import com.doj.pojo.dto.CodeEditDTO;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.pojo.vo.ContestProblemVO;
@@ -31,4 +32,14 @@ public interface JudgeService {
     List<ContestVO> getContestList(String content);
 
     List<ContestProblemVO> getContestProblemList(Long contestId);
+    
+    /**
+     * 根据提交id获取代码
+     */
+    ResultData<CodeEditDTO> getCodeBySubmitId(Long submitId);
+    
+    /**
+     * 获取用户在指定题目的最后一次提交代码
+     */
+    ResultData<CodeEditDTO> getLastSubmissionCode(Long pid, Long cid);
 }

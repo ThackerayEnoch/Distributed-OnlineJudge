@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSONObject;
 import com.doj.annotation.RequireContestAccess;
 import com.doj.annotation.RequireProblemAccess;
 import com.doj.model.ResultData;
+import com.doj.pojo.dto.CodeEditDTO;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
 import com.doj.pojo.vo.ContestProblemVO;
@@ -93,6 +94,36 @@ public class JudgeController {
     @PreAuthorize("@Perm.hasPermissionPrefix('judge:rejudge')")
     public List<ContestProblemVO> getContestProblemList(@NotNull @RequestParam("contestId") Long contestId) {
         return judgeService.getContestProblemList(contestId);
+    }
+
+    /**
+     * 根据提交id获取代码
+     *
+     * @param submitId 提交id
+     * @return 代码编辑DTO
+     * @author ThackerayEnoch
+     * @since 2026/2/5
+     **/
+    @GetMapping("/judge/code/{submitId}")
+    public ResultData<CodeEditDTO> getCodeBySubmitId(@PathVariable Long submitId) {
+        return judgeService.getCodeBySubmitId(submitId);
+    }
+
+    /**
+     * 获取用户在指定题目的最后一次提交代码
+     *
+     * @param pid 题目id
+     * @param cid 比赛id（可选，0表示非比赛题目）
+     * @return 代码编辑DTO
+     * @author ThackerayEnoch
+     * @since 2026/2/5
+     **/
+    @GetMapping("/judge/code/last")
+    @RequireProblemAccess(problemId = "#pid", contestId = "#cid")
+    public ResultData<CodeEditDTO> getLastSubmissionCode(
+            @NotNull @RequestParam("pid") Long pid,
+            @RequestParam(value = "cid", defaultValue = "0") Long cid) {
+        return judgeService.getLastSubmissionCode(pid, cid);
     }
 
 }

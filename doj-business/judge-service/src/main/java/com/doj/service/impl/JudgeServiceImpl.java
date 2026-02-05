@@ -16,6 +16,7 @@ import com.doj.enums.impl.ProblemEnum;
 import com.doj.exception.APIException;
 import com.doj.model.ResultData;
 import com.doj.pojo.domain.*;
+import com.doj.pojo.dto.CodeEditDTO;
 import com.doj.pojo.dto.ProblemStatisticsDTO;
 import com.doj.pojo.dto.RejudgeDTO;
 import com.doj.pojo.dto.SubmitJudgeDTO;
@@ -410,5 +411,74 @@ public class JudgeServiceImpl implements JudgeService {
     @Override
     public List<ContestProblemVO> getContestProblemList(Long contestId) {
         return contestProblemMapper.getContestProblem(contestId);
+    }
+    
+    @Override
+    public ResultData<CodeEditDTO> getCodeBySubmitId(Long submitId) {
+        // 获取提交记录
+        Judge judge = judgeEntityService.getById(submitId);
+        if (judge == null) {
+            return ResultData.fail(CommonStatusEnum.NOT_FOUND.getCode(), "提交记录不存在");
+        }
+        
+        // 获取当前用户ID
+        Long currentUserId = AuthUtils.getLoginUserId();
+        
+        // 验证权限：只能获取自己的代码或有管理员权限
+        if (!judge.getUId().equals(currentUserId)) {
+            // 检查是否有权限查看他人代码（例如管理员）
+            // 这里可以根据实际需求添加权限判断
+            // 如果代码是公开分享的，也可以查看
+            if (!Boolean.TRUE.equals(judge.getShare())) {
+                return ResultData.fail(CommonStatusEnum.ACCESS_DENIED.getCode(), "无权限查看该提交代码");
+            }
+        }
+        
+        // 构建返回对象
+        CodeEditDTO codeEditDTO = new CodeEditDTO()
+                .setSubmitId(judge.getSubmitId())
+                .setPid(judge.getPId())
+                .setLanguage(judge.getLanguage())
+                .setCode(judge.getCode())
+                .setStatus(judge.getStatus())
+                .setSubmitTime(DateUtil.format(judge.getCreateTime(), "yyyy-MM-dd HH:mm:ss"));
+        
+        return ResultData.ok(codeEditDTO);
+    }
+    
+    @Override
+    public ResultData<CodeEditDTO> getLastSubmissionCode(Long pid, Long cid) {
+        // 获取当前用户ID
+        Long currentUserId = AuthUtils.getLoginUserId();
+        
+        // 查询用户在该题目的最后一次提交
+        LambdaQueryWrapper<Judge> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Judge::getUId, currentUserId)
+                .eq(Judge::getPId, pid);
+        
+        // 如果指定了比赛ID，则只查询该比赛的提交
+        if (cid != null && cid > 0) {
+            queryWrapper.eq(Judge::getCid, cid);
+        }
+        
+        queryWrapper.orderByDesc(Judge::getCreateTime)
+                .last("LIMIT 1");
+        
+        Judge judge = judgeEntityService.getBaseMapper().selectOne(queryWrapper);
+        
+        if (judge == null) {
+            return ResultData.fail(CommonStatusEnum.NOT_FOUND.getCode(), "暂无提交记录");
+        }
+        
+        // 构建返回对象
+        CodeEditDTO codeEditDTO = new CodeEditDTO()
+                .setSubmitId(judge.getSubmitId())
+                .setPid(judge.getPId())
+                .setLanguage(judge.getLanguage())
+                .setCode(judge.getCode())
+                .setStatus(judge.getStatus())
+                .setSubmitTime(DateUtil.format(judge.getCreateTime(), "yyyy-MM-dd HH:mm:ss"));
+        
+        return ResultData.ok(codeEditDTO);
     }
 }

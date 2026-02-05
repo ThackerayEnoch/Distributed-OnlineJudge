@@ -413,6 +413,19 @@ public class JudgeServiceImpl implements JudgeService {
         return contestProblemMapper.getContestProblem(contestId);
     }
     
+    /**
+     * 将Judge对象转换为CodeEditDTO
+     */
+    private CodeEditDTO buildCodeEditDTO(Judge judge) {
+        return new CodeEditDTO()
+                .setSubmitId(judge.getSubmitId())
+                .setPid(judge.getPId())
+                .setLanguage(judge.getLanguage())
+                .setCode(judge.getCode())
+                .setStatus(judge.getStatus())
+                .setSubmitTime(DateUtil.format(judge.getCreateTime(), "yyyy-MM-dd HH:mm:ss"));
+    }
+    
     @Override
     public ResultData<CodeEditDTO> getCodeBySubmitId(Long submitId) {
         // 获取提交记录
@@ -424,26 +437,12 @@ public class JudgeServiceImpl implements JudgeService {
         // 获取当前用户ID
         Long currentUserId = AuthUtils.getLoginUserId();
         
-        // 验证权限：只能获取自己的代码或有管理员权限
-        if (!judge.getUId().equals(currentUserId)) {
-            // 检查是否有权限查看他人代码（例如管理员）
-            // 这里可以根据实际需求添加权限判断
-            // 如果代码是公开分享的，也可以查看
-            if (!Boolean.TRUE.equals(judge.getShare())) {
-                return ResultData.fail(CommonStatusEnum.ACCESS_DENIED.getCode(), "无权限查看该提交代码");
-            }
+        // 验证权限：只能获取自己的代码或公开分享的代码
+        if (!judge.getUId().equals(currentUserId) && !Boolean.TRUE.equals(judge.getShare())) {
+            return ResultData.fail(CommonStatusEnum.ACCESS_DENIED.getCode(), "无权限查看该提交代码");
         }
         
-        // 构建返回对象
-        CodeEditDTO codeEditDTO = new CodeEditDTO()
-                .setSubmitId(judge.getSubmitId())
-                .setPid(judge.getPId())
-                .setLanguage(judge.getLanguage())
-                .setCode(judge.getCode())
-                .setStatus(judge.getStatus())
-                .setSubmitTime(DateUtil.format(judge.getCreateTime(), "yyyy-MM-dd HH:mm:ss"));
-        
-        return ResultData.ok(codeEditDTO);
+        return ResultData.ok(buildCodeEditDTO(judge));
     }
     
     @Override
@@ -470,15 +469,6 @@ public class JudgeServiceImpl implements JudgeService {
             return ResultData.fail(CommonStatusEnum.NOT_FOUND.getCode(), "暂无提交记录");
         }
         
-        // 构建返回对象
-        CodeEditDTO codeEditDTO = new CodeEditDTO()
-                .setSubmitId(judge.getSubmitId())
-                .setPid(judge.getPId())
-                .setLanguage(judge.getLanguage())
-                .setCode(judge.getCode())
-                .setStatus(judge.getStatus())
-                .setSubmitTime(DateUtil.format(judge.getCreateTime(), "yyyy-MM-dd HH:mm:ss"));
-        
-        return ResultData.ok(codeEditDTO);
+        return ResultData.ok(buildCodeEditDTO(judge));
     }
 }

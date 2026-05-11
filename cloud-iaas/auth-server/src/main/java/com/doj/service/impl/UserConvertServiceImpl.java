@@ -10,6 +10,7 @@ import com.doj.model.SecurityUser;
 import com.doj.secondaryMapper.UsersMapper;
 import com.doj.service.UserConvertService;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -38,10 +39,14 @@ public class UserConvertServiceImpl implements UserConvertService {
                     .email(user.getEmail())
                     .isLoggedIn(false)
                     .status(false)
-                    .expireTime(Date.from(Instant.now().plus(4 * 365, ChronoUnit.DAYS)))
                     .createTime(new Date())
                     .updateTime(new Date())
                     .build();
+            if (ObjectUtils.isNotEmpty(user.getRegTime())) {
+                userInfo.setExpireTime(Date.from(user.getRegTime().toInstant().plus(4, ChronoUnit.YEARS)));
+            }else{
+                userInfo.setExpireTime(Date.from(Instant.now().plus(4, ChronoUnit.YEARS)));
+            }
             int result = userInfoMapper.insert(userInfo);
             if (result != 1) {
                 return null;

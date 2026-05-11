@@ -7,10 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -39,6 +36,10 @@ public class HustOJSessionAuthenticationProvider implements AuthenticationProvid
         if (user == null) {
             throw new AuthenticationCredentialsNotFoundException("无效会话ID,请重新登录");
         }
+        // 进行账户状态校验
+        AccountStatusUserDetailsChecker checker = new AccountStatusUserDetailsChecker();
+        checker.check(user);
+
         return new HustOJSessionAuthenticationToken(user, user.getAuthorities());
     }
 

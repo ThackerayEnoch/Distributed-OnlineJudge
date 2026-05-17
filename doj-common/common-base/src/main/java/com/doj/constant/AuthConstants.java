@@ -12,6 +12,8 @@ public interface AuthConstants {
      */
     String AUTHORIZATION = "Authorization";
 
+    String CAPTCHA_KEY = "captcha_key";
+
     /**
      * token值的前缀
      */

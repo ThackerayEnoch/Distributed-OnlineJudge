@@ -9,6 +9,7 @@ import com.doj.filter.LoginAuthenticationFilter;
 import com.doj.filter.TokenTranslationFilter;
 import com.doj.impl.UserDetailsServiceImpl;
 import com.doj.model.ResultData;
+import com.doj.service.LoginAttemptService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
@@ -48,6 +49,8 @@ public class AuthSecurityConfig {
 
     private final StringRedisTemplate stringRedisTemplate;
 
+    private final LoginAttemptService loginAttemptService;
+
     private final HustOJSessionAuthenticationProvider hustOJSessionAuthenticationProvider;
 
     @Bean
@@ -82,7 +85,7 @@ public class AuthSecurityConfig {
             AuthenticationManager authenticationManager,
             NormalAuthenticationSuccessHandler successHandler,
             NormalAuthenticationFailureHandler failureHandler) {
-        LoginAuthenticationFilter filter = new LoginAuthenticationFilter(authenticationManager);
+        LoginAuthenticationFilter filter = new LoginAuthenticationFilter(authenticationManager,loginAttemptService);
         filter.setAuthenticationSuccessHandler(successHandler);
         filter.setAuthenticationFailureHandler(failureHandler);
         return filter;

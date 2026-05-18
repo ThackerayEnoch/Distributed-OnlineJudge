@@ -7,6 +7,7 @@ import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.exception.AuthExceptionHandler;
 import com.doj.mapper.LoginLogMapper;
 import com.doj.model.ResultData;
+import com.doj.service.LoginAttemptService;
 import com.doj.util.NetworkUtil;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,6 +43,8 @@ public class NormalAuthenticationFailureHandler implements AuthenticationFailure
 
     private final LoginLogMapper loginLogMapper;
 
+    private final LoginAttemptService loginAttemptService;
+
     /**
      * 登录失败处理器
      */
@@ -72,7 +75,8 @@ public class NormalAuthenticationFailureHandler implements AuthenticationFailure
         } catch (IOException e) {
             log.error("解析用户名失败", e);
         }
-
+        // 记录失败次数
+        loginAttemptService.increaseFailCount(username);
         // 创建登录日志（注意此时用户ID应为null）
         LoginLog loginLog = LoginLog.builder()
                 .username(username)

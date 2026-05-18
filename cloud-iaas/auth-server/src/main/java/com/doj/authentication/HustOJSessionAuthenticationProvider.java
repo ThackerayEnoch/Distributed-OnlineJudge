@@ -1,6 +1,8 @@
 package com.doj.authentication;
 
 import com.doj.model.SecurityUser;
+import com.doj.service.LoginIpService;
+import com.doj.service.UserIpLoginPolicyChecker;
 import com.doj.strategy.LegacySessionStrategy;
 import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
@@ -10,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
 /**
@@ -39,7 +42,6 @@ public class HustOJSessionAuthenticationProvider implements AuthenticationProvid
         // 进行账户状态校验
         AccountStatusUserDetailsChecker checker = new AccountStatusUserDetailsChecker();
         checker.check(user);
-
         return new HustOJSessionAuthenticationToken(user, user.getAuthorities());
     }
 

@@ -2,18 +2,16 @@ package com.doj.filter;
 
 import com.doj.authentication.HustOJSessionAuthenticationToken;
 import com.doj.constant.AuthConstants;
-import com.doj.service.LoginAttemptService;
+import com.doj.entity.CaptchaParam;
+import com.doj.factory.CaptchaContext;
 import com.doj.util.CookieUtil;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.AbstractAuthenticationProcessingFilter;
-
-import java.io.IOException;
+import org.springframework.util.StringUtils;
 
 /**
  * @author ThackerayEnoch
@@ -22,12 +20,11 @@ import java.io.IOException;
 
 public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingFilter {
 
+    private final CaptchaContext captchaContext;
 
-    private final LoginAttemptService loginAttemptService;
-
-    public LoginAuthenticationFilter(AuthenticationManager authenticationManager, LoginAttemptService loginAttemptService) {
+    public LoginAuthenticationFilter(AuthenticationManager authenticationManager, CaptchaContext captchaContext) {
         super(AuthConstants.LOGIN_URL);
-        this.loginAttemptService = loginAttemptService;
+        this.captchaContext = captchaContext;
         setAuthenticationManager(authenticationManager);
     }
 
@@ -41,14 +38,33 @@ public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingF
         Authentication authRequest;
         switch (loginType) {
             case AuthConstants.MEMBER_LOGIN -> {
-                String username = request.getParameter("username").toLowerCase().trim();
-                String password = request.getParameter("password").trim();
+                String rawUsername = request.getParameter("username");
+                String rawPassword = request.getParameter("password");
+                // 格式检查
+                validateUsernameAndPassword(rawUsername, rawPassword);
+                String username = rawUsername.toLowerCase().trim();
+                String password = rawPassword.trim();
+
                 // 进行验证码校验（如果需要）
-                this.validateCaptchaIfRequired(request, username);
+                CaptchaParam param = CaptchaParam.builder()
+                        .username(username)
+                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN).trim())
+                        .build();
+                captchaContext.validate(AuthConstants.MEMBER_LOGIN, param);
                 authRequest = new UsernamePasswordAuthenticationToken(username, password);
             }
             case AuthConstants.HUSTOJ_LOGIN -> {
-                String sessionId = CookieUtil.getCookieItem(request, AuthConstants.HUSTOJ_SESSION_ID);
+                String rawSessionId = CookieUtil.getCookieItem(request, AuthConstants.HUSTOJ_SESSION_ID);
+                // 1. Session ID 格式校验
+                validateSessionId(rawSessionId);
+                String sessionId = rawSessionId.trim();
+
+                // 进行验证码校验（如果需要）
+                CaptchaParam param = CaptchaParam.builder()
+                        .sessionId(sessionId)
+                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN).trim())
+                        .build();
+                captchaContext.validate(AuthConstants.HUSTOJ_LOGIN, param);
                 authRequest = new HustOJSessionAuthenticationToken(sessionId);
             }
             default -> throw new ProviderNotFoundException("不支持的登录类型: " + loginType);
@@ -56,35 +72,57 @@ public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingF
         return this.getAuthenticationManager().authenticate(authRequest);
     }
 
-    private void validateCaptchaIfRequired(HttpServletRequest request, String username) {
-
-        if (ObjectUtils.isEmpty(username)) {
-            throw new BadCredentialsException("用户名不能为空");
+    /**
+     * 校验用户名和密码的合法性
+     */
+    private void validateUsernameAndPassword(String username, String password) {
+        // 1. 非空检查 (使用 org.springframework.util.StringUtils)
+        if (!StringUtils.hasText(username)) {
+            throw new AuthenticationServiceException("用户名不能为空!");
+        }
+        if (!StringUtils.hasText(password)) {
+            throw new AuthenticationServiceException("密码不能为空!");
         }
 
-        // 1. 检查是否达到需要验证码的阈值
-        if (!loginAttemptService.isCaptchaRequired(username)) {
-            return; // 失败次数少于2次，直接放行
+        // 2. 长度检查
+        String trimmedUsername = username.trim();
+        String trimmedPassword = password.trim();
+
+        if (trimmedUsername.length() < 4 || trimmedUsername.length() > 20) {
+            throw new AuthenticationServiceException("用户名长度必须在 4 到 20 位之间!");
+        }
+        if (trimmedPassword.length() < 6 || trimmedPassword.length() > 32) {
+            throw new AuthenticationServiceException("密码长度必须在 6 到 32 位之间!");
         }
 
-        // 2. 提取用户输入的验证码和服务器保存的验证码
-        String captchaReceived = CookieUtil.getCookieItem(request, AuthConstants.CAPTCHA_KEY);
-
-        if (ObjectUtils.isEmpty(captchaReceived)) {
-            throw new BadCredentialsException("验证码不能为空");
+        // 3. 可选：正则检查（比如限制只能输入字母数字）
+        if (!trimmedUsername.matches("^[a-zA-Z0-9_]+$")) {
+            throw new AuthenticationServiceException("用户名只能包含字母、数字和下划线!");
+        }
+    }
+    /**
+     * 校验 HUSTOJ Session ID 的合法性
+     */
+    private void validateSessionId(String sessionId) {
+        // 1. 非空校验
+        if (!StringUtils.hasText(sessionId)) {
+            throw new AuthenticationCredentialsNotFoundException("无效会话ID,请重新登录旧OJ");
         }
 
-        String captchaExpected = loginAttemptService.getCaptchaKey(username);
+        String trimmedSession = sessionId.trim();
 
-        // 3. 无论校验成功或失败，先销毁当前的验证码，防止被爆破工具复用
-        if (captchaExpected != null) {
-            loginAttemptService.removeCaptchaKey(username);
+        // 2. 长度校验
+        // 传统的 PHP PHPSESSID 长度通常是 26位 或 32位（根据标准算法可能在 26-40 位之间）
+        // 如果用户传了一个几百位超长字符串，直接拦截，防止 SQL 注入、内存溢出或拒绝服务攻击（DoS）
+        if (trimmedSession.length() < 20 || trimmedSession.length() > 50) {
+            throw new AuthenticationServiceException("无效的 HUSTOJ 会话凭证格式(长度异常)!");
         }
 
-        // 4. 执行比对
-        if (ObjectUtils.isEmpty(captchaReceived) || !captchaReceived.equalsIgnoreCase(captchaExpected)) {
-            // 抛出 Spring Security 标准的认证异常
-            throw new InsufficientAuthenticationException("验证码错误或已过期");
+        // 3. 正则特征校验（可选但强烈推荐）
+        // HUSTOJ 基于 PHP，其 Session ID 默认由 0-9, a-z, A-Z, 以及 "," 或 "-" 组成
+        // 确保里面没有特殊攻击字符（如单引号、分号、<script>等）
+        if (!trimmedSession.matches("^[a-zA-Z0-9,-]+$")) {
+            throw new AuthenticationServiceException("无效的 HUSTOJ 会话凭证格式(包含非法字符)!");
         }
     }
 }

@@ -5,11 +5,12 @@ import com.doj.authentication.NormalAuthenticationFailureHandler;
 import com.doj.authentication.NormalAuthenticationSuccessHandler;
 import com.doj.constant.AuthConstants;
 import com.doj.constant.HttpConstants;
+import com.doj.factory.CaptchaContext;
+import com.doj.filter.IpLoginRateLimitFilter;
 import com.doj.filter.LoginAuthenticationFilter;
 import com.doj.filter.TokenTranslationFilter;
 import com.doj.impl.UserDetailsServiceImpl;
 import com.doj.model.ResultData;
-import com.doj.service.LoginAttemptService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
@@ -49,14 +50,15 @@ public class AuthSecurityConfig {
 
     private final StringRedisTemplate stringRedisTemplate;
 
-    private final LoginAttemptService loginAttemptService;
+    private final CaptchaContext captchaContext;
 
     private final HustOJSessionAuthenticationProvider hustOJSessionAuthenticationProvider;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    LoginAuthenticationFilter loginAuthenticationFilter,
-                                                   TokenTranslationFilter tokenTranslationFilter,AuthenticationManager authManager) throws Exception {
+                                                   IpLoginRateLimitFilter ipLoginRateLimitFilter,
+                                                   TokenTranslationFilter tokenTranslationFilter, AuthenticationManager authManager) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(AbstractHttpConfigurer::disable)
@@ -68,6 +70,7 @@ public class AuthSecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .authenticationManager(authManager)
+                .addFilterBefore(ipLoginRateLimitFilter, loginAuthenticationFilter.getClass())
                 .addFilterAt(loginAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 添加 token 解析过滤器，将 token 转换为 security 能认证的用户信息
                 .addFilterBefore(tokenTranslationFilter, UsernamePasswordAuthenticationFilter.class)
@@ -85,7 +88,7 @@ public class AuthSecurityConfig {
             AuthenticationManager authenticationManager,
             NormalAuthenticationSuccessHandler successHandler,
             NormalAuthenticationFailureHandler failureHandler) {
-        LoginAuthenticationFilter filter = new LoginAuthenticationFilter(authenticationManager,loginAttemptService);
+        LoginAuthenticationFilter filter = new LoginAuthenticationFilter(authenticationManager, captchaContext);
         filter.setAuthenticationSuccessHandler(successHandler);
         filter.setAuthenticationFailureHandler(failureHandler);
         return filter;

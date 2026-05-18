@@ -12,7 +12,7 @@ public interface AuthConstants {
      */
     String AUTHORIZATION = "Authorization";
 
-    String CAPTCHA_KEY = "captcha_key";
+    String CAPTCHA_TOKEN = "captchaToken";
 
     /**
      * token值的前缀

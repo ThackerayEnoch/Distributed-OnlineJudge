@@ -7,10 +7,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
  * 验证码登录尝试服务实现类
+ *
  * @author ThackerayEnoch
  * @since 2026/5/17 23:13
  */
@@ -19,11 +21,16 @@ import java.util.concurrent.TimeUnit;
 public class LoginAttemptServiceImpl implements LoginAttemptService {
 
     private final StringRedisTemplate redisTemplate;
-    private final CaptchaService captchaService;
 
     private static final String FAIL_COUNT_PREFIX = "login_fail_count:";
-    private static final String LOGIN_CAPTCHA_PREFIX = "login_captcha:";
+    private static final String IP_ATTEMPT_COUNT_PREFIX = "ip_attempt_count:";
     private static final int MAX_ATTEMPTS_WITHOUT_CAPTCHA = 2; // 超过这个次数就需要验证码
+    private static final String IP_MINUTE_SPEED_PREFIX = "ip_login_speed:";
+    private static final int MAX_REQUESTS_PER_MINUTE = 10;
+    private static final Set<String> STATIC_IP_BLACKLIST = Set.of(
+            "127.0.0.1",
+            "0:0:0:0:0:0:0:1" // IPv6 的本地环回地址
+    );
 
     // 判断是否需要验证码
     public boolean isCaptchaRequired(String username) {
@@ -46,24 +53,27 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
     }
 
     @Override
-    public String getCaptchaKey(String username) {
-        String captchaKey = LOGIN_CAPTCHA_PREFIX + username;
-        // 1. 先检查 Redis 中是否已经存在该用户的验证码 Key
-        String existingValue = redisTemplate.opsForValue().get(captchaKey);
-        if (existingValue != null) {
-            // 如果已经存在，直接返回旧的 Key（避免重复生成导致前端图片频繁刷新或前一次的验证码失效）
-            return existingValue;
+    public boolean isIpBlockedFromLogin(String ip) {
+        if (ip == null || ip.isBlank()) {
+            return false;
         }
-        // 2. 如果不存在，再创建新的验证码逻辑
-        // 提示：这里生成的 newCaptchaKey 通常作为存验证码真实答案的 Redis Key，或者直接就是验证码的临时标识
-        String newCaptchaValue = captchaService.generateCaptchaKey();
-        // 3. 存入 Redis，设置 5 分钟过期时间
-        redisTemplate.opsForValue().set(captchaKey, newCaptchaValue, 5, TimeUnit.MINUTES);
-        return newCaptchaValue;
-    }
-
-    @Override
-    public void removeCaptchaKey(String username) {
-        redisTemplate.delete(LOGIN_CAPTCHA_PREFIX + username);
+        // 1. 静态黑名单直接拒绝
+        if (STATIC_IP_BLACKLIST.contains(ip.trim())) {
+            return true;
+        }
+        // 2. 检查一分钟内的登录请求总次数（防止高频爆破）
+        String speedKey = IP_MINUTE_SPEED_PREFIX + ip;
+        String currentCountStr = redisTemplate.opsForValue().get(speedKey);
+        if (currentCountStr != null && Integer.parseInt(currentCountStr) >= MAX_REQUESTS_PER_MINUTE) {
+            // 超过一分钟 10 次，直接熔断拒绝
+            return true;
+        }
+        // 3. 关键点：只要他没被封，本次请求进来了，就立刻让计数器加 1
+        Long increment = redisTemplate.opsForValue().increment(speedKey);
+        if (increment != null && increment == 1) {
+            // 如果是这一分钟内的第一次请求，设置 60 秒的过期时间，到期自动重置
+            redisTemplate.expire(speedKey, 60, TimeUnit.SECONDS);
+        }
+        return false;
     }
 }

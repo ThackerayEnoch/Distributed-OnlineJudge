@@ -47,9 +47,9 @@ public class HustCaptchaStrategy implements CaptchaStrategy {
             return; // 失败次数少于2次，直接放行
         }
         if (ObjectUtils.isEmpty(param.getCaptchaToken())) {
-            throw new BadCredentialsException("验证码Token不能为空");
+            throw new InsufficientAuthenticationException("验证码Token不能为空");
         }
-        boolean valid = ((SecondaryVerificationApplication) application).secondaryVerification(param.getCaptchaToken());
+        boolean valid = ((SecondaryVerificationApplication) application).secondaryVerification(param.getCaptchaToken().trim());
         if (!valid) {
             throw new InsufficientAuthenticationException("验证码错误或已过期");
         }

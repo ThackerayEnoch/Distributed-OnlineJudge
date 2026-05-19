@@ -1,9 +1,8 @@
 package com.doj.service.impl;
 
-import com.doj.service.CaptchaService;
 import com.doj.service.LoginAttemptService;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +22,6 @@ public class LoginAttemptServiceImpl implements LoginAttemptService {
     private final StringRedisTemplate redisTemplate;
 
     private static final String FAIL_COUNT_PREFIX = "login_fail_count:";
-    private static final String IP_ATTEMPT_COUNT_PREFIX = "ip_attempt_count:";
     private static final int MAX_ATTEMPTS_WITHOUT_CAPTCHA = 2; // 超过这个次数就需要验证码
     private static final String IP_MINUTE_SPEED_PREFIX = "ip_login_speed:";
     private static final int MAX_REQUESTS_PER_MINUTE = 10;

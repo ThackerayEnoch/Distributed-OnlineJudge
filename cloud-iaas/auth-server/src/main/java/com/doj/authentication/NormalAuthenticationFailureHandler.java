@@ -18,6 +18,7 @@ import lombok.AllArgsConstructor;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -62,12 +63,12 @@ public class NormalAuthenticationFailureHandler implements AuthenticationFailure
         try {
             // 处理表单格式请求
             if (request.getContentType() != null &&
-                request.getContentType().contains(MediaType.APPLICATION_FORM_URLENCODED_VALUE)) {
+                    request.getContentType().contains(MediaType.APPLICATION_FORM_URLENCODED_VALUE)) {
                 username = request.getParameter("username");
             }
             // 处理JSON格式请求
             else if (request.getContentType() != null &&
-                     request.getContentType().contains(MediaType.APPLICATION_JSON_VALUE)) {
+                    request.getContentType().contains(MediaType.APPLICATION_JSON_VALUE)) {
                 String requestBody = request.getReader().lines().collect(Collectors.joining());
                 JsonNode jsonNode = new ObjectMapper().readTree(requestBody);
                 username = jsonNode.path("username").asText();
@@ -76,7 +77,9 @@ public class NormalAuthenticationFailureHandler implements AuthenticationFailure
             log.error("解析用户名失败", e);
         }
         // 记录失败次数
-        loginAttemptService.increaseFailCount(username);
+        if (ObjectUtils.isNotEmpty(username)) {
+            loginAttemptService.increaseFailCount(username);
+        }
         // 创建登录日志（注意此时用户ID应为null）
         LoginLog loginLog = LoginLog.builder()
                 .username(username)

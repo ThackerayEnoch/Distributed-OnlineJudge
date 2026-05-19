@@ -67,10 +67,11 @@ public class AuthSecurityConfig {
                 )
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/metrics/system").permitAll() // 放行监控接口
+                        .requestMatchers("/captcha/**").permitAll() // 放行验证码校验接口
                         .anyRequest().authenticated()
                 )
                 .authenticationManager(authManager)
-                .addFilterBefore(ipLoginRateLimitFilter, loginAuthenticationFilter.getClass())
+                .addFilterBefore(ipLoginRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAt(loginAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 // 添加 token 解析过滤器，将 token 转换为 security 能认证的用户信息
                 .addFilterBefore(tokenTranslationFilter, UsernamePasswordAuthenticationFilter.class)

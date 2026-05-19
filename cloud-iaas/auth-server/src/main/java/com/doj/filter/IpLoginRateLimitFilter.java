@@ -34,7 +34,7 @@ public class IpLoginRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         // 只拦截登录请求（根据你的实际登录接口调整路径）
-        if (AuthConstants.LOGIN_URL.equals(request.getRequestURI()) && "POST".equalsIgnoreCase(request.getMethod())) {
+        if ("/api/a/doLogin".equals(request.getRequestURI()) && "POST".equalsIgnoreCase(request.getMethod())) {
             String ip = request.getRemoteAddr();
 
             // 1. 判断该 IP 是否已经超限需要被封禁/阻断

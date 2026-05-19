@@ -48,7 +48,7 @@ public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingF
                 // 进行验证码校验（如果需要）
                 CaptchaParam param = CaptchaParam.builder()
                         .username(username)
-                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN).trim())
+                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN))
                         .build();
                 captchaContext.validate(AuthConstants.MEMBER_LOGIN, param);
                 authRequest = new UsernamePasswordAuthenticationToken(username, password);
@@ -62,12 +62,12 @@ public class LoginAuthenticationFilter extends AbstractAuthenticationProcessingF
                 // 进行验证码校验（如果需要）
                 CaptchaParam param = CaptchaParam.builder()
                         .sessionId(sessionId)
-                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN).trim())
+                        .captchaToken(request.getParameter(AuthConstants.CAPTCHA_TOKEN))
                         .build();
                 captchaContext.validate(AuthConstants.HUSTOJ_LOGIN, param);
                 authRequest = new HustOJSessionAuthenticationToken(sessionId);
             }
-            default -> throw new ProviderNotFoundException("不支持的登录类型: " + loginType);
+            default -> throw new BadCredentialsException("不支持的登录类型: " + loginType);
         }
         return this.getAuthenticationManager().authenticate(authRequest);
     }

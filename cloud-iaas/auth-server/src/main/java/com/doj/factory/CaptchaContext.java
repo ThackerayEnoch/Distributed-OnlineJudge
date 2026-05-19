@@ -2,6 +2,7 @@ package com.doj.factory;
 
 import com.doj.entity.CaptchaParam;
 import com.doj.strategy.CaptchaStrategy;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

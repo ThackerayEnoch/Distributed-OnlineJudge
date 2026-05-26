@@ -127,31 +127,12 @@ public class LoginIpServiceImpl implements LoginIpService {
                     .ip(NetworkUtil.getClientIp(request))
                     .loginStatus(false)
                     .failureReason(failureReason)
-                    .userAgent(buildUserAgentWithIp(request))
+                    .userAgent(request.getHeader(HttpHeaders.USER_AGENT))
                     .loginTime(new Date())
                     .build();
             loginLogMapper.insert(loginLog);
         } catch (Exception e) {
             log.error("记录失败登录日志异常", e);
         }
-    }
-
-    public String buildUserAgentWithIp(HttpServletRequest request) {
-        String ua = request.getHeader(HttpHeaders.USER_AGENT);
-        if (ua == null) ua = "";
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("User-Agent: ").append(ua);
-
-        for (String header : IP_HEADERS) {
-            String val = request.getHeader(header);
-            if (val == null || val.isEmpty()) {
-                val = "-";
-            }
-            sb.append(" | ").append(header).append(": ").append(val);
-        }
-
-        sb.append(" | remoteAddr: ").append(request.getRemoteAddr() == null ? "-" : request.getRemoteAddr());
-        return sb.toString();
     }
 }

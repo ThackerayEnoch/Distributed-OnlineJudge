@@ -76,7 +76,7 @@ public class NormalAuthenticationSuccessHandler implements AuthenticationSuccess
                 .ip(NetworkUtil.getClientIp(request))
                 .loginStatus(true)
                 .failureReason(null)
-                .userAgent(loginIpService.buildUserAgentWithIp(request))
+                .userAgent(request.getHeader(HttpHeaders.USER_AGENT))
                 .loginTime(new Date())
                 .build();
         loginLogMapper.insert(loginLog);

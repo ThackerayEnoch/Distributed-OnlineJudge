@@ -6,6 +6,7 @@ import com.doj.constant.HttpConstants;
 import com.doj.enums.impl.CommonStatusEnum;
 import com.doj.model.ResultData;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,7 @@ import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.core.io.buffer.DataBuffer;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.http.HttpCookie;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
@@ -25,6 +27,7 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import java.util.Date;
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -41,6 +44,16 @@ public class AuthFilter implements GlobalFilter, Ordered {
     private final WhiteUrlsConfig whiteUrlsConfig;
 
     private final StringRedisTemplate stringRedisTemplate;
+
+    private static final DefaultRedisScript<Long> RENEW_TTL_SCRIPT = new DefaultRedisScript<>(
+            "if redis.call('EXISTS', KEYS[1]) == 0 then return 0; end;" +
+                    "local userToken = redis.call('GET', KEYS[2]);" +
+                    "if (not userToken) or (userToken ~= ARGV[2]) then return 0; end;" +
+                    "redis.call('EXPIRE', KEYS[1], ARGV[1]);" +
+                    "redis.call('EXPIRE', KEYS[2], ARGV[1]);" +
+                    "return 1;",
+            Long.class
+    );
 
     /**
      * 校验token
@@ -76,13 +89,14 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
         // 判断是否有值
         if (StringUtils.hasText(tokenValue)) {
+            String tokenKey = AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue;
             // 判断 token 值是否在 Redis 中存在
-            if (stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue)) {
+            if (stringRedisTemplate.hasKey(tokenKey)) {
                 // 获取token的剩余有效时间
-                Long expire = stringRedisTemplate.getExpire(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue);
-                if(ObjectUtils.isNotEmpty(expire) && expire < AuthConstants.TOKEN_EXPIRE_THRESHOLD_TIME) {
-                    // 如果剩余有效时间小于规定的时间，重新设置token的有效时间
-                    stringRedisTemplate.expire(AuthConstants.LOGIN_TOKEN_PREFIX + tokenValue, AuthConstants.TOKEN_TIME, TimeUnit.SECONDS);
+                Long expire = stringRedisTemplate.getExpire(tokenKey);
+                if (ObjectUtils.isNotEmpty(expire) && expire < AuthConstants.TOKEN_EXPIRE_THRESHOLD_TIME) {
+                    // 如果剩余有效时间小于规定的时间，重新设置token与用户映射的有效时间
+                    renewTokenTtl(tokenKey, tokenValue);
                 }
                 // 身份验证通过，放行
                 return chain.filter(exchange);
@@ -111,6 +125,36 @@ public class AuthFilter implements GlobalFilter, Ordered {
         }
         DataBuffer dataBuffer = response.bufferFactory().wrap(bytes);
         return response.writeWith(Mono.just(dataBuffer));
+    }
+
+    private void renewTokenTtl(String tokenKey, String tokenValue) {
+        String userJsonStr = stringRedisTemplate.opsForValue().get(tokenKey);
+        if (!StringUtils.hasText(userJsonStr)) {
+            return;
+        }
+
+        Long uid = null;
+        try {
+            JsonNode node = new ObjectMapper().readTree(userJsonStr);
+            JsonNode uidNode = node.get("uid");
+            if (uidNode != null && uidNode.isNumber()) {
+                uid = uidNode.asLong();
+            }
+        } catch (Exception e) {
+            log.warn("续签token解析失败: tokenKey={}, err={}", tokenKey, e.getMessage());
+        }
+
+        if (uid == null) {
+            return;
+        }
+
+        String userKey = AuthConstants.LOGIN_USER_PREFIX + uid;
+        stringRedisTemplate.execute(
+                RENEW_TTL_SCRIPT,
+                Arrays.asList(tokenKey, userKey),
+                String.valueOf(AuthConstants.TOKEN_TIME),
+                tokenValue
+        );
     }
 
     @Override

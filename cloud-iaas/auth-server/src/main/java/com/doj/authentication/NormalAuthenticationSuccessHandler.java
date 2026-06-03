@@ -10,6 +10,7 @@ import com.doj.mapper.LoginLogMapper;
 import com.doj.model.ResultData;
 import com.doj.service.LoginAttemptService;
 import com.doj.service.LoginIpService;
+import com.doj.service.TokenService;
 import com.doj.service.UserIpLoginPolicyChecker;
 import com.doj.util.NetworkUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,7 +44,7 @@ import java.util.UUID;
 public class NormalAuthenticationSuccessHandler implements AuthenticationSuccessHandler {
     private final LoginAttemptService loginAttemptService;
     private final LoginIpService loginIpService;
-    private final StringRedisTemplate stringRedisTemplate;
+    private final TokenService tokenService;
     private final LoginLogMapper loginLogMapper;
 
     /**
@@ -65,11 +66,13 @@ public class NormalAuthenticationSuccessHandler implements AuthenticationSuccess
         JSONObject principalJson = (JSONObject) JSON.toJSON(principal);
         principalJson.remove("authorities");
         principalJson.remove("password");
+        principalJson.put("ip", NetworkUtil.getClientIp(request));
         String userJsonStr = principalJson.toJSONString();
-        stringRedisTemplate.opsForValue().set(AuthConstants.LOGIN_TOKEN_PREFIX + token, userJsonStr, Duration.ofSeconds(AuthConstants.TOKEN_TIME));
+        // 写入Redis
+        tokenService.addTokenForSingleLogin((Long) principalJson.get("uid"), token, userJsonStr);
         // 清除登录尝试计数
         loginAttemptService.clearFailCount((String) principalJson.get("username"));
-        // 写入日志
+        // 写入日志 可抽离进行异步记录加快登录速度
         LoginLog loginLog = LoginLog.builder()
                 .userId((Long) principalJson.get("uid"))
                 .username((String) principalJson.get("username"))

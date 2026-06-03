@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * @description:
@@ -59,6 +60,7 @@ public class AdminLoginLogServiceImpl implements AdminLoginLogService {
 
         List<LoginLog> logs = loginLogMapper.selectList(listWrapper);
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        sdf.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
         List<AdminLoginLogVO> voList = logs.stream().map(log -> AdminLoginLogVO.builder()
                 .id(log.getId())
                 .userId(log.getUserId())

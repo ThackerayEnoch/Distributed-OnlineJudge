@@ -44,7 +44,7 @@ public class Ip2RegionService {
             InputStream inputStream = resource.getInputStream();
 
             // 将 InputStream 保存到临时文件
-            Path tempFile = Files.createTempFile("ip2region", ".xdb");
+            Path tempFile = Files.createTempFile("ip2regionv4", ".xdb");
             try (OutputStream out = new FileOutputStream(tempFile.toFile())) {
                 byte[] buffer = new byte[1024];
                 int bytesRead;
@@ -74,7 +74,7 @@ public class Ip2RegionService {
             InputStream inputStream = resource.getInputStream();
 
             // 将 InputStream 保存到临时文件
-            Path tempFile = Files.createTempFile("ip2region", ".xdb");
+            Path tempFile = Files.createTempFile("ip2regionv6", ".xdb");
             try (OutputStream out = new FileOutputStream(tempFile.toFile())) {
                 byte[] buffer = new byte[1024];
                 int bytesRead;

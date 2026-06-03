@@ -11,6 +11,7 @@ import com.doj.filter.LoginAuthenticationFilter;
 import com.doj.filter.TokenTranslationFilter;
 import com.doj.impl.UserDetailsServiceImpl;
 import com.doj.model.ResultData;
+import com.doj.service.TokenService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
@@ -48,8 +49,7 @@ public class AuthSecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
 
-    private final StringRedisTemplate stringRedisTemplate;
-
+    private final TokenService tokenService;
     private final CaptchaContext captchaContext;
 
     private final HustOJSessionAuthenticationProvider hustOJSessionAuthenticationProvider;
@@ -77,7 +77,7 @@ public class AuthSecurityConfig {
                 .addFilterBefore(tokenTranslationFilter, UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout
                         .logoutUrl(AuthConstants.LOGOUT_URL)
-                        .logoutSuccessHandler(logoutSuccessHandler())
+                        .logoutSuccessHandler(logoutSuccessHandler(tokenService))
                         .permitAll()
                 ).userDetailsService(userDetailsService);
 
@@ -110,11 +110,10 @@ public class AuthSecurityConfig {
      * 登出成功处理器
      */
     @Bean
-    public LogoutSuccessHandler logoutSuccessHandler() {
+    public LogoutSuccessHandler logoutSuccessHandler(TokenService tokenService) {
         return (request, response, authentication) -> {
             response.setContentType(HttpConstants.APPLICATION_JSON);
             response.setCharacterEncoding(HttpConstants.UTF_8);
-
             // 从 Cookie 中获取 token（假设 Cookie 名称为 "token"）
             String token = null;
             Cookie[] cookies = request.getCookies();
@@ -132,7 +131,8 @@ public class AuthSecurityConfig {
                     }
                 }
             }
-            stringRedisTemplate.delete(AuthConstants.LOGIN_TOKEN_PREFIX + token);
+            // 安全删除token
+            tokenService.deleteToken(token);
             ResultData<?> result = ResultData.ok("登出成功");
             ObjectMapper objectMapper = new ObjectMapper();
             String s = objectMapper.writeValueAsString(result);

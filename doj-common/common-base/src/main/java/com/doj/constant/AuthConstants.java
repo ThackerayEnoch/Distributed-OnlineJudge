@@ -23,7 +23,7 @@ public interface AuthConstants {
      * token值存放在redis中的前缀
      */
     String LOGIN_TOKEN_PREFIX = "login_token:";
-
+    String LOGIN_USER_PREFIX = "login_user:";
 
     /**
      * 登录URL

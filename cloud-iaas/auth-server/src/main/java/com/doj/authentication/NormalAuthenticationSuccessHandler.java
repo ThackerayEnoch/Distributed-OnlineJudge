@@ -30,8 +30,10 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.Date;
+import java.util.TimeZone;
 import java.util.UUID;
 
 /**
@@ -67,6 +69,9 @@ public class NormalAuthenticationSuccessHandler implements AuthenticationSuccess
         principalJson.remove("authorities");
         principalJson.remove("password");
         principalJson.put("ip", NetworkUtil.getClientIp(request));
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+        sdf.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
+        principalJson.put("loginTime",sdf.format(new Date()));
         String userJsonStr = principalJson.toJSONString();
         // 写入Redis
         tokenService.addTokenForSingleLogin((Long) principalJson.get("uid"), token, userJsonStr);

@@ -14,6 +14,7 @@ import com.doj.service.UserConvertService;
 import com.doj.strategy.LegacySessionStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -60,7 +61,7 @@ public class HustOJSessionStrategy implements LegacySessionStrategy {
         } catch (Exception e) {
             // Log error (consider using a logging framework like SLF4J)
             log.atError().log("Failed to read session file: {}, error: {}", sessionFilePath, e.getMessage());
-            throw new InternalAuthenticationServiceException("Failed to read session file", e);
+            throw new AuthenticationCredentialsNotFoundException("Failed to read session file", e);
         }
     }
 

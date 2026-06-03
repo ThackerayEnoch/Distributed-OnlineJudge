@@ -43,12 +43,11 @@ public class AdminLoginLogServiceImpl implements AdminLoginLogService {
         String searchContent = dto.getSearchContent();
         Integer status = dto.getStatus();
 
+        long offset = cursor == null || cursor < 0 ? 0L : cursor;
+
         LambdaQueryWrapper<LoginLog> listWrapper = new LambdaQueryWrapper<>();
         if (status != null && status >= 0) {
             listWrapper.eq(LoginLog::getLoginStatus, status);
-        }
-        if (cursor != null && cursor > 0) {
-            listWrapper.lt(LoginLog::getId, cursor);
         }
         if (StringUtils.hasText(searchContent)) {
             listWrapper.and(w -> w.like(LoginLog::getUsername, searchContent)
@@ -56,7 +55,7 @@ public class AdminLoginLogServiceImpl implements AdminLoginLogService {
                     .or().like(LoginLog::getFailureReason, searchContent));
         }
         listWrapper.orderByDesc(LoginLog::getId)
-                .last("limit " + size);
+                .last("limit " + size + " offset " + offset);
 
         List<LoginLog> logs = loginLogMapper.selectList(listWrapper);
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
@@ -72,7 +71,7 @@ public class AdminLoginLogServiceImpl implements AdminLoginLogService {
                 .device(parseDevice(log.getUserAgent()))
                 .build()).toList();
 
-        Long nextCursor = voList.isEmpty() ? (cursor == null ? 0L : cursor) : logs.get(logs.size() - 1).getId();
+        Long nextCursor = offset + logs.size();
         boolean hasMore = logs.size() == size.intValue();
 
         LambdaQueryWrapper<LoginLog> countWrapper = new LambdaQueryWrapper<>();
@@ -86,14 +85,12 @@ public class AdminLoginLogServiceImpl implements AdminLoginLogService {
         }
         Long total = loginLogMapper.selectCount(countWrapper);
 
-        AdminLoginLogResultVO result = AdminLoginLogResultVO.builder()
+        return AdminLoginLogResultVO.builder()
                 .list(voList)
                 .nextCursor(nextCursor)
                 .hasMore(hasMore)
                 .total(total)
                 .build();
-
-        return result;
     }
 
     @Override

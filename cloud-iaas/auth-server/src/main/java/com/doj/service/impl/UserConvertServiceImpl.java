@@ -14,6 +14,8 @@ import org.apache.commons.lang3.ObjectUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.HashSet;
@@ -42,10 +44,18 @@ public class UserConvertServiceImpl implements UserConvertService {
                     .createTime(new Date())
                     .updateTime(new Date())
                     .build();
+            ZoneId zoneId = ZoneId.systemDefault();
             if (ObjectUtils.isNotEmpty(user.getRegTime())) {
-                userInfo.setExpireTime(Date.from(user.getRegTime().toInstant().plus(4, ChronoUnit.YEARS)));
-            }else{
-                userInfo.setExpireTime(Date.from(Instant.now().plus(4, ChronoUnit.YEARS)));
+                Date expireTime = Date.from(user.getRegTime().toInstant()
+                        .atZone(zoneId)
+                        .plusYears(4)
+                        .toInstant());
+                userInfo.setExpireTime(expireTime);
+            } else {
+                Date expireTime = Date.from(ZonedDateTime.now(zoneId)
+                        .plusYears(4)
+                        .toInstant());
+                userInfo.setExpireTime(expireTime);
             }
             int result = userInfoMapper.insert(userInfo);
             if (result != 1) {

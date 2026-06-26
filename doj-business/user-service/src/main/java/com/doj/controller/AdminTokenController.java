@@ -1,9 +1,7 @@
 package com.doj.controller;
 
-import com.doj.pojo.dto.LoginLogQueryDTO;
 import com.doj.pojo.dto.OnlineUserDTO;
 import com.doj.pojo.vo.AdminTokenListVO;
-import com.doj.pojo.vo.AdminTokenVO;
 import com.doj.service.AdminTokenService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

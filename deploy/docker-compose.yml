@@ -61,7 +61,7 @@ services:
 
   # 业务服务示例：添加了 labels 和 pull_policy 修改
   gateway-server:
-    image: thackerayenoch/doj:gateway
+    image: thackerayenoch/doj-gateway
     container_name: doj-gateway
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -75,7 +75,7 @@ services:
     restart: always
   # 其余业务服务 (auth, user, problem, 等)
   auth-server:
-    image: thackerayenoch/doj:auth
+    image: thackerayenoch/doj-auth
     container_name: doj-auth
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -88,7 +88,7 @@ services:
     restart: always
   # 用户服务 (User Service)
   user-service:
-    image: thackerayenoch/doj:user
+    image: thackerayenoch/doj-user
     container_name: doj-user
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -101,7 +101,7 @@ services:
 
   # 题目服务 (Problem Service)
   problem-service:
-    image: thackerayenoch/doj:problem
+    image: thackerayenoch/doj-problem
     container_name: doj-problem
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -114,7 +114,7 @@ services:
 
   # 竞赛服务 (Contest Service)
   contest-service:
-    image: thackerayenoch/doj:contest
+    image: thackerayenoch/doj-contest
     container_name: doj-contest
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -127,7 +127,7 @@ services:
 
   # 判题服务 (Judge Service)
   judge-service:
-    image: thackerayenoch/doj:judge
+    image: thackerayenoch/doj-judge
     container_name: doj-judge
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -140,7 +140,7 @@ services:
 
   # 判题服务器 (Judge Server - Execution Environment)
   judge-server:
-    image: thackerayenoch/doj:judge-server
+    image: thackerayenoch/doj-judge-server
     container_name: doj-judge-server
     labels:
       - "com.centurylinklabs.watchtower.enable=true"
@@ -154,7 +154,7 @@ services:
 
   # 监控服务 (Monitor Service)
   monitor-service:
-    image: thackerayenoch/doj:monitor
+    image: thackerayenoch/doj-monitor
     container_name: doj-monitor
     labels:
       - "com.centurylinklabs.watchtower.enable=true"

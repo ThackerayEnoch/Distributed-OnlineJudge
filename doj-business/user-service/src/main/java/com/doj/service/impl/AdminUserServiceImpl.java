@@ -86,8 +86,11 @@ public class AdminUserServiceImpl implements AdminUserService {
         userInfo.setStatus(!data.getStatus());
         userInfo.setUpdateTime(new Date());
         if (ObjectUtils.isNotEmpty(data.getPassword())) {
-            if (data.getPassword().length() < 8 || data.getPassword().length() > 20) {
+            if ((data.getPassword().length() < 8 || data.getPassword().length() > 20) && !data.getPassword().equals("reset")) {
                 throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
+            }
+            if (data.getPassword().equals("reset")) {
+                data.setPassword(AuthConstants.DEFAULT_PASSWORD);
             }
             userInfo.setPassword(passwordEncoder.encode(data.getPassword()));
             userInfo.setIsLoggedIn(false);
@@ -102,6 +105,14 @@ public class AdminUserServiceImpl implements AdminUserService {
 
     @Override
     public String addUserInfo(AdminCreateUserInfoDTO data) {
+        if (ObjectUtils.isNotEmpty(data.getPassword())) {
+            if ((data.getPassword().length() < 8 || data.getPassword().length() > 20) && !data.getPassword().equals("reset")) {
+                throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
+            }
+            if (data.getPassword().equals("reset")) {
+                data.setPassword(AuthConstants.DEFAULT_PASSWORD);
+            }
+        }
         UserInfo userInfo = UserInfo.builder()
                 .username(data.getUsername().trim())
                 .number(data.getUsername().trim())
@@ -138,8 +149,11 @@ public class AdminUserServiceImpl implements AdminUserService {
         }
         // 密码和用户名长度校验
         data.forEach(item -> {
-            if (item.getPassword().length() < 6 || item.getPassword().length() > 20) {
-                throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR);
+            if ((item.getPassword().length() < 8 || item.getPassword().length() > 20) && !item.getPassword().equals("reset")) {
+                throw new APIException(UserStatusEnum.PASSWORD_LENGTH_ERROR, "密码长度应在8-20之间");
+            }
+            if (item.getPassword().equals("reset")) {
+                item.setPassword(AuthConstants.DEFAULT_PASSWORD);
             }
             if (item.getUsername().length() < 6 || item.getUsername().length() > 32) {
                 throw new APIException(UserStatusEnum.USERNAME_LENGTH_ERROR);

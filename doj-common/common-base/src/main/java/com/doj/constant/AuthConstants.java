@@ -13,7 +13,7 @@ public interface AuthConstants {
     String AUTHORIZATION = "Authorization";
 
     String CAPTCHA_TOKEN = "captchaToken";
-
+    String DEFAULT_PASSWORD = "ujn@12345";
     /**
      * token值的前缀
      */

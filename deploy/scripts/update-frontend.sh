@@ -1,11 +1,8 @@
 #!/bin/bash
 
 set -e
-
-# 当前脚本目录
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # 项目根目录
-PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+PROJECT_DIR="/home/thackerayenoch/oj"
 # Vue 前端部署目录
 WEB_ROOT="$PROJECT_DIR/dist"
 

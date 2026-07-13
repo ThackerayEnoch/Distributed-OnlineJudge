@@ -38,7 +38,7 @@ public class SurviveController {
         }
         if (StringUtils.hasText(token)) {
             // 判断 token 值是否在 Redis 中存在
-            if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + token))) {
+            if (stringRedisTemplate.hasKey(AuthConstants.LOGIN_TOKEN_PREFIX + token)) {
                 // 根据Token获取Redis中的用户信息(JSON)的isLoggedIn字段
                 String userInfo = stringRedisTemplate.opsForValue().get(AuthConstants.LOGIN_TOKEN_PREFIX + token);
                 if (StringUtils.hasText(userInfo)) {
@@ -49,7 +49,7 @@ public class SurviveController {
             }
         }
         result.setTimestamp(System.currentTimeMillis());
-        result.setMessage("Success");
+        result.setMessage("Success, Yo");
         result.setStatus(10000);
         return result;
     }

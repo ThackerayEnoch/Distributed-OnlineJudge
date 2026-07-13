@@ -1,0 +1,40 @@
+services:
+  gateway-server:
+    build:
+      context: ./cloud-iaas/gateway-server
+    image: thackerayenoch/doj:gateway
+
+  auth-server:
+    build:
+      context: ./cloud-iaas/auth-server
+    image: thackerayenoch/doj:auth
+
+  user-service:
+    build:
+      context: ./doj-business/user-service
+    image: thackerayenoch/doj:user
+
+  problem-service:
+    build:
+      context: ./doj-business/problem-service
+    image: thackerayenoch/doj:problem
+
+  contest-service:
+    build:
+      context: ./doj-business/contest-service
+    image: thackerayenoch/doj:contest
+
+  judge-service:
+    build:
+      context: ./doj-business/judge-service
+    image: thackerayenoch/doj:judge
+
+  judge-server:
+    build:
+      context: ./doj-business/JudgeServer
+    image: thackerayenoch/doj:judge-server
+
+  monitor-service:
+    build:
+      context: ./doj-business/monitor-service
+    image: thackerayenoch/doj:monitor

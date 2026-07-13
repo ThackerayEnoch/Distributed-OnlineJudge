@@ -49,7 +49,7 @@ public class SurviveController {
             }
         }
         result.setTimestamp(System.currentTimeMillis());
-        result.setMessage("Success, Yo");
+        result.setMessage("Success, YoHa");
         result.setStatus(10000);
         return result;
     }

@@ -6,7 +6,7 @@ PROJECT_DIR="/home/thackerayenoch/oj"
 # Vue 前端部署目录
 WEB_ROOT="$PROJECT_DIR/dist"
 
-IMAGE="thackerayenoch/doj:frontend"
+IMAGE="thackerayenoch/doj-frontend"
 
 echo "========== 检查前端镜像更新: $(date) =========="
 

@@ -1,0 +1,187 @@
+version: '3.8'
+
+services:
+  # 自动化更新服务
+  watchtower:
+    image: nickfedor/watchtower
+    container_name: watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: --interval 300 --cleanup --label-enable
+    networks:
+      - doj-network
+    restart: always
+
+  # [Nacos & RabbitMQ 保持不变，省略...]
+  nacos:
+    image: nacos/nacos-server:v3.0.2
+    container_name: nacos-server
+    environment:
+      - MODE=standalone
+      - SPRING_DATASOURCE_PLATFORM=mysql
+      # Note: Replace 192.168.1.128 with the actual host IP of your MySQL server
+      - MYSQL_SERVICE_HOST=192.168.1.128
+      - MYSQL_SERVICE_DB_NAME=nacos
+      - MYSQL_SERVICE_PORT=3306
+      - MYSQL_SERVICE_USER=nacos
+      - MYSQL_SERVICE_PASSWORD=nacos
+      - MYSQL_SERVICE_DB_PARAM=characterEncoding=utf8&connectTimeout=1000&socketTimeout=3000&autoReconnect=true&useUnicode=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+      - NACOS_AUTH_ENABLE=false
+      - NACOS_AUTH_TOKEN=c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09c2ZUb2RGWkhQdUJJb1JDQ3lTWEhYUT09
+      - NACOS_AUTH_IDENTITY_KEY=serverIdentity
+      - NACOS_AUTH_IDENTITY_VALUE=security
+      - NACOS_SERVER_PORT=8848
+      - NACOS_SERVER_GRPC_PORT=9848
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "10800:8080" # Nacos Web UI (Optional mapping)
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.10
+    restart: always
+
+  # RabbitMQ 消息队列 (RabbitMQ Message Queue)
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq-server
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+      - RABBITMQ_DEFAULT_VHOST=/
+    ports:
+      - "5672:5672"     # AMQP Port
+      - "15672:15672"   # Management UI Port
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.5
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: always
+
+  # 业务服务示例：添加了 labels 和 pull_policy 修改
+  gateway-server:
+    image: thackerayenoch/doj:gateway
+    container_name: doj-gateway
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    depends_on:
+      - nacos
+    ports:
+      - "8080:8080"
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.20
+    restart: always
+  # 其余业务服务 (auth, user, problem, 等)
+  auth-server:
+    image: thackerayenoch/doj:auth
+    container_name: doj-auth
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+      - /var/lib/php/sessions:/var/lib/php/sessions
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.30
+    restart: always
+  # 用户服务 (User Service)
+  user-service:
+    image: thackerayenoch/doj:user
+    container_name: doj-user
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.40
+    restart: always
+
+  # 题目服务 (Problem Service)
+  problem-service:
+    image: thackerayenoch/doj:problem
+    container_name: doj-problem
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.50
+    restart: always
+
+  # 竞赛服务 (Contest Service)
+  contest-service:
+    image: thackerayenoch/doj:contest
+    container_name: doj-contest
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.60
+    restart: always
+
+  # 判题服务 (Judge Service)
+  judge-service:
+    image: thackerayenoch/doj:judge
+    container_name: doj-judge
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.70
+    restart: always
+
+  # 判题服务器 (Judge Server - Execution Environment)
+  judge-server:
+    image: thackerayenoch/doj:judge-server
+    container_name: doj-judge-server
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+      - /tmp:/tmp
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.88
+    restart: always
+
+  # 监控服务 (Monitor Service)
+  monitor-service:
+    image: thackerayenoch/doj:monitor
+    container_name: doj-monitor
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    depends_on:
+      - nacos # Assuming dependency on Nacos
+    volumes:
+      - ${OJ_DATA_PATH}:/home/thackerayenoch/oj
+    networks:
+      doj-network:
+        ipv4_address: 192.168.100.90
+    restart: always
+
+volumes:
+  doj-data:
+    driver: local
+  rabbitmq-data:
+    driver: local
+  php-sessions:
+    driver: local
+  oj-data:
+    driver: local
+
+networks:
+  doj-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 192.168.100.0/24
+          gateway: 192.168.100.1
+  # ... 对 user, problem, contest, judge, judge-server, monitor 服务重复上述 label 操作

@@ -1,0 +1,5 @@
+*/5 * * * * /bin/bash /home/thackerayenoch/oj/scripts/update-frontend.sh >> /var/log/doj-frontend-update.log 2>&1
+
+systemctl status cron  # Ubuntu/Debian
+crontab -l
+tail -f /var/log/doj-frontend-update.log

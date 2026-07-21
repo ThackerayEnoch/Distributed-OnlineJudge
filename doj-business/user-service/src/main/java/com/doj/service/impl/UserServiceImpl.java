@@ -71,6 +71,11 @@ public class UserServiceImpl implements UserService {
         }
         UserRole role = userRoleMapper.selectOne(new LambdaQueryWrapper<UserRole>()
                 .eq(UserRole::getUid, id));
+        boolean isSelf = Objects.equals(AuthUtils.getLoginUserId(), id);
+        boolean isAdmin = role != null && !Objects.equals(role.getRoleId(), PermConstans.ROLE_USER);
+        if (!isSelf && !isAdmin) {
+            throw new APIException(UserStatusEnum.USER_NOT_FOUND);
+        }
         String tag = "";
         if (ObjectUtils.isNotEmpty(role)) {
             if (Objects.equals(role.getRoleId(), PermConstans.ROLE_TEACHER)) {

@@ -1,5 +1,8 @@
 package com.doj.judge;
 
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.http.HttpException;
+import cn.hutool.http.HttpUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -12,10 +15,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
+import java.io.File;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -255,7 +260,68 @@ public class SandboxRun {
         compileRes.set("status", RESULT_MAP_STATUS.get(compileRes.getStr("status")));
         return result;
     }
+    /**
+     * go-judge1.11因修复安全漏洞，不能直接写文件了，需要通过本方法下载文件到本地。
+     * @param fileId 可执行文件Id
+     * @param problemId 题目id
+     * @param type spj或者interactive
+     * @since 2026/7/24
+     */
+    public static JSONObject downloadAndSaveSPJOrInteractive(String fileId, Long problemId, String type) {
+        JSONObject result = new JSONObject();
+        if (ObjectUtils.isEmpty(fileId) || ObjectUtils.isEmpty(type) || problemId == null || problemId <= 0) {
+            result.set("status", false);
+            result.set("message", "fileId, type or problemId is empty/invalid");
+            return result;
+        }
+        if (!type.equals("spj") && !type.equals("interactive")) {
+            result.set("status", false);
+            result.set("message", "Invalid type. Must be 'spj' or 'interactive'");
+            return result;
+        }
 
+        String targetPath = "";
+        if (type.equals("spj")) {
+            targetPath = Constants.JudgeDir.SPJ_WORKPLACE_DIR.getContent() + File.separator + problemId;
+        } else {
+            targetPath = Constants.JudgeDir.INTERACTIVE_WORKPLACE_DIR.getContent() + File.separator + problemId;
+        }
+
+        String downloadUrl = SANDBOX_BASE_URL + "/file/" + fileId;
+        File targetFile = new File(targetPath, type);
+        try {
+            // HttpUtil 会自动创建父级目录 problemDir
+            File downloadedFile = HttpUtil.downloadFileFromUrl(downloadUrl, targetFile, 5000);
+
+            // 4. 校验下载出的文件是否有效
+            if (!FileUtil.exist(downloadedFile) || FileUtil.size(downloadedFile) == 0) {
+                log.error("[SPJ Download Fail] Downloaded file is empty or missing. fileId: {}, problemId: {}", fileId, problemId);
+                result.set("status", false);
+                result.set("message", "Downloaded file is empty or does not exist from Sandbox");
+                return result;
+            }
+            log.info("[SPJ Download Success] Saved to: {}", downloadedFile.getAbsolutePath());
+            result.set("status", true);
+            result.set("message", "File downloaded successfully");
+            result.set("path", downloadedFile.getAbsolutePath());
+            return result;
+
+        } catch (HttpException e) {
+            log.error("[SPJ Download Error] HTTP exception when downloading fileId: {}, url: {}", fileId, downloadUrl, e);
+            result.set("status", false);
+            result.set("message", "Network error when downloading from Sandbox: " + e.getMessage());
+            return result;
+
+        } catch (Exception e) {
+            log.error("[SPJ Save Error] Failed to save SPJ file for problemId: {}", problemId, e);
+            result.set("status", false);
+            result.set("message", "Failed to save SPJ file: " + e.getMessage());
+            return result;
+        } finally {
+            delFile(fileId);
+        }
+
+    }
     /**
      * @param args            普通评测运行cmd的命令参数
      * @param envs            普通评测运行的环境变量
@@ -337,9 +403,9 @@ public class SandboxRun {
 
         JSONArray copyOut = new JSONArray();
         copyOut.put("stderr");
-        if (BooleanUtils.isFalse(isFileIO)){
+        if (BooleanUtils.isFalse(isFileIO)) {
             copyOut.put("stdout");
-        }else{
+        } else {
             copyIn.set(ioReadFileName, testCaseInput);
             // 在文件名之后加入 '?' 来使文件变为可选，可选文件不存在的情况不会触发 FileError
             copyOut.put(ioWriteFileName + "?");

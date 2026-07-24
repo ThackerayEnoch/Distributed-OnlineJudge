@@ -83,14 +83,19 @@ public class Compiler {
                 languageConfig.getCompileEnvs(),
                 code,
                 extraFiles,
-                false,
+                true,
                 copyOutExe,
-                Constants.JudgeDir.SPJ_WORKPLACE_DIR.getContent() + File.separator + pid
+                null
         );
         JSONObject compileResult = (JSONObject) res.get(0);
         if (compileResult.getInt("status").intValue() != Constants.Judge.STATUS_ACCEPTED.getStatus()) {
             throw new SystemError("Special Judge Code Compile Error.", ((JSONObject) compileResult.get("files")).getStr("stdout"),
                     ((JSONObject) compileResult.get("files")).getStr("stderr"));
+        }
+        String fileId = ((JSONObject) compileResult.get("fileIds")).getStr("spj");
+        JSONObject saveResult = SandboxRun.downloadAndSaveSPJOrInteractive(fileId, pid, "spj");
+        if(Boolean.FALSE.equals(saveResult.get("status"))) {
+            throw new SystemError("Failed to save SPJ file.", saveResult.getStr("message"), null);
         }
         return true;
     }
@@ -121,14 +126,19 @@ public class Compiler {
                 languageConfig.getCompileEnvs(),
                 code,
                 extraFiles,
-                false,
+                true,
                 copyOutExe,
-                Constants.JudgeDir.INTERACTIVE_WORKPLACE_DIR.getContent() + File.separator + pid
+                null
         );
         JSONObject compileResult = (JSONObject) res.get(0);
         if (compileResult.getInt("status").intValue() != Constants.Judge.STATUS_ACCEPTED.getStatus()) {
             throw new SystemError("Interactive Judge Code Compile Error.", ((JSONObject) compileResult.get("files")).getStr("stdout"),
                     ((JSONObject) compileResult.get("files")).getStr("stderr"));
+        }
+        String fileId = ((JSONObject) compileResult.get("fileIds")).getStr("interactive");
+        JSONObject saveResult = SandboxRun.downloadAndSaveSPJOrInteractive(fileId, pid, "interactive");
+        if(Boolean.FALSE.equals(saveResult.get("status"))) {
+            throw new SystemError("Failed to save interactive file.", saveResult.getStr("message"), null);
         }
         return true;
     }

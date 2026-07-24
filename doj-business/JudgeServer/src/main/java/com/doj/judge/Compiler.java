@@ -83,7 +83,7 @@ public class Compiler {
                 languageConfig.getCompileEnvs(),
                 code,
                 extraFiles,
-                true,
+                copyOutExe,
                 copyOutExe,
                 null
         );
@@ -126,7 +126,7 @@ public class Compiler {
                 languageConfig.getCompileEnvs(),
                 code,
                 extraFiles,
-                true,
+                copyOutExe,
                 copyOutExe,
                 null
         );

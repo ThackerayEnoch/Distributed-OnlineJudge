@@ -260,11 +260,13 @@ public class SandboxRun {
         compileRes.set("status", RESULT_MAP_STATUS.get(compileRes.getStr("status")));
         return result;
     }
+
     /**
      * go-judge1.11因修复安全漏洞，不能直接写文件了，需要通过本方法下载文件到本地。
-     * @param fileId 可执行文件Id
+     *
+     * @param fileId    可执行文件Id
      * @param problemId 题目id
-     * @param type spj或者interactive
+     * @param type      spj或者interactive
      * @since 2026/7/24
      */
     public static JSONObject downloadAndSaveSPJOrInteractive(String fileId, Long problemId, String type) {
@@ -288,6 +290,9 @@ public class SandboxRun {
         }
 
         String downloadUrl = SANDBOX_BASE_URL + "/file/" + fileId;
+        if (FileUtil.exist(targetPath + File.separator + type)) {
+            FileUtil.del(targetPath + File.separator + type);
+        }
         File targetFile = new File(targetPath, type);
         try {
             // HttpUtil 会自动创建父级目录 problemDir
@@ -322,6 +327,7 @@ public class SandboxRun {
         }
 
     }
+
     /**
      * @param args            普通评测运行cmd的命令参数
      * @param envs            普通评测运行的环境变量

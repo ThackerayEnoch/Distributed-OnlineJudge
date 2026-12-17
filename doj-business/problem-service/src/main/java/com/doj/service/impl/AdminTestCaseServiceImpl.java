@@ -139,7 +139,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         List<String> savedFiles = new ArrayList<>();
         if ("zip".equals(type)) {
             final long MAX_UNZIP_SIZE = 512L * 1024 * 1024; // 解压后最大总大小：512MB
-            final double MAX_COMPRESSION_RATIO = 400.0; // 最大允许压缩比：400:1
             long totalUncompressedSize = 0;
 
             for (MultipartFile file : files) {
@@ -157,10 +156,9 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                         destDir.mkdirs();
                     }
                     String destCanonicalPath = destDir.getCanonicalPath() + File.separator;
-                    long zipFileSize = new File(zipFilePath).length();
                     boolean hasExtractedFile = false;
 
-                    // 使用 ZipFile 流式解压，实时校验压缩比与总大小
+                    // 使用 ZipFile 流式解压，实时校验总大小
                     try (ZipFile zipFile = new ZipFile(zipFilePath, StandardCharsets.UTF_8)) {
                         Enumeration<? extends ZipEntry> entries = zipFile.entries();
                         byte[] buffer = new byte[8192];
@@ -181,9 +179,6 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                                 throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "解压文件失败! 存在非法文件路径!");
                             }
 
-                            long entryCompressedSize = entry.getCompressedSize();
-                            long entryUncompressedSize = 0;
-
                             // 写入前先登记路径，确保中途触发限制或异常时 rollbackFiles 能彻底清理
                             savedFiles.add(outFile.getAbsolutePath());
                             hasExtractedFile = true;
@@ -192,22 +187,11 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                                     FileOutputStream fos = new FileOutputStream(outFile)) {
                                 int len;
                                 while ((len = is.read(buffer)) > 0) {
-                                    entryUncompressedSize += len;
                                     totalUncompressedSize += len;
 
-                                    // 1. 限制解压后总大小不超过 512MB
                                     if (totalUncompressedSize > MAX_UNZIP_SIZE) {
                                         throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED,
                                                 "解压文件失败! 解压后总大小超过 512MB 限制!");
-                                    }
-
-                                    // 2. 限制压缩比不超过 400:1（优先按单条目压缩大小计算，缺失时按整个压缩包大小兜底）
-                                    long baseCompressedSize = entryCompressedSize > 0 ? entryCompressedSize
-                                            : zipFileSize;
-                                    if (baseCompressedSize > 0 && (double) entryUncompressedSize
-                                            / baseCompressedSize > MAX_COMPRESSION_RATIO) {
-                                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED,
-                                                "解压文件失败! 文件压缩比超过 400:1 限制!");
                                     }
 
                                     fos.write(buffer, 0, len);

@@ -4,7 +4,15 @@ import cn.hutool.core.exceptions.UtilException;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.lang.Pair;
-import cn.hutool.core.util.ZipUtil;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Enumeration;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
+import java.util.zip.ZipFile;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.conditions.query.LambdaQueryChainWrapper;
 import com.doj.constant.FileConstants;
@@ -36,15 +44,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-import static com.doj.util.FileUtils.containsSubdirectory;
 
 /**
  * @author ThackerayEnoch
@@ -106,8 +110,8 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             throw new APIException(ProblemEnum.PROBLEM_NOT_FOUND, "题目不存在!");
         }
         String problemTestcaseFolder = FileConstants.TESTCASE_FOLDER_PATH +
-                                       FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
-                                       id + File.separator;
+                FileConstants.PROBLEM_TESTCASE_FOLDER_PREFIX +
+                id + File.separator;
         // 检查文件列表是否为空
         if (files.length == 0) {
             throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "文件列表为空! 请检查文件列表!");
@@ -134,6 +138,10 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
         // 如果上传的是压缩包, 进行压缩包解压操作。
         List<String> savedFiles = new ArrayList<>();
         if ("zip".equals(type)) {
+            final long MAX_UNZIP_SIZE = 512L * 1024 * 1024; // 解压后最大总大小：512MB
+            final double MAX_COMPRESSION_RATIO = 400.0; // 最大允许压缩比：400:1
+            long totalUncompressedSize = 0;
+
             for (MultipartFile file : files) {
                 String filename = file.getOriginalFilename();
                 if (ObjectUtils.isEmpty(filename)) {
@@ -144,27 +152,75 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                     // 保存压缩文件
                     FileUtil.writeFromStream(file.getInputStream(), zipFilePath);
 
-                    // 解压文件
-                    File extractedFolder;
-                    try {
-                        extractedFolder = ZipUtil.unzip(zipFilePath, problemTestcaseFolder);
-                    } catch (IORuntimeException e) {
+                    File destDir = new File(problemTestcaseFolder);
+                    if (!destDir.exists()) {
+                        destDir.mkdirs();
+                    }
+                    String destCanonicalPath = destDir.getCanonicalPath() + File.separator;
+                    long zipFileSize = new File(zipFilePath).length();
+                    boolean hasExtractedFile = false;
+
+                    // 使用 ZipFile 流式解压，实时校验压缩比与总大小
+                    try (ZipFile zipFile = new ZipFile(zipFilePath, StandardCharsets.UTF_8)) {
+                        Enumeration<? extends ZipEntry> entries = zipFile.entries();
+                        byte[] buffer = new byte[8192];
+
+                        while (entries.hasMoreElements()) {
+                            ZipEntry entry = entries.nextElement();
+                            String entryName = entry.getName();
+
+                            // 检查是否存在子文件夹（目录条目或包含路径分隔符）
+                            if (entry.isDirectory() || entryName.contains("/") || entryName.contains("\\")) {
+                                throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED,
+                                        "错误: ZIP 文件中包含子文件夹, 不符合要求!");
+                            }
+
+                            File outFile = new File(destDir, entryName);
+                            // 防止 Zip Slip 路径穿越漏洞
+                            if (!outFile.getCanonicalPath().startsWith(destCanonicalPath)) {
+                                throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "解压文件失败! 存在非法文件路径!");
+                            }
+
+                            long entryCompressedSize = entry.getCompressedSize();
+                            long entryUncompressedSize = 0;
+
+                            // 写入前先登记路径，确保中途触发限制或异常时 rollbackFiles 能彻底清理
+                            savedFiles.add(outFile.getAbsolutePath());
+                            hasExtractedFile = true;
+
+                            try (InputStream is = zipFile.getInputStream(entry);
+                                    FileOutputStream fos = new FileOutputStream(outFile)) {
+                                int len;
+                                while ((len = is.read(buffer)) > 0) {
+                                    entryUncompressedSize += len;
+                                    totalUncompressedSize += len;
+
+                                    // 1. 限制解压后总大小不超过 512MB
+                                    if (totalUncompressedSize > MAX_UNZIP_SIZE) {
+                                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED,
+                                                "解压文件失败! 解压后总大小超过 512MB 限制!");
+                                    }
+
+                                    // 2. 限制压缩比不超过 400:1（优先按单条目压缩大小计算，缺失时按整个压缩包大小兜底）
+                                    long baseCompressedSize = entryCompressedSize > 0 ? entryCompressedSize
+                                            : zipFileSize;
+                                    if (baseCompressedSize > 0 && (double) entryUncompressedSize
+                                            / baseCompressedSize > MAX_COMPRESSION_RATIO) {
+                                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED,
+                                                "解压文件失败! 文件压缩比超过 400:1 限制!");
+                                    }
+
+                                    fos.write(buffer, 0, len);
+                                }
+                            }
+                        }
+                    } catch (ZipException | IllegalArgumentException e) {
                         throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "解压文件失败! 请检查压缩文件!");
                     }
 
-                    // 判断是否解压成功
-                    if (ObjectUtils.isEmpty(extractedFolder)) {
-                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "解压文件失败! 请检查压缩文件!");
-                    }
-                    // 检查是否存在子文件夹
-                    if (containsSubdirectory(extractedFolder)) {
-                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "错误: ZIP 文件中包含子文件夹, 不符合要求!");
-                    }
-                    // 获取解压后的文件列表
-                    List<File> unzippedFiles = FileUtil.loopFiles(extractedFolder);
-                    // 遍历解压后的文件列表
-                    for (File unzippedFile : unzippedFiles) {
-                        savedFiles.add(unzippedFile.getAbsolutePath());
+                    // 判断是否解压出有效文件
+                    if (!hasExtractedFile) {
+                        throw new TryInternalException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "解压文件失败! 压缩包内无有效文件!");
                     }
                 } catch (TryInternalException | IORuntimeException | IOException e) {
                     log.atError().log(e.getMessage());
@@ -184,6 +240,7 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
                     FileUtil.del(zipFilePath);
                 }
             }
+
             for (String savedFile : savedFiles) {
                 if (savedFile.substring(savedFile.lastIndexOf("/") + 1).isEmpty()) {
                     throw new APIException(ProblemEnum.TESTCASE_UPLOAD_FAILED, "存在文件名为空! 请检查文件名!");
@@ -191,7 +248,9 @@ public class AdminTestCaseServiceImpl implements AdminTestCaseService {
             }
         }
         // 普通文件上传
-        if ("normal".equals(type)) {
+        if ("normal".equals(type))
+
+        {
             for (MultipartFile file : files) {
                 if (ObjectUtils.isEmpty(file)) {
                     continue;
